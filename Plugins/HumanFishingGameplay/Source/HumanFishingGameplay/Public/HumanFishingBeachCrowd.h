@@ -199,6 +199,7 @@ private:
         double ReelStartedAt = 0;
         double LastWearSample = 0;
         double ExtraWear = 0;
+        double TensionSeconds = 0.;
         double TotalReelDistance = 1;
         FVector ShoreGoal = FVector::ZeroVector;
         FVector DryAnchor = FVector::ZeroVector;

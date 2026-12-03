@@ -32,6 +32,10 @@ constexpr double PulsePeriod = 2.2;
 constexpr double PulseWarning = 1.3;
 constexpr double BurstStart = 1.7;
 constexpr double BurstWear = 18.;
+constexpr double TensionWarning = 1.;
+constexpr double TensionLimit = 1.6;
+constexpr double TensionRecovery = 3.; // Recovery rate relative to pulling.
+constexpr double TautWearPerSecond = 16.;
 constexpr double BraceMarks[] = {.20, .40, .60, .80};
 constexpr double BraceWarning = .75;
 constexpr double BraceAnimationStrike = 1.;
@@ -833,7 +837,7 @@ FString AHumanFishingBeachCrowd::GetReelPrompt(const ACharacter* Pedestrian, con
     if (Profile->Struggle == EHumanFishingStruggle::Pulse &&
         FMath::Fmod(GetWorld()->GetTimeSeconds() - Visitor->ReelStartedAt, PulsePeriod) >= PulseWarning)
     {
-        return TEXT("Release E to brace");
+        return TEXT("Stop scrolling to brace");
     }
     if (Profile->Struggle == EHumanFishingStruggle::CapFeint)
     {
@@ -844,14 +848,18 @@ FString AHumanFishingBeachCrowd::GetReelPrompt(const ACharacter* Pedestrian, con
             {
                 return Brace.bMissed ? FString::Printf(TEXT("-%d durability"), BraceWear) : TEXT("Brace avoided");
             }
-            return Visitor->bPulling ? TEXT("Elijah is bracing | Release E") : TEXT("Keep E released");
+            return Visitor->bPulling ? TEXT("Elijah is bracing | Stop scrolling") : TEXT("Wait out the brace");
         }
+    }
+    if (Visitor->TensionSeconds >= TensionWarning)
+    {
+        return TEXT("Line tightening | Stop scrolling briefly");
     }
     if (Visitor->WaterPhase == EWaterReelPhase::InWater)
     {
-        return TEXT("Water drag | Keep holding E");
+        return TEXT("Water drag | Keep scrolling");
     }
-    return IsWaterReel(Pedestrian) ? TEXT("Hold E to pull the diver to you") : DefaultText;
+    return IsWaterReel(Pedestrian) ? TEXT("Scroll to pull the diver to you") : DefaultText;
 }
 
 UAnimMontage* AHumanFishingBeachCrowd::GetInspectAnimation(const ACharacter* Pedestrian, UAnimMontage* DefaultAnimation) const
@@ -870,7 +878,7 @@ void AHumanFishingBeachCrowd::BeginReelSession(ACharacter* Pedestrian, const ACh
     Visitor->bReelActive = true;
     Visitor->bPulling = false;
     Visitor->ReelStartedAt = GetWorld()->GetTimeSeconds();
-    Visitor->LastWearSample = Visitor->ExtraWear = 0.;
+    Visitor->LastWearSample = Visitor->ExtraWear = Visitor->TensionSeconds = 0.;
     if (UsesBraceReel(Pedestrian))
     {
         Visitor->Brace = {};
@@ -926,6 +934,20 @@ double AHumanFishingBeachCrowd::SampleLineWear(ACharacter* Pedestrian)
     else if (Profile->Struggle == EHumanFishingStruggle::CapFeint)
     {
         SampleBrace(*Visitor, *Pedestrian, Elapsed);
+    }
+    else if (Profile->CatchFinish == EHumanFishingCatchFinish::Shore)
+    {
+        const double Delta = Elapsed - Visitor->LastWearSample;
+        if (Visitor->bPulling)
+        {
+            const double Tension = Visitor->TensionSeconds + Delta;
+            Visitor->ExtraWear += TautWearPerSecond * FMath::Max(0., Tension - TensionLimit);
+            Visitor->TensionSeconds = FMath::Min(Tension, TensionLimit);
+        }
+        else
+        {
+            Visitor->TensionSeconds = FMath::Max(0., Visitor->TensionSeconds - Delta * TensionRecovery);
+        }
     }
     if (Visitor->WaterPhase == EWaterReelPhase::InWater)
     {
@@ -1073,7 +1095,7 @@ void AHumanFishingBeachCrowd::DrawBraceReel(AHUD* HUD, const ACharacter* Pedestr
     const double CueTime = GetWorld()->GetTimeSeconds() - Visitor->ReelStartedAt - Brace.CueStarted;
     const FString Label = Brace.bStruck
         ? (Brace.bMissed ? FString::Printf(TEXT("-%d durability"), BraceWear) : TEXT("Brace avoided"))
-        : FString::Printf(TEXT("%s  %.2fs"), Visitor->bPulling ? TEXT("RELEASE E") : TEXT("KEEP E UP"),
+        : FString::Printf(TEXT("%s  %.2fs"), Visitor->bPulling ? TEXT("STOP REELING") : TEXT("WAIT"),
             FMath::Max(0., BraceWarning - CueTime));
     HUD->DrawRect(Ink, X, Y, 194.f, 38.f);
     HUD->DrawText(Label, CueColor, X + 9.f, Y + 6.f, nullptr, 1.55f);

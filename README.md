@@ -13,9 +13,11 @@ key-gated travel, animated low-poly sharks, two jellyfish weapons and water spri
 | WASD + mouse | Move and look; swim toward the camera direction |
 | Space | Jump on land |
 | B | Cycle bait, including out-of-stock bait |
-| Left-click / E | Cast / preview; E also hooks and reels when prompted |
-| Q / X | Skip the approaching visitor / end the cast |
-| E near a shop or entrance | Trade or travel; these interactions take priority over fishing |
+| E at a fishing spot | Open the cast preview |
+| Left mouse button | Cast from the preview, then click again at the hook prompt |
+| Scroll wheel (either direction) | Reel in a hooked catch |
+| Q / X | Skip the approaching visitor / retrieve bait or end the cast |
+| E near a shop or entrance | Trade or travel |
 | Tab / Esc | Open the backpack / pause; close the active panel |
 | F / G underwater | Fire Jellyshock / Violet Jellyshock from separate consumable stocks |
 | Shift underwater | Sprint after purchasing Tidal Fins |
@@ -55,19 +57,20 @@ or death consumes it once. Invalid casts, aim cancellation, and **Q** skips do n
 spend extra bait. Opening the pause menu, changing maps, or quitting normally
 retrieves unhooked bait. Continuing a save starts without an active cast.
 
-Swim to the surface and aim toward the beach. **Left-click** to cast, or press
-**E** to preview the trajectory. Steer with the camera, aiming down for a
-shorter throw or up for a longer one. A green landing ring marks a valid cast.
+Swim to the surface, face the beach, and tap **E** to open the cast preview.
+Aim down for a shorter throw or up for a longer one. When the landing ring
+turns green, **left-click** to cast. Press **Esc** to leave the preview.
 
 When a visitor approaches or inspects the bait, press **Q** to pass on them.
-The bait stays out for the next visitor. Press **E** to retrieve the bait while
-waiting or while a visitor approaches. At the hook prompt, **E** hooks the
-visitor and **X** retrieves the bait.
+The bait stays out for the next visitor. **Left-click** at the hook prompt to
+hook the visitor. Press **X** to retrieve the bait before hooking.
 
-After hooking, release **E**, then hold it to reel. The ring above the visitor
-shows line durability and turns red at 25%. During a normal pull, releasing
-**E** pauses progress while the line continues to wear. Watch the prompts
-when visitors struggle, and press **X** to end the cast. The Field Guide lists
+After hooking, **scroll in either direction** to reel. Each notch gives a short
+pull. Stop scrolling to pause. The ring above the visitor shows line durability
+and turns red at 25%. The basic line has 60 durability and wears while a catch
+is hooked. On ordinary shore catches, a “Line tightening” warning means a
+sustained pull is about to cause extra wear. Ease off briefly until the warning
+clears, then reel again. Press **X** to end the cast. The Field Guide lists
 capture tips for individual visitors.
 
 ![Switch bait, cast, skip a visitor, and reel in the next catch](docs/media/bait-and-catch.gif)
@@ -113,7 +116,7 @@ The HUD uses `Flash Bait (3) | Switch(B)` for compact stock feedback.
 | $100 Bill | 5 each | Attracts all visitors, including the Businessman |
 | Flash Bait | 10 each | All visitors; rarity priority, ×2 interest, +4 seconds to hook |
 | Mudskipper | 12 | Permanently halves damage on land |
-| Braided Line | 12 | Permanently adds 25% line durability |
+| Braided Line | 12 | Raises line durability from 60 to 75 (+25%) |
 | Backpack Expansion | 50 | Permanently expands the backpack from 4×4 to 5×4 |
 | Jellyshock Capsule | 12 each | Press F underwater; the first shark hit is stunned for 30 seconds |
 | Violet Jellyshock | 35 each | Press G underwater; defeats the first shark hit in a violet nova |
