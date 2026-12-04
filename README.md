@@ -157,6 +157,11 @@ hook, you have to pull him through the water until he reaches your fish.
 
 ## Backpack and field guide
 
+A small translucent occupancy map stays in the lower-left HUD during play. It
+shows the actual item footprints, used/total cells and remaining free cells;
+`FULL` turns orange when no cells remain. It is read-only and hides while a
+menu or tutorial dialog is open.
+
 Press **Tab** to pause and open the backpack. Buy **Backpack Expansion** at the
 Seaweed Exchange to progress through **16 → 20 → 25 → 30 → 36 cells**:
 

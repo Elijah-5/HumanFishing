@@ -76,6 +76,49 @@ const FHumanFishingCatchType* Lookup(const UHumanFishingPlayerUI* UI, FName Type
     return Catalog ? Catalog->Types.Find(Type) : nullptr;
 }
 
+int32 FreeBackpackCells(const UHumanFishingInventory* Inventory)
+{
+    return Inventory?Inventory->GetCapacity()-FMath::RoundToInt(Inventory->GetLoadFraction()*Inventory->GetCapacity()):0;
+}
+
+/** Read-only occupancy map; no portraits, input capture or extra textures. */
+class SBackpackMiniMap : public SLeafWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SBackpackMiniMap){} SLATE_END_ARGS()
+    void Construct(const FArguments&,UHumanFishingPlayerUI* InUI){UI=InUI;}
+    virtual FVector2D ComputeDesiredSize(float) const override
+    {const auto* I=Inventory();return FVector2D(I?I->GetColumns():4,I?I->GetRows():4)*14.;}
+    virtual void Tick(const FGeometry& G,double Time,float Delta) override
+    {
+        SLeafWidget::Tick(G,Time,Delta);
+        const auto* I=Inventory();const FIntPoint Size=I?I->GetGridSize():FIntPoint(4,4);
+        if(Size!=CachedGrid){CachedGrid=Size;Invalidate(EInvalidateWidgetReason::Layout);}
+    }
+    virtual int32 OnPaint(const FPaintArgs&,const FGeometry& G,const FSlateRect&,
+        FSlateWindowElementList& Out,int32 Layer,const FWidgetStyle& Style,bool) const override
+    {
+        const auto* I=Inventory();if(!I)return Layer;
+        constexpr double Unit=14.;
+        auto Box=[&](int32 Z,FVector2D At,FVector2D Size,FLinearColor Color)
+        {FSlateDrawElement::MakeBox(Out,Layer+Z,G.ToPaintGeometry(Size,FSlateLayoutTransform(At)),WhiteBrush(),ESlateDrawEffect::None,Color*Style.GetColorAndOpacityTint());};
+        for(int32 Row=0;Row<I->GetRows();++Row)for(int32 Col=0;Col<I->GetColumns();++Col)
+            Box(0,FVector2D(Col,Row)*Unit+FVector2D(1),FVector2D(Unit-2),FLinearColor(.48f,.72f,.75f,.22f));
+        for(const auto& Item:I->GetCatches())
+        {
+            const auto* Profile=Lookup(UI.Get(),Item.Type);
+            auto Color=FMath::Lerp(UHumanFishingCatalog::GetRarityRules(Profile?Profile->Rarity:EHumanFishingRarity::White).BackpackColor,FLinearColor::White,.25f);
+            Color.A=.62f;
+            Box(1,FVector2D(Item.Cell.X,Item.Cell.Y)*Unit+FVector2D(1),FVector2D(Item.Size.X,Item.Size.Y)*Unit-FVector2D(2),Color);
+        }
+        return Layer+1;
+    }
+private:
+    const UHumanFishingInventory* Inventory() const{return UI.IsValid()?UI->GetInventory():nullptr;}
+    TWeakObjectPtr<UHumanFishingPlayerUI> UI;
+    FIntPoint CachedGrid=FIntPoint::ZeroValue;
+};
+
 class SJellyshockReticle : public SLeafWidget
 {
 public:
@@ -1019,6 +1062,24 @@ void SHumanFishingHUD::Construct(const FArguments&, UHumanFishingPlayerUI* InPla
         SNew(SOverlay)
         +SOverlay::Slot()[MakeHumanFishingNavigationCue(InPlayerUI)]
         +SOverlay::Slot()[SNew(SJellyshockReticle,InPlayerUI).Visibility(EVisibility::HitTestInvisible)]
+        +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(24,0,0,24)
+        [SNew(SBorder).BorderImage(WhiteBrush()).BorderBackgroundColor(FLinearColor(.016f,.033f,.048f,.32f)).Padding(8)
+            .Visibility_Lambda([Weak](){const auto* U=Weak.Get();return U && !U->IsBackpackOpen() && !U->IsShopOpen() && !U->IsGalleryOpen() && !U->IsTutorialOpen()?EVisibility::HitTestInvisible:EVisibility::Collapsed;})
+            [SNew(SBox).WidthOverride(100)
+                [SNew(SVerticalBox)
+                    +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,5)
+                    [SNew(STextBlock).Font(HumanFishingUI::Font(12,true)).ColorAndOpacity(FLinearColor(.92f,.97f,.98f,.88f))
+                        .Text_Lambda([Weak](){const auto* I=Weak.IsValid()?Weak->GetInventory():nullptr;return FText::Format(LOCTEXT("MiniPackCapacity","PACK {0}/{1}"),I?I->GetCapacity()-FreeBackpackCells(I):0,I?I->GetCapacity():16);})]
+                    +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
+                    [SNew(SBackpackMiniMap,InPlayerUI)]
+                    +SVerticalBox::Slot().AutoHeight().Padding(0,5,0,0)
+                    [SNew(SHorizontalBox)
+                        +SHorizontalBox::Slot().FillWidth(1)
+                        [SNew(STextBlock).Font(HumanFishingUI::Font(11,true))
+                            .ColorAndOpacity_Lambda([Weak](){const auto* I=Weak.IsValid()?Weak->GetInventory():nullptr;return FreeBackpackCells(I)==0?FLinearColor(1.f,.55f,.3f,.95f):FLinearColor(.70f,.87f,.85f,.85f);})
+                            .Text_Lambda([Weak](){const auto* I=Weak.IsValid()?Weak->GetInventory():nullptr;const int32 Free=FreeBackpackCells(I);return Free==0?LOCTEXT("MiniPackFull","FULL"):FText::Format(LOCTEXT("MiniPackFree","{0} free"),Free);})]
+                        +SHorizontalBox::Slot().AutoWidth()
+                        [SNew(STextBlock).Font(HumanFishingUI::Font(10)).Text(LOCTEXT("MiniPackTab","Tab")).ColorAndOpacity(FLinearColor(.70f,.82f,.83f,.65f))]]]]]
         +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(24,24,0,0)
         [SNew(SBorder).BorderImage(WhiteBrush()).BorderBackgroundColor(Ink).Padding(FMargin(12,8))
             [SNew(SVerticalBox)

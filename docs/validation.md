@@ -1,5 +1,13 @@
 # Validation — 20 November 2026
 
+## Compact backpack HUD — 3 December 2026
+
+The read-only lower-left occupancy preview compiles and the five-map Mac
+package passes with 0 cook errors / 0 warnings. The existing packaged Net
+smoke passes; visual review at 1280×720 confirms two captured visitors occupy
+12/16 cells with 4 free, shown as separate rarity-colored footprints on a
+small translucent panel. No textures, save fields or input handlers were added.
+
 ## Integrated Net and local expansion — 3 December 2026
 
 The integrated UE 5.2.1 source compiles. **38 / 38** named project automation
