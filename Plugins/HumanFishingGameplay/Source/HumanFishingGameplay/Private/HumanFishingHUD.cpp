@@ -5,6 +5,7 @@
 #include "Engine/Texture2D.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "GameFramework/HUD.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Framework/Application/SlateApplication.h"
@@ -736,54 +737,84 @@ public:
         [
             SNew(SBorder).Padding(FMargin(12, 7)).BorderImage(WhiteBrush()).BorderBackgroundColor(Ink)
             [
-                SNew(SHorizontalBox)
-                + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 11, 0)
+                SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight()
                 [
-                    SNew(SBox).WidthOverride(64).HeightOverride(64)
-                    [
-                        SNew(SScaleBox).Stretch(EStretch::ScaleToFit)
-                        [ SNew(SImage).Image_Lambda([this]() { return Portraits.Find(ActiveType()); }) ]
-                    ]
+                    SNew(STextBlock).Text(LOCTEXT("Captured", "CAPTURED"))
+                    .Font(FCoreStyle::GetDefaultFontStyle("Bold", 11)).ColorAndOpacity(Gold)
                 ]
-                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+                + SVerticalBox::Slot().AutoHeight()[ CatchRow(0) ]
+                + SVerticalBox::Slot().AutoHeight()[ CatchRow(1) ]
+                + SVerticalBox::Slot().AutoHeight()
                 [
-                    SNew(SVerticalBox)
-                    + SVerticalBox::Slot().AutoHeight()
-                    [
-                        SNew(STextBlock).Text(LOCTEXT("Captured", "CAPTURED"))
-                        .Font(FCoreStyle::GetDefaultFontStyle("Bold", 11)).ColorAndOpacity(Gold)
-                    ]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
-                    [
-                        SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
-                        .ColorAndOpacity(FLinearColor(.92f, .97f, .98f))
-                        .Text_Lambda([this]()
-                        {
-                            const FHumanFishingCatchType* Type = Lookup(PlayerUI.Get(), ActiveType());
-                            return Type ? Type->DisplayName : FText::GetEmpty();
-                        })
-                    ]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 0)
-                    [
-                        SNew(STextBlock).Text(LOCTEXT("NewGuide", "New Field Guide Entry"))
-                        .Font(FCoreStyle::GetDefaultFontStyle("Bold", 12)).ColorAndOpacity(Teal)
-                        .Visibility_Lambda([this]()
-                        {
-                            return PlayerUI.IsValid() && PlayerUI->IsNewGuideToast() ? EVisibility::Visible
-                                : EVisibility::Collapsed;
-                        })
-                    ]
+                    SNew(STextBlock).Text(LOCTEXT("HaulOutOfRoom", "Backpack out of room | 1 visitor released"))
+                    .Visibility_Lambda([this]() { return PlayerUI.IsValid() && PlayerUI->IsHaulOutOfRoom()
+                        ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
                 ]
             ]
         ];
     }
 
-    FName ActiveType() const { return PlayerUI.IsValid() ? PlayerUI->GetToastType() : NAME_None; }
-
 private:
+    TSharedRef<SWidget> CatchRow(int32 Index)
+    {
+        return SNew(SHorizontalBox).Visibility_Lambda([this, Index]()
+        { return ActiveType(Index).IsNone() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
+        + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 11, 0)
+        [
+            SNew(SBox).WidthOverride(64).HeightOverride(64)
+            [
+                SNew(SScaleBox).Stretch(EStretch::ScaleToFit)
+                [ SNew(SImage).Image_Lambda([this, Index]() { return Portraits.Find(ActiveType(Index)); }) ]
+            ]
+        ]
+        + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+        [
+            SNew(SVerticalBox)
+            + SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
+            [
+                SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
+                .ColorAndOpacity(FLinearColor(.92f, .97f, .98f))
+                .Text_Lambda([this, Index]()
+                {
+                    const FHumanFishingCatchType* Type = Lookup(PlayerUI.Get(), ActiveType(Index));
+                    return Type ? Type->DisplayName : FText::GetEmpty();
+                })
+            ]
+            + SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 0)
+            [
+                SNew(STextBlock).Text(LOCTEXT("NewGuide", "New Field Guide Entry"))
+                .Font(FCoreStyle::GetDefaultFontStyle("Bold", 12)).ColorAndOpacity(Teal)
+                .Visibility_Lambda([this, Index]()
+                {
+                    return PlayerUI.IsValid() && PlayerUI->IsNewGuideToast(Index) ? EVisibility::Visible
+                        : EVisibility::Collapsed;
+                })
+            ]
+        ];
+    }
+
+    FName ActiveType(int32 Index) const { return PlayerUI.IsValid() ? PlayerUI->GetToastType(Index) : NAME_None; }
     TWeakObjectPtr<UHumanFishingPlayerUI> PlayerUI;
     TMap<FName, FSlateBrush> Portraits;
 };
+}
+
+void UHumanFishingBlueprintLibrary::DrawStatusRing(AHUD* HUD, FVector Screen, double Fill, FLinearColor Tint)
+{
+    if (!HUD) return;
+    constexpr int32 Segments = 48;
+    constexpr double Radius = 18.;
+    const FLinearColor Empty(.025f, .035f, .05f);
+    FVector2D Previous(Screen.X, Screen.Y - Radius);
+    for (int32 Index = 1; Index <= Segments; ++Index)
+    {
+        const double Fraction = static_cast<double>(Index) / Segments;
+        const double Angle = 2. * PI * Fraction;
+        const FVector2D Next(Screen.X + Radius * FMath::Sin(Angle), Screen.Y - Radius * FMath::Cos(Angle));
+        HUD->DrawLine(Previous.X, Previous.Y, Next.X, Next.Y, Fraction <= Fill ? Tint : Empty, 6.f);
+        Previous = Next;
+    }
 }
 
 TSharedRef<SWidget> MakeHumanFishingBackpack(UHumanFishingPlayerUI* UI,TFunction<void(int32)> OnSelected)
@@ -877,6 +908,8 @@ void SHumanFishingHUD::Construct(const FArguments&, UHumanFishingPlayerUI* InPla
                     .Text_Lambda([GetBaitReadout, Weak]()
                     {
                         const auto* I = Weak.IsValid() ? Weak->GetInventory() : nullptr;
+                        if (I && I->GetSelectedBait() == EHumanFishingBait::Net)
+                            return LOCTEXT("NetSelected", "Net | Switch(B)");
                         const int32 Count = I ? I->GetBaitCount(I->GetSelectedBait()) : INDEX_NONE;
                         return FText::Format(LOCTEXT("BaitCountV3", "{0} ({1}) | Switch(B)"), GetBaitReadout().Text,
                             Count == INDEX_NONE ? FText::FromString(TEXT("∞")) : FText::AsNumber(Count));

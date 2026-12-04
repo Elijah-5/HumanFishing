@@ -5,7 +5,9 @@
 #include "UObject/Interface.h"
 #include "HumanFishingPlayerUI.generated.h"
 
+class AHUD;
 class APlayerController;
+class AHumanFishingBeachCrowd;
 class SHumanFishingHUD;
 class USpringArmComponent;
 class UHumanFishingCatalog;
@@ -13,6 +15,12 @@ class UHumanFishingInventory;
 class UHumanFishingSaveSubsystem;
 class ULocalPlayer;
 class UHumanFishingAbilities;
+
+struct FHumanFishingCaptureNotice
+{
+    FName Type;
+    bool bNewGuideEntry;
+};
 
 UINTERFACE(BlueprintType)
 class HUMANFISHINGGAMEPLAY_API UHumanFishingBackpackListener : public UInterface
@@ -52,8 +60,9 @@ public:
      * At zero HP in the deep ocean, the fish returns to the level's spawn point. Returns true in that case.
      */
     bool ApplyAttackDamage(float Damage, float HealingDelay);
-    bool TryStoreCatch(FName Type);
+    bool TryStoreCatch(FName Type, TArray<FHumanFishingCaptureNotice>* Haul = nullptr);
     void ShowCaptureToast(FName Type);
+    void ShowHaulToast(TArray<FHumanFishingCaptureNotice> Catches, bool bOutOfRoom);
     /** Shows a short warning at the top of the screen, such as a shark alert. */
     void ShowAlert(const FText& Text, float Seconds = 3.f);
     FText GetAlert() const;
@@ -73,8 +82,9 @@ public:
     const UHumanFishingCatalog* GetCatalog() const { return Catalog.Get(); }
     UHumanFishingInventory* GetInventory() const;
     UHumanFishingSaveSubsystem* GetSaveSubsystem() const;
-    FName GetToastType() const;
-    bool IsNewGuideToast() const;
+    FName GetToastType(int32 Index = 0) const;
+    bool IsNewGuideToast(int32 Index = 0) const;
+    bool IsHaulOutOfRoom() const { return bHaulOutOfRoom; }
 
 protected:
     virtual void BeginPlay() override;
@@ -97,7 +107,8 @@ private:
     bool bEvacuating = false;
     bool bBackpackOpen = false;
     bool bShopOpen = false;
-    FName ToastType;
+    TArray<FHumanFishingCaptureNotice> ToastCatches;
+    bool bHaulOutOfRoom = false;
     FName NewGuideType;
     double ToastUntil = 0;
     FText AlertText;
@@ -113,6 +124,12 @@ class HUMANFISHINGGAMEPLAY_API UHumanFishingBlueprintLibrary : public UBlueprint
 public:
     UFUNCTION(BlueprintCallable, Category="Human Fishing|Bait", meta=(WorldContext="WorldContextObject"))
     static bool ReserveFishingBait(const UObject* WorldContextObject);
+
+    UFUNCTION(BlueprintCallable, Category="Human Fishing|HUD", meta=(DefaultToSelf="HUD"))
+    static void DrawStatusRing(AHUD* HUD, FVector Screen, double Fill, FLinearColor Tint);
+
+    UFUNCTION(BlueprintCallable, Category="Human Fishing|Net")
+    static void CancelFishingNet(AHumanFishingBeachCrowd* Crowd);
 
     UFUNCTION(BlueprintCallable, Category="Human Fishing|Bait", meta=(WorldContext="WorldContextObject"))
     static void HookFishingBait(const UObject* WorldContextObject);

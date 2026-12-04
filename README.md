@@ -12,7 +12,7 @@ key-gated travel, animated low-poly sharks, two jellyfish weapons and water spri
 | --- | --- |
 | WASD + mouse | Move and look; swim toward the camera direction |
 | Space | Jump on land |
-| B | Cycle bait, including out-of-stock bait |
+| B | Cycle bait and the purchased Net |
 | E at a fishing spot | Open the cast preview |
 | Left mouse button | Cast from the preview, then click again at the hook prompt |
 | Scroll wheel (either direction) | Reel in a hooked catch |
@@ -37,16 +37,16 @@ fish respawns in the deep ocean.
 
 ## Bait, casting, and reeling
 
-Press **B** before casting to cycle **Dollar → $100 Bill → Flash → Dollar**.
+Press **B** before casting to cycle **Dollar → $100 Bill → Flash**. Buying the Net adds it after Flash.
 Dollar Bait is free and unlimited. New games start with no advanced bait.
 The HUD shows the selected bait and its available count. Empty bait stays
 selectable, appears gray with `0`, and cannot be cast; restock at the shop.
 
 - **Dollar Bait** attracts the first eligible visitor to fill their interest
   ring. The Businessman refuses it.
-- **Flash Bait** prioritizes higher rarities among visitors who can reach the
-  bait. It builds interest twice as fast and gives visitors four extra seconds
-  to be hooked after they reach it.
+- **Flash Bait** attracts every visitor. On a regular hook, it prioritizes
+  rarer visitors who can reach the bait, doubles interest gain, and gives you
+  four extra seconds to hook.
 - **$100 Bill** attracts every visitor, including the Businessman, with normal
   interest gain. It costs **5 seaweed per bill**.
 
@@ -75,6 +75,28 @@ capture tips for individual visitors.
 
 ![Switch bait, cast, skip a visitor, and reel in the next catch](docs/media/bait-and-catch.gif)
 
+### Net
+
+Buy the **Net** once for **12 seaweed** at the Seaweed Exchange. Press **B**
+until the HUD shows **Net**. Aim at sand and cast with the usual controls.
+The Net stays equipped. Cast again onto the mesh to toss free Dollar Bait,
+or use **B** to choose another bait first. Bait that misses the mesh
+starts an ordinary cast. To move an empty Net, cycle back to Net and cast again.
+
+Any beach visitor can walk across the baited Net and step off again, even if
+they ignore the bait. The first visitor to step inside starts a six-second timer.
+**Left-click** to catch up to two visitors on the mesh at that moment. The
+durability ring follows the center of the closed Net.
+After hooking, **scroll to reel**. Stop scrolling to ease tension, watch
+the line durability and follow the lead visitor’s struggle prompts. Landing the
+net puts each visitor that fits into the backpack. A broken line or **X** releases
+the catch. The first visitor consumes one bait for the whole net. After a haul the Net is ready to cast again.
+
+Reeling speed depends on the total backpack space the catch takes up. Two
+two-cell visitors reel at half the speed of one. The diver takes six cells.
+The Net holds his fins and lets you land him at the shoreline. With a regular
+hook, you have to pull him through the water until he reaches your fish.
+
 ## Backpack and field guide
 
 Press **Tab** to pause and open the backpack, initially 4×4. Buy **Backpack Expansion**
@@ -97,7 +119,7 @@ after you discard the catch.
 ## Ocean shop
 
 Swim up to the wooden Seaweed Exchange stall in the deep ocean and press **E** to trade.
-Sell three common catches for 12 seaweed to buy either Mudskipper or Braided Line.
+Sell three common catches for 12 seaweed to buy Mudskipper, Braided Line, or the Net.
 Press E, Esc, Tab, or Close to return to swimming.
 
 The shop puts the live backpack on the left, including its extra column after expansion. Select a catch and choose
@@ -114,9 +136,10 @@ The HUD uses `Flash Bait (3) | Switch(B)` for compact stock feedback.
 | Item | Seaweed price | Effect |
 | --- | ---: | --- |
 | $100 Bill | 5 each | Attracts all visitors, including the Businessman |
-| Flash Bait | 10 each | All visitors; rarity priority, ×2 interest, +4 seconds to hook |
+| Flash Bait | 10 each | Attracts all visitors. Regular hooks gain rarity priority, ×2 interest, and 4 extra seconds to hook |
 | Mudskipper | 12 | Permanently halves damage on land |
 | Braided Line | 12 | Raises line durability from 60 to 75 (+25%) |
+| Net | 12 | Adds a reusable two-person net to the B cycle |
 | Backpack Expansion | 50 | Permanently expands the backpack from 4×4 to 5×4 |
 | Jellyshock Capsule | 12 each | Press F underwater; the first shark hit is stunned for 30 seconds |
 | Violet Jellyshock | 35 each | Press G underwater; defeats the first shark hit in a violet nova |
@@ -223,9 +246,8 @@ rarer visitors, and only eligible rarities enter a spawn roll.
 
 The game offers three save slots. Each slot keeps its own backpack, Field Guide,
 HP, captures, seaweed balance, consumable bait counts, upgrades and Cove access.
-Saves now use version 4 and retain equipment purchases plus both capsule stocks.
-Versions 1–3 migrate automatically; existing progress is retained and violet
-stock starts at zero.
+Version 6 keeps the Net if you bought it in version 5.
+Versions 1–5 migrate automatically. Saves from versions 1–3 start with zero violet capsules.
 Version 1 saves keep their migration rules: an old permanent $100 Bill purchase receives
 30 seaweed once; a save already located in Scenic Cove keeps it unlocked.
 Choose **Save & Return** from the pause panel
@@ -255,7 +277,7 @@ are width by height. Interest drain and line wear are measured per second.
 | Businessman | Purple | 1×3 | 17 | 1.70× | 20 | 17 |
 | Surf instructor | Purple | 3×1 | 17 | 0.85× | 18 | 18 |
 | Photographer | Gold | 3×2 | 50 | 0.72× | 22 | 20 |
-| Diver | Gold | 2×3 | 50 | 0.65× | 25 | 22 on shore, 30 while swimming |
+| Diver | Gold | 2×3 | 50 | 0.65× | 25 | 22 on the hook, 30 while swimming, 8 in the Net |
 | Elijah | Red | 3×3 | 119 | 0.53× | 19 | 9 |
 
 ## Run the project

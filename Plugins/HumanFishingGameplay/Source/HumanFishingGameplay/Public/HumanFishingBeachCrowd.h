@@ -9,6 +9,7 @@ class AAIController;
 class AHUD;
 class FAutoConsoleCommandWithWorldArgsAndOutputDevice;
 class UAnimMontage;
+class UBoxComponent;
 class UHumanFishingBeachLayoutComponent;
 class UStaticMeshComponent;
 
@@ -81,12 +82,34 @@ public:
     UFUNCTION(BlueprintCallable, Category="Beach")
     void ToggleBait();
 
+    UFUNCTION(BlueprintCallable, Category="Beach|Net")
+    bool PlaceNet(FVector Landing);
+
+    UFUNCTION(BlueprintCallable, Category="Beach|Net")
+    bool LandReeledNet();
+
+    UFUNCTION(BlueprintPure, Category="Beach|Net")
+    ACharacter* GetNetHookTarget() const;
+
+    UFUNCTION(BlueprintPure, Category="Beach")
+    FVector GetFishingRingAnchor(const ACharacter* Visitor) const;
+
+    UFUNCTION(BlueprintPure, Category="Beach|Net")
+    ACharacter* GetReeledPassenger() const;
+
+    UFUNCTION(BlueprintCallable, Category="Beach|Net")
+    void CancelNetBait();
+
+    UFUNCTION(BlueprintPure, Category="Beach|Net")
+    bool DidNetEscape() const;
+
     UFUNCTION(BlueprintCallable, Category="Beach")
     void SetCastBaitMesh(UStaticMeshComponent* Visual) const;
 
     UFUNCTION(BlueprintPure, Category="Beach")
     bool IsOnBeach(FVector Position) const;
 
+    /** Returns true when a visitor takes the regular line. Net occupants are hooked on click. */
     UFUNCTION(BlueprintCallable, Category="Beach")
     bool ObserveBait(int32 CastId, FVector Bait, FVector Goal, double Appeal,
         ACharacter*& Candidate, double& Interest);
@@ -237,6 +260,23 @@ private:
     FVisitor* FindVisitor(const ACharacter* Pedestrian);
     const FVisitor* FindVisitor(const ACharacter* Pedestrian) const;
     const FHumanFishingCatchType* FindProfile(const FVisitor* Visitor) const;
+
+    virtual void NotifyActorBeginOverlap(AActor* OtherActor) override;
+    virtual void NotifyActorEndOverlap(AActor* OtherActor) override;
+    EHumanFishingBait GetCastBait() const;
+    void EnterNet(ACharacter* Pawn);
+    void StartNetReel(ACharacter* Lead);
+    void ReleaseNet(bool bHaul);
+
+    UPROPERTY(Transient)
+    TObjectPtr<UStaticMeshComponent> Net;
+    UPROPERTY(Transient)
+    TObjectPtr<UBoxComponent> NetTrigger;
+    TArray<TWeakObjectPtr<ACharacter>> NetOccupants;
+    FTransform PassengerStart;
+    bool bPassengerCollision = true;
+    bool bNetBaited = false;
+    double NetEscapeAt = 0.;
 
     TArray<FVisitor> Visitors;
     TWeakObjectPtr<ACharacter> HeldVisitor;

@@ -17,6 +17,7 @@ enum class EHumanFishingBait : uint8
     Dollar,
     Flash,
     HundredDollarBill,
+    Net,
     Count UMETA(Hidden)
 };
 
@@ -236,6 +237,12 @@ struct FHumanFishingProgress
     UPROPERTY()
     bool bHasTidalFins = false;
 
+    UPROPERTY()
+    bool bHasNet = false;
+
+    UPROPERTY()
+    bool bHasCastNet_DEPRECATED = false;
+
     bool IsValid() const;
     int32 GetColumns() const;
 };
@@ -266,6 +273,15 @@ public:
 
     UPROPERTY(EditAnywhere, Category="Bait")
     TObjectPtr<UTexture2D> HundredDollarBillPortrait;
+
+    UPROPERTY(EditAnywhere, Category="Bait")
+    TObjectPtr<UStaticMesh> NetMesh;
+
+    UPROPERTY(EditAnywhere, Category="Bait")
+    TObjectPtr<UStaticMesh> ClosedNetMesh;
+
+    UPROPERTY(EditAnywhere, Category="Bait")
+    TObjectPtr<UTexture2D> NetPortrait;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly)
     TObjectPtr<UTexture2D> BackpackFrame;
@@ -312,6 +328,7 @@ public:
     static constexpr int32 MudskipperCost = 12;
     static constexpr int32 BraidedLineCost = 12;
     static constexpr int32 HundredDollarBillCost = 5;
+    static constexpr int32 NetCost = 12;
     static constexpr int32 FlashBaitCost = 10;
     static constexpr int32 CoveKeyCost = 60;
     static constexpr int32 BackpackUpgradeCost = 50;
@@ -398,6 +415,10 @@ public:
     /** Redeem exactly one catch; preserves lifetime captures and discoveries. */
     UFUNCTION(BlueprintCallable, Category="Human Fishing|Shop")
     int32 RedeemCatch(const UHumanFishingCatalog* Catalog, int32 CatchId);
+
+    bool HasNet() const { return Progress.bHasNet; }
+    bool BuyNet();
+    void EquipNet() { if (HasNet()) SelectedBait = EHumanFishingBait::Net; }
 
     bool HasMudskipper() const { return Progress.bHasMudskipper; }
     bool BuyMudskipper();

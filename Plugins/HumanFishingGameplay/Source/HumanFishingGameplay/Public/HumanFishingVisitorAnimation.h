@@ -15,6 +15,8 @@ public:
     UFUNCTION(BlueprintCallable, Category="Locomotion")
     void InitializeLocomotion(UAnimSequence* Idle);
 
+    UHumanFishingVisitorAnimation();
+    void BeginNetStruggle();
     void Configure(const FHumanFishingCatchType* Profile);
     void ShowStruggle(double Time);
     void BeginWaterEntry();
@@ -61,5 +63,8 @@ private:
     TObjectPtr<UAnimSequence> WaterReturn;
 
     float WalkBlendProgress = 0.f;
-    bool bAnimateWater = false;
+    UPROPERTY()
+    TObjectPtr<UAnimSequence> NetStruggle;
+
+    bool bLoopFishingAction = false;
 };

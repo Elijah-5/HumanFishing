@@ -289,7 +289,7 @@ bool UHumanFishingSaveSubsystem::EnterDeveloperMode(UWorld* World)
     }
     if (!IsDeveloperMode())
     {
-        DeveloperSnapshot.Emplace(FDeveloperSnapshot{Inventory->GetProgress(), ResumeLevel});
+        DeveloperSnapshot.Emplace(FDeveloperSnapshot{Inventory->GetProgress(), Inventory->GetSelectedBait(), ResumeLevel});
     }
     return true;
 }
@@ -300,7 +300,9 @@ bool UHumanFishingSaveSubsystem::LeaveDeveloperMode(UWorld* World)
     {
         return false;
     }
+    Inventory->FinishBaitUse(true);
     Inventory->Progress = MoveTemp(DeveloperSnapshot->Progress);
+    Inventory->SelectedBait = DeveloperSnapshot->SelectedBait;
     ResumeLevel = DeveloperSnapshot->Level;
     DeveloperSnapshot.Reset();
     OpenLevel(World, ResumeLevel);
@@ -320,6 +322,7 @@ bool UHumanFishingSaveSubsystem::MigrateSave(UHumanFishingSaveGame* Save)
         Save->Progress.FlashBaitCount = Save->Progress.HundredDollarBillCount = 0;
         Save->Progress.bHasCoveKey = Save->Level == CoveLevel;
     }
+    Save->Progress.bHasNet = Save->Progress.bHasCastNet_DEPRECATED;
     Save->Version = CurrentSaveVersion;
     return true;
 }

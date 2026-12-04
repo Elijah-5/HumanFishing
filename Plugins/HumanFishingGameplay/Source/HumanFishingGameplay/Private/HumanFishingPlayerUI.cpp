@@ -1,4 +1,5 @@
 #include "HumanFishingPlayerUI.h"
+#include "HumanFishingBeachCrowd.h"
 #include "HumanFishingAbilities.h"
 
 #include "Engine/GameViewportClient.h"
@@ -150,7 +151,7 @@ bool UHumanFishingPlayerUI::ApplyAttackDamage(float Damage, float HealingDelay)
     return true;
 }
 
-bool UHumanFishingPlayerUI::TryStoreCatch(FName Type)
+bool UHumanFishingPlayerUI::TryStoreCatch(FName Type, TArray<FHumanFishingCaptureNotice>* Haul)
 {
     UHumanFishingInventory* Inventory = GetInventory();
     const FHumanFishingCatchType* Definition = Catalog ? Catalog->Types.Find(Type) : nullptr;
@@ -164,12 +165,19 @@ bool UHumanFishingPlayerUI::TryStoreCatch(FName Type)
         return false;
     }
     NewGuideType = bAlreadyCaught ? NAME_None : Type;
+    if (Haul) Haul->Add({Type, !bAlreadyCaught});
     return true;
 }
 
 void UHumanFishingPlayerUI::ShowCaptureToast(FName Type)
 {
-    ToastType = Type;
+    ShowHaulToast({{Type, Type == NewGuideType}}, false);
+}
+
+void UHumanFishingPlayerUI::ShowHaulToast(TArray<FHumanFishingCaptureNotice> Catches, bool bOutOfRoom)
+{
+    ToastCatches = MoveTemp(Catches);
+    bHaulOutOfRoom = bOutOfRoom;
     ToastUntil = GetWorld()->GetTimeSeconds() + 2.5;
 }
 
@@ -184,15 +192,16 @@ FText UHumanFishingPlayerUI::GetAlert() const
     return GetWorld() && GetWorld()->GetTimeSeconds() < AlertUntil ? AlertText : FText::GetEmpty();
 }
 
-FName UHumanFishingPlayerUI::GetToastType() const
+FName UHumanFishingPlayerUI::GetToastType(int32 Index) const
 {
-    return GetWorld() && GetWorld()->GetTimeSeconds() < ToastUntil ? ToastType : NAME_None;
+    return ToastCatches.IsValidIndex(Index) && GetWorld() && GetWorld()->GetTimeSeconds() < ToastUntil
+        ? ToastCatches[Index].Type : NAME_None;
 }
 
-bool UHumanFishingPlayerUI::IsNewGuideToast() const
+bool UHumanFishingPlayerUI::IsNewGuideToast(int32 Index) const
 {
     const auto* Save = GetSaveSubsystem();
-    return !NewGuideType.IsNone() && NewGuideType == GetToastType() && (!Save || !Save->IsDeveloperMode());
+    return !GetToastType(Index).IsNone() && ToastCatches[Index].bNewGuideEntry && (!Save || !Save->IsDeveloperMode());
 }
 
 void UHumanFishingPlayerUI::SetShopOpen(bool bOpen)
@@ -415,4 +424,9 @@ void UHumanFishingBlueprintLibrary::PrepareFishingPause(UObject* WorldContextObj
         FinishFishingBait(WorldContextObject, true);
         if (auto* Reset = WorldContextObject->FindFunction(TEXT("ResetFishing"))) WorldContextObject->ProcessEvent(Reset, nullptr);
     }
+}
+
+void UHumanFishingBlueprintLibrary::CancelFishingNet(AHumanFishingBeachCrowd* Crowd)
+{
+    if (IsValid(Crowd)) Crowd->CancelNetBait();
 }

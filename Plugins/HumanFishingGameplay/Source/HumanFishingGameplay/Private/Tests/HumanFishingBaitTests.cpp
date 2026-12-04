@@ -35,6 +35,14 @@ bool FHumanFishingBaitTransaction::RunTest(const FString& Parameters)
     I->ToggleBait(); TestEqual(TEXT("Cycle returns to Dollar"),I->GetSelectedBait(),EHumanFishingBait::Dollar);
     TestTrue(TEXT("Ordinary bait unlimited"),I->ReserveSelectedBait()); I->FinishBaitUse(false);
     TestEqual(TEXT("Unlimited sentinel"),I->GetBaitCount(EHumanFishingBait::Dollar),INDEX_NONE);
+
+    I->SetSeaweed(UHumanFishingInventory::NetCost);
+    TestTrue(TEXT("Buy the Net at its listed price"), I->BuyNet());
+    TestEqual(TEXT("Net price deducted"), I->GetSeaweed(), 0);
+    I->ToggleBait(); // Bill
+    I->ToggleBait(); // Flash
+    I->ToggleBait();
+    TestEqual(TEXT("Purchased Net follows Flash"), I->GetSelectedBait(), EHumanFishingBait::Net);
     TestTrue(TEXT("Progress valid"),I->GetProgress().IsValid());
     return true;
 }
@@ -84,6 +92,18 @@ bool FHumanFishingSaveMigration::RunTest(const FString& Parameters)
     UHumanFishingSaveSubsystem::MigrateSave(Shore);TestFalse(TEXT("Shore save still needs key"),Shore->Progress.bHasCoveKey);
     auto* Full=NewObject<UHumanFishingSaveGame>();Full->Version=1;Full->Progress.bHasHundredDollarBill=true;Full->Progress.Seaweed=MAX_int32;
     UHumanFishingSaveSubsystem::MigrateSave(Full);TestEqual(TEXT("Compensation cannot overflow"),Full->Progress.Seaweed,MAX_int32);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHumanFishingNetMigration, "HumanFishing.Save.V5Net",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FHumanFishingNetMigration::RunTest(const FString& Parameters)
+{
+    auto* Save = NewObject<UHumanFishingSaveGame>();
+    Save->Version = 5;
+    Save->Progress.bHasCastNet_DEPRECATED = true;
+    UHumanFishingSaveSubsystem::MigrateSave(Save);
+    TestTrue(TEXT("Version 5 keeps the purchased Net"), Save->Progress.bHasNet);
     return true;
 }
 #endif

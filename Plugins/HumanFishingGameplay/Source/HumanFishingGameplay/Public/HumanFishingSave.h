@@ -44,7 +44,7 @@ class HUMANFISHINGGAMEPLAY_API UHumanFishingSaveSubsystem : public UGameInstance
 
 public:
     static constexpr int32 SlotCount = 3;
-    static constexpr int32 CurrentSaveVersion = 4;
+    static constexpr int32 CurrentSaveVersion = 6;
     static bool MigrateSave(UHumanFishingSaveGame* Save);
     static const FName ShoreLevel;
     static const FName CoveLevel;
@@ -70,6 +70,7 @@ private:
     struct FDeveloperSnapshot
     {
         FHumanFishingProgress Progress;
+        EHumanFishingBait SelectedBait;
         FName Level;
     };
 
