@@ -24,6 +24,10 @@ public:
     UFUNCTION(BlueprintCallable, Category="Human Fishing|Editor")
     static FString DescribeBlueprint(UBlueprint* Blueprint);
     UFUNCTION(BlueprintCallable, Category="Human Fishing|Editor")
+    static FString DescribeBlueprintSnapshot(const FString& ContentDirectory,const FString& RelativePackage,const FString& Label);
+    UFUNCTION(BlueprintCallable, Category="Human Fishing|Editor")
+    static FString MergeFishingBlueprintDelta(UBlueprint* Target,UBlueprint* Base,UBlueprint* Incoming);
+    UFUNCTION(BlueprintCallable, Category="Human Fishing|Editor")
     static bool PatchFishingBlueprint(UBlueprint* Blueprint);
     UFUNCTION(BlueprintCallable, Category="Human Fishing|Editor")
     static bool PatchFishingAudio(UBlueprint* Blueprint);

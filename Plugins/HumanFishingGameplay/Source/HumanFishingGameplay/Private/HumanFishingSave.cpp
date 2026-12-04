@@ -103,8 +103,13 @@ UHumanFishingSaveGame* UHumanFishingSaveSubsystem::ReadLatest(int32 Slot, int32&
         }
         bExists = true;
         auto* Save = ReadSlot(Name);
+        // Validate legacy slots using the current schema, preserving the original
+        // version so StartSlot can migrate and durably save it once.
+        auto* Validation=Save;
+        if(Save && Save->Version>=1 && Save->Version<SaveVersion)
+        {Validation=DuplicateObject<UHumanFishingSaveGame>(Save,GetTransientPackage());MigrateSave(Validation);}
         if (Save && Save->Version >= 1 && Save->Version <= SaveVersion && Save->Revision > 0 && Save->SavedAt.GetTicks() > 0 &&
-            IsPlayableLevel(Save->Level) && Save->Progress.IsValid() &&
+            IsPlayableLevel(Save->Level) && Validation->Progress.IsValid() &&
             (!Latest || Save->Revision > Latest->Revision))
         {
             Latest = Save;
@@ -293,7 +298,7 @@ bool UHumanFishingSaveSubsystem::EnterDeveloperMode(UWorld* World)
     }
     if (!IsDeveloperMode())
     {
-        DeveloperSnapshot.Emplace(FDeveloperSnapshot{Inventory->GetProgress(), ResumeLevel});
+        DeveloperSnapshot.Emplace(FDeveloperSnapshot{Inventory->GetProgress(), Inventory->GetSelectedBait(), ResumeLevel});
     }
     return true;
 }
@@ -304,7 +309,9 @@ bool UHumanFishingSaveSubsystem::LeaveDeveloperMode(UWorld* World)
     {
         return false;
     }
+    Inventory->FinishBaitUse(true);
     Inventory->Progress = MoveTemp(DeveloperSnapshot->Progress);
+    Inventory->SelectedBait = DeveloperSnapshot->SelectedBait;
     ResumeLevel = DeveloperSnapshot->Level;
     DeveloperSnapshot.Reset();
     OpenLevel(World, ResumeLevel);
@@ -330,6 +337,10 @@ bool UHumanFishingSaveSubsystem::MigrateSave(UHumanFishingSaveGame* Save)
     if (Save->Version < 8) Save->Progress.OceanThreat=FHumanFishingOceanThreatState{};
     if (Save->Version < 9) {Save->Progress.ExhibitCapacity=0;Save->Progress.Exhibits.Reset();}
     if (Save->Version < 10) {Save->Progress.bTutorialEnabled=false;Save->Progress.TutorialSeen.Reset();Save->Progress.TutorialSteps.Reset();}
+    // The remote net branch used v5/v6 before local progression reached v10.
+    Save->Progress.bHasNet |= Save->Progress.bHasCastNet_DEPRECATED;
+    if(Save->Progress.BackpackTier==0 && Save->Progress.bHasBackpackUpgrade)Save->Progress.BackpackTier=1;
+    if(Save->Progress.LineTier==0 && Save->Progress.bHasBraidedLine)Save->Progress.LineTier=1;
     Save->Version = CurrentSaveVersion;
     return true;
 }

@@ -28,7 +28,17 @@
 #include "Components/Widget.h"
 #include "Editor.h"
 #include "EditorBuildUtils.h"
+#include "Misc/PackageName.h"
+#include "Misc/Paths.h"
 IMPLEMENT_MODULE(FDefaultModuleImpl, HumanFishingEditor)
+
+FString UHumanFishingEditorLibrary::DescribeBlueprintSnapshot(const FString& ContentDirectory,const FString& RelativePackage,const FString& Label)
+{
+    const FString Mount=TEXT("/HFMerge")+Label+TEXT("/");
+    FString Directory=FPaths::ConvertRelativePathToFull(ContentDirectory);if(!Directory.EndsWith(TEXT("/")))Directory+=TEXT("/");
+    FPackageName::RegisterMountPoint(Mount,Directory);
+    return DescribeBlueprint(LoadObject<UBlueprint>(nullptr,*(Mount+RelativePackage)));
+}
 
 bool UHumanFishingEditorLibrary::RebuildBeachNavigation()
 {

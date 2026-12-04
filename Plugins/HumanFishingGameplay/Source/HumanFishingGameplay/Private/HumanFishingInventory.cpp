@@ -81,6 +81,8 @@ FHumanFishingBaitDefinition UHumanFishingCatalog::GetBaitDefinition(EHumanFishin
 {
     switch (Bait)
     {
+    case EHumanFishingBait::Net:
+        return {NSLOCTEXT("HumanFishingHUD", "Net", "Net"), NetMesh.Get(), NetPortrait.Get()};
     case EHumanFishingBait::Flash:
         return {NSLOCTEXT("HumanFishingHUD", "FlashBaitName", "Flash Bait"),
             FlashBaitMesh ? FlashBaitMesh.Get() : DollarBaitMesh.Get(), FlashBaitPortrait.Get(), 2., 4., true};
@@ -294,6 +296,7 @@ void UHumanFishingInventory::ToggleBait()
     {
     case EHumanFishingBait::Dollar: SelectedBait = EHumanFishingBait::HundredDollarBill; break;
     case EHumanFishingBait::HundredDollarBill: SelectedBait = EHumanFishingBait::Flash; break;
+    case EHumanFishingBait::Flash: SelectedBait = HasNet() ? EHumanFishingBait::Net : EHumanFishingBait::Dollar; break;
     default: SelectedBait = EHumanFishingBait::Dollar; break;
     }
 }
@@ -306,6 +309,7 @@ int32 UHumanFishingInventory::GetBaitPrice(EHumanFishingBait Bait)
 
 int32 UHumanFishingInventory::GetBaitCount(EHumanFishingBait Bait) const
 {
+    if (Bait == EHumanFishingBait::Net) return HasNet() ? INDEX_NONE : 0;
     if (Bait == EHumanFishingBait::Dollar) return INDEX_NONE; // Unlimited.
     const int32 Count = Bait == EHumanFishingBait::Flash ? Progress.FlashBaitCount :
         Bait == EHumanFishingBait::HundredDollarBill ? Progress.HundredDollarBillCount : 0;
@@ -314,7 +318,7 @@ int32 UHumanFishingInventory::GetBaitCount(EHumanFishingBait Bait) const
 
 bool UHumanFishingInventory::CanCastSelectedBait() const
 {
-    return !bBaitReserved && (SelectedBait == EHumanFishingBait::Dollar || GetBaitCount(SelectedBait) > 0);
+    return !bBaitReserved && GetBaitCount(SelectedBait) != 0;
 }
 
 bool UHumanFishingInventory::BuyBait(EHumanFishingBait Bait, int32 Quantity)
@@ -342,7 +346,7 @@ void UHumanFishingInventory::CommitHookedBait()
 {
     if (!bBaitReserved || bBaitCommitted) return;
     bBaitCommitted = true;
-    if (ReservedBait == EHumanFishingBait::Dollar) return;
+    if (GetBaitCount(ReservedBait) == INDEX_NONE) return;
     int32& Count = ReservedBait == EHumanFishingBait::Flash ? Progress.FlashBaitCount : Progress.HundredDollarBillCount;
     Count = FMath::Max(0, Count - 1);
     NotifyChange();
@@ -353,6 +357,12 @@ void UHumanFishingInventory::FinishBaitUse(bool bRetrieveBeforeHook)
     if (!bBaitReserved) return;
     if (!bRetrieveBeforeHook) CommitHookedBait();
     bBaitReserved = bBaitCommitted = false;
+}
+
+bool UHumanFishingInventory::BuyNet()
+{
+    if(!BuyUpgrade(NetCost, Progress.bHasNet))return false;
+    UHumanFishingTutorial::Notify(this,TEXT("Net"));return true;
 }
 
 bool UHumanFishingInventory::BuyCoveKey()

@@ -3,7 +3,7 @@
 Swim to shore, lure visitors with bait, reel them in, and make room for your catches as you explore new fishing spots.
 
 Built for **Unreal Engine 5.2.1**, with Blueprint content and a native gameplay plugin.
-The current version includes consumable bait, a backpack-based trading economy,
+The current version includes consumable bait, a reusable two-person Net, a backpack-based trading economy,
 key-gated travel, animated low-poly sharks, two jellyfish weapons and water sprint.
 The Pearl Conservatory protects and displays catches, with direct backpack drag
 transfers, rarity particles and soft, shared interior lighting.
@@ -34,7 +34,7 @@ frame atlases, with one animation referenced by the active card; see
 | --- | --- |
 | WASD + mouse | Move and look; swim toward the camera direction |
 | Space | Jump on land |
-| B | Cycle bait, including out-of-stock bait |
+| B | Cycle bait and the purchased Net |
 | E at a fishing spot | Open the cast preview |
 | Left mouse button | Cast / hook; rapidly click the shown count during a QTE |
 | Scroll wheel (either direction) | Reel in a hooked catch |
@@ -87,16 +87,16 @@ fish respawns in the deep ocean.
 
 ## Bait, casting, and reeling
 
-Press **B** before casting to cycle **Dollar → $100 Bill → Flash → Dollar**.
+Press **B** before casting to cycle **Dollar → $100 Bill → Flash**. Buying the Net adds it after Flash.
 Dollar Bait is free and unlimited. New games start with no advanced bait.
 The HUD shows the selected bait and its available count. Empty bait stays
 selectable, appears gray with `0`, and cannot be cast; restock at the shop.
 
 - **Dollar Bait** attracts the first eligible visitor to fill their interest
   ring. The Businessman refuses it.
-- **Flash Bait** prioritizes higher rarities among visitors who can reach the
-  bait. It builds interest twice as fast and gives visitors four extra seconds
-  to be hooked after they reach it.
+- **Flash Bait** attracts every visitor. On a regular hook, it prioritizes
+  rarer visitors who can reach the bait, doubles interest gain, and gives you
+  four extra seconds to hook.
 - **$100 Bill** attracts every visitor, including the Businessman, with normal
   interest gain. It costs **5 seaweed per bill**.
 
@@ -132,6 +132,28 @@ Tide Oracle 6 in 3s. Elijah keeps four progress checkpoints; the Oracle alternat
 ![Timed left-click challenge with live count and countdown](docs/media/click-qte.gif)
 
 ![Switch bait, cast, skip a visitor, and reel in the next catch](docs/media/bait-and-catch.gif)
+
+### Net
+
+Buy the **Net** once for **12 seaweed** at the Seaweed Exchange. Press **B**
+until the HUD shows **Net**. Aim at sand and cast with the usual controls.
+The Net stays equipped. Cast again onto the mesh to toss free Dollar Bait,
+or use **B** to choose another bait first. Bait that misses the mesh
+starts an ordinary cast. To move an empty Net, cycle back to Net and cast again.
+
+Any beach visitor can walk across the baited Net and step off again, even if
+they ignore the bait. The first visitor to step inside starts a six-second timer.
+**Left-click** to catch up to two visitors on the mesh at that moment. The
+durability ring follows the center of the closed Net.
+After hooking, **scroll to reel**. Stop scrolling to ease tension, watch
+the line durability and follow the lead visitor’s struggle prompts. Landing the
+net puts each visitor that fits into the backpack. A broken line or **X** releases
+the catch. The first visitor consumes one bait for the whole net. After a haul the Net is ready to cast again.
+
+Reeling speed depends on the total backpack space the catch takes up. Two
+two-cell visitors reel at half the speed of one. The diver takes six cells.
+The Net holds his fins and lets you land him at the shoreline. With a regular
+hook, you have to pull him through the water until he reaches your fish.
 
 ## Backpack and field guide
 
@@ -172,7 +194,7 @@ after you discard the catch.
 ## Ocean shop
 
 Swim up to the wooden Seaweed Exchange stall in the deep ocean and press **E** to trade.
-Sell three common catches for 12 seaweed to buy either Mudskipper or Braided Line.
+Sell three common catches for 12 seaweed to buy Mudskipper, Braided Line, or the Net.
 Press E, Esc, Tab, or Close to return to swimming.
 
 The shop puts the live, dynamically sized backpack on the left. Drag a catch into
@@ -193,7 +215,8 @@ The HUD uses `Flash Bait (3) | Switch(B)` for compact stock feedback.
 | Item | Seaweed price | Effect |
 | --- | ---: | --- |
 | $100 Bill | 5 each | Attracts all visitors, including the Businessman |
-| Flash Bait | 10 each | All visitors; rarity priority, ×2 interest, +4 seconds to hook |
+| Flash Bait | 10 each | Attracts all visitors. Regular hooks gain rarity priority, ×2 interest, and 4 extra seconds to hook |
+| Net | 12, once | Reusable two-person sand trap; bait it, click to close, then scroll to haul |
 | Mudskipper | 12 | Permanently halves damage on land |
 | Braided Line | 12 / 30 / 60 / 100 / 160 / 240 / 360 | Permanent steps: 60 → 75 → 90 → 110 → 135 → 165 → 185 → 210 durability |
 | Conservatory berth | 20 + 5 × existing berths² | One protected human display, up to 12 berths |
@@ -333,13 +356,16 @@ within it. The four new visitors have no separate weighting or priority.
 
 The game offers three save slots. Each slot keeps its own backpack, Field Guide,
 HP, captures, seaweed balance, consumable bait counts, upgrades and both beach keys.
-Saves now use version 10 and retain the backpack and line tiers, equipment purchases,
-both capsule stocks, conservatory catches, tutorial settings and the ocean population/remaining timers. Versions 1–9 migrate
+Saves now use version 11 and retain the backpack and line tiers, equipment purchases,
+Net ownership, both capsule stocks, conservatory catches, tutorial settings and the ocean population/remaining timers. Versions 1–10 migrate
 automatically; older slots initialize the new ocean state on their first dive. A previously purchased
 Braided Line becomes level 1 (75 durability); version 6 moon access is preserved.
 Versions 1–5 initially leave moon access locked. Version 5+ backpack tiers stay unchanged; older backpacks retain 16 cells,
 or 20 if the original expansion was purchased. Earlier equipment migration rules
 and existing catch placements are retained.
+The earlier Net branch's v5/v6 saves are also supported: the old Cast Net purchase,
+fifth backpack column and Braided Line are retained. Local v10 saves keep their
+display collection and tutorial choices, and can purchase the Net normally.
 Version 1 saves keep their migration rules: an old permanent $100 Bill purchase receives
 30 seaweed once; a save already located in Scenic Cove keeps it unlocked.
 Choose **Save & Return** from the pause panel

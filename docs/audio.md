@@ -36,10 +36,15 @@ unmuting does not require a movement-state change.
 | Sand landing / hook prompt / low line | Fishing state transitions: flight 2 → wait 3, prompt 5, hooked/reeling 6/7; sand and water are separate events |
 | Break | Durability crosses zero during hooked/reeling, sampled before Blueprint reset; voluntary cancel stays silent |
 | Reel / QTE | Actual pull state; QTE preparation, counted press, success and timeout, each with one owner |
-| Catch | Successful insertion into the backpack, selecting one of six rarity cues |
+| Catch | Successful insertion into the backpack, selecting one of six rarity cues. A Net haul plays one cue for the highest rarity actually stored; released/full-backpack visitors do not celebrate |
 | Purchase / sell | Successful shop action once per transaction, including bulk actions |
 | UI select / open / close | Actual user selection or panel transition, not repaint or inventory reload |
 | Jellyfish | Successful shot and actual impact; wall impact uses a smaller fizzle sound |
+
+Net placement explicitly owns its sand-landing event because the deploy branch
+returns directly to aim rather than entering the ordinary bait-wait phase. It
+reuses the existing sand, switch, hook, reel, QTE, purchase and retrieval events;
+no duplicate audio samples or new music downloads are required.
 | Shark / health | Distant arrival / imminent recovery, entering chase, attack damage and knockout |
 | Water / sprint | Existing flying/swimming state and effective sprint state |
 | Locked / travel | Entrance interaction result |

@@ -5,6 +5,20 @@
 #include "HumanFishingInventory.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "UObject/ConstructorHelpers.h"
+
+UHumanFishingVisitorAnimation::UHumanFishingVisitorAnimation()
+{
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> Clip(TEXT("/Game/HumanFishing/Fishing/Art/VisitorAnimation/A_WorkerStruggle"));
+    NetStruggle = Clip.Object;
+}
+
+void UHumanFishingVisitorAnimation::BeginNetStruggle()
+{
+    FishingAction = Struggle ? Struggle : NetStruggle;
+    FishingActionTime = 0.f;
+    bLoopFishingAction = bShowFishingAction = FishingAction != nullptr;
+}
 
 void UHumanFishingVisitorAnimation::InitializeLocomotion(UAnimSequence* Idle)
 {
@@ -37,19 +51,19 @@ void UHumanFishingVisitorAnimation::BeginWaterEntry()
 {
     FishingAction = WaterEntry ? WaterEntry.Get() : WaterReel.Get();
     FishingActionTime = 0.f;
-    bAnimateWater = bShowFishingAction = FishingAction != nullptr;
+    bLoopFishingAction = bShowFishingAction = FishingAction != nullptr;
 }
 
 void UHumanFishingVisitorAnimation::BeginWaterReturn()
 {
     FishingAction = WaterReturn;
     FishingActionTime = 0.f;
-    bAnimateWater = bShowFishingAction = FishingAction != nullptr;
+    bLoopFishingAction = bShowFishingAction = FishingAction != nullptr;
 }
 
 void UHumanFishingVisitorAnimation::ClearFishingAction()
 {
-    bAnimateWater = bShowFishingAction = false;
+    bLoopFishingAction = bShowFishingAction = false;
 }
 
 void UHumanFishingVisitorAnimation::NativeUpdateAnimation(float DeltaSeconds)
@@ -61,7 +75,7 @@ void UHumanFishingVisitorAnimation::NativeUpdateAnimation(float DeltaSeconds)
     {
         ActiveIdle = StandingIdle;
     }
-    if (bAnimateWater && FishingAction)
+    if (bLoopFishingAction && FishingAction)
     {
         FishingActionTime += DeltaSeconds;
         const float Length = FishingAction->GetPlayLength();

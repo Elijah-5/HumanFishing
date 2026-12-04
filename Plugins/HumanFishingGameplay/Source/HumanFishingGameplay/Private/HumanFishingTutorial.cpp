@@ -34,6 +34,7 @@ const TArray<FHumanFishingTip>& UHumanFishingTutorial::Tips()
         {TEXT("Buy"),TEXT("READY TO RESTOCK"),TEXT("Use your seaweed for bait, defense or permanent upgrades. Buy any item to finish your first trading trip."),TEXT(""),false,45},
         {TEXT("Shark"),TEXT("A SHARK HAS NOTICED YOU"),TEXT("A bite costs HP and can steal your most valuable backpack catch. Swim clear to escape. The Seaweed Exchange sells blue stun capsules and stronger violet capsules. Displayed humans stay safe."),TEXT(""),true,100},
         {TEXT("Bait"),TEXT("A NEW KIND OF BAIT"),TEXT("Press B before casting to cycle bait. Advanced bait is counted; an empty type stays selectable but cannot fire. Retrieving before a hook refunds it."),TEXT(""),false,40},
+        {TEXT("Net"),TEXT("MAKE ROOM FOR TWO"),TEXT("Press B to select your Net, then cast it onto sand. Cast bait onto the mesh. Left-click within 6 seconds of the first visitor entering to close it around up to two people, then scroll to reel. The Net is reusable; heavier catches pull slower."),TEXT(""),false,45},
         {TEXT("Blue"),TEXT("BOTTLED LIGHTNING"),TEXT("Press F underwater to launch a blue Jellyshock. Aim at the shark: a hit stuns it for 3 minutes. Rocks block the shot."),TEXT(""),false,45},
         {TEXT("Violet"),TEXT("A VIOLET NOVA"),TEXT("Press G underwater to launch a Violet Jellyshock. A hit defeats one shark and delays reinforcements for 6 minutes."),TEXT(""),false,45},
         {TEXT("Fins"),TEXT("CATCH THE CURRENT"),TEXT("Hold Shift underwater for a burst of speed. Release to recharge; watch the fins meter."),TEXT(""),false,40},
@@ -103,6 +104,7 @@ bool UHumanFishingTutorial::ContextReady(const FHumanFishingTip& T) const
         return !UI->IsDeepOcean();
     }
     if(T.Id==TEXT("Bait"))return !UI->IsDeepOcean();
+    if(T.Id==TEXT("Net"))return !UI->IsDeepOcean() && Inventory()->HasNet();
     if(T.Id==TEXT("Blue"))return UI->IsDeepOcean() && Inventory()->GetJellyshockCount()>0;
     if(T.Id==TEXT("Violet"))return UI->IsDeepOcean() && Inventory()->GetVioletJellyshockCount()>0;
     if(T.Id==TEXT("Fins"))return UI->IsDeepOcean() && Inventory()->HasTidalFins();
@@ -165,7 +167,7 @@ void UHumanFishingTutorial::TickComponent(float Delta,ELevelTick TickType,FActor
     if(UI->IsDeepOcean())
     {if(Inventory()->GetJellyshockCount()>0)Request(TEXT("Blue"));if(Inventory()->GetVioletJellyshockCount()>0)Request(TEXT("Violet"));if(Inventory()->HasTidalFins())Request(TEXT("Fins"));
      if(Inventory()->HasCoveKey())Request(TEXT("KeyCove"));if(Inventory()->HasMoonlitRuinsKey())Request(TEXT("KeyMoon"));}
-    else if(Inventory()->GetBaitCount(EHumanFishingBait::Flash)>0 || Inventory()->HasHundredDollarBill())Request(TEXT("Bait"));
+    else {if(Inventory()->GetBaitCount(EHumanFishingBait::Flash)>0 || Inventory()->HasHundredDollarBill())Request(TEXT("Bait"));if(Inventory()->HasNet())Request(TEXT("Net"));}
     if(Now<NextAt)return;
     const FHumanFishingTip* Best=nullptr;
     for(auto Id:Pending)if(const auto* T=Tips().FindByPredicate([=](const auto& Tip){return Tip.Id==Id;});T && ContextReady(*T) && (!Best || T->Priority>Best->Priority))Best=T;

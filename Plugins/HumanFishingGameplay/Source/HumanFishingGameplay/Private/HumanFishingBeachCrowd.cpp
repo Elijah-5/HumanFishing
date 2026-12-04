@@ -1,8 +1,10 @@
 #include "HumanFishingBeachCrowd.h"
 #include "HumanFishingTutorial.h"
 #include "HumanFishingAudio.h"
+#include "Engine/StaticMesh.h"
 
 #include "AIController.h"
+#include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
 #include "InputCoreTypes.h"
@@ -483,6 +485,8 @@ bool AHumanFishingBeachCrowd::SpawnVisitor(double Now, bool bNorth, FName Type, 
     {
         BeginStay(Visitor, Now);
     }
+    // A spawn can overlap the Net before the new visitor is registered.
+    if (NetTrigger && NetTrigger->IsOverlappingActor(Pawn)) EnterNet(Pawn);
     return true;
 }
 
@@ -497,7 +501,7 @@ void AHumanFishingBeachCrowd::WalkVisitors(double Now)
             Visitors.RemoveAt(Index);
             continue;
         }
-        if (Pawn != HeldVisitor.Get() && Visitor.WaterPhase != EWaterReelPhase::Returning &&
+        if (Pawn != GetReeledPassenger() && Pawn != HeldVisitor.Get() && Visitor.WaterPhase != EWaterReelPhase::Returning &&
             AdvanceVisitor(Visitor, *Pawn, Now))
         {
             Pawn->Destroy();
@@ -636,17 +640,23 @@ void AHumanFishingBeachCrowd::ToggleBait()
     {
         Inventory->ToggleBait();
         HumanFishingAudio::Play(this,EHumanFishingSFX::BaitSwitch);
+        if (Net && !bNetBaited && !Inventory->HasActiveBaitUse() && Inventory->GetSelectedBait() == EHumanFishingBait::Net)
+            ReleaseNet(false);
     }
+}
+
+EHumanFishingBait AHumanFishingBeachCrowd::GetCastBait() const
+{
+    const auto* Inventory = GetGameInstance()->GetSubsystem<UHumanFishingInventory>();
+    const auto Selected = Inventory ? Inventory->GetSelectedBait() : EHumanFishingBait::Dollar;
+    return Net && Selected == EHumanFishingBait::Net ? EHumanFishingBait::Dollar : Selected;
 }
 
 void AHumanFishingBeachCrowd::SetCastBaitMesh(UStaticMeshComponent* Visual) const
 {
-    const auto* Inventory = GetGameInstance()->GetSubsystem<UHumanFishingInventory>();
-    if (!Visual || !Catalog || !Inventory)
-    {
-        return;
-    }
-    if (auto* Mesh = Catalog->GetBaitDefinition(Inventory->GetSelectedBait()).Mesh)
+    if (!Visual || !Catalog) return;
+    const auto Bait = GetCastBait();
+    if (auto* Mesh = Catalog->GetBaitDefinition(Bait).Mesh)
     {
         Visual->SetStaticMesh(Mesh);
     }
@@ -666,11 +676,18 @@ bool AHumanFishingBeachCrowd::ObserveBait(int32 CastId, FVector Bait, FVector Go
     ObservedCast = CastId;
     if (bNewCast)
     {
-        const auto* Inventory = GetGameInstance()->GetSubsystem<UHumanFishingInventory>();
-        CastBait = Inventory ? Inventory->GetSelectedBait() : EHumanFishingBait::Dollar;
+        CastBait = GetCastBait();
+        bNetBaited = Net && Net->Bounds.GetBox().ExpandBy(FVector(0., 0., 35.)).IsInsideOrOn(Bait);
+        if (NetTrigger)
+            NetTrigger->SetCollisionEnabled(bNetBaited ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
     }
     const double Now = GetWorld()->GetTimeSeconds();
     const double Delta = GetWorld()->GetDeltaSeconds();
+    if (bNetBaited)
+    {
+        NetOccupants.RemoveAll([](const TWeakObjectPtr<ACharacter>& Pawn) { return !Pawn.IsValid(); });
+        if (DidNetEscape()) return false;
+    }
     const auto* BaitCatalog = Catalog ? Catalog.Get() : GetDefault<UHumanFishingCatalog>();
     const auto Definition = BaitCatalog->GetBaitDefinition(CastBait);
     const double AppealPerTick = FullInterest * FMath::Max(0., Appeal) * Delta * Definition.InterestMultiplier;
@@ -698,6 +715,27 @@ bool AHumanFishingBeachCrowd::ObserveBait(int32 CastId, FVector Bait, FVector Go
         {
             Visitor.Interest = 0;
             Visitor.CheckPathAfter = 0;
+            continue;
+        }
+        if (bNetBaited)
+        {
+            const FVector NetCenter = Net->GetComponentLocation();
+            if (Visitor.WaterPhase != EWaterReelPhase::Dry || Now < Visitor.CheckPathAfter) continue;
+            Visitor.CheckPathAfter = Now + .5;
+            // Aim past the far corner so the visitor clears the net before turning around.
+            const double PassLength = Net->Bounds.BoxExtent.Size2D() + ArrivalRadius
+                + Pawn->GetCapsuleComponent()->GetScaledCapsuleRadius();
+            if (Visitor.Destination && FVector::Dist2D(*Visitor.Destination, NetCenter) <= PassLength + 1.) continue;
+
+            const FVector TowardNet = (NetCenter - Pawn->GetActorLocation()).GetSafeNormal2D(UE_SMALL_NUMBER, FVector::RightVector);
+            const FVector Across = TowardNet.RotateAngleAxis(25., FVector::UpVector) * PassLength;
+            FVector WalkTo;
+            if (!ProjectToBeach(NetCenter + Across, WalkTo) || FVector::Dist2D(Pawn->GetActorLocation(), WalkTo) <= ArrivalRadius)
+            {
+                const FVector AlongShore(0., TowardNet.Y < 0. ? -PassLength : PassLength, 0.);
+                if (!ProjectToBeach(NetCenter + AlongShore, WalkTo)) continue;
+            }
+            if (auto* AI = Cast<AAIController>(Pawn->GetController())) StartRoute(Visitor, *AI, WalkTo, Now);
             continue;
         }
         if (Now >= Visitor.CheckPathAfter)
@@ -809,13 +847,16 @@ double AHumanFishingBeachCrowd::GetInterestDecay(const ACharacter* Pedestrian) c
 double AHumanFishingBeachCrowd::GetLineWear(const ACharacter* Pedestrian) const
 {
     const FHumanFishingCatchType* Profile = FindProfile(FindVisitor(Pedestrian));
-    return Profile ? Profile->LineWearPerSecond : 8.;
+    // A restrained swimmer wears the line at the ordinary steady rate.
+    if (!Profile || (Profile->CatchFinish == EHumanFishingCatchFinish::WaterContact && NetOccupants.Contains(Pedestrian)))
+        return 8.;
+    return Profile->LineWearPerSecond;
 }
 
 bool AHumanFishingBeachCrowd::NeedsWaterContact(const ACharacter* Pedestrian) const
 {
     const auto* Profile = FindProfile(FindVisitor(Pedestrian));
-    return Profile && Profile->CatchFinish == EHumanFishingCatchFinish::WaterContact;
+    return Profile && Profile->CatchFinish == EHumanFishingCatchFinish::WaterContact && !NetOccupants.Contains(Pedestrian);
 }
 
 bool AHumanFishingBeachCrowd::IsWaterReel(const ACharacter* Pedestrian) const
@@ -861,6 +902,13 @@ FString AHumanFishingBeachCrowd::GetInterestCaption(const ACharacter* Pedestrian
 
 FString AHumanFishingBeachCrowd::GetReelPrompt(const ACharacter* Pedestrian, const FString& DefaultText) const
 {
+    if (bNetBaited && !HeldVisitor.IsValid())
+    {
+        if (NetEscapeAt == 0.) return TEXT("Net baited | Waiting for visitors | X Retrieve");
+        const int32 Seconds = FMath::Max(0, FMath::CeilToInt(NetEscapeAt - GetWorld()->GetTimeSeconds()));
+        if (NetOccupants.IsEmpty()) return FString::Printf(TEXT("Net empty | Bait expires in %ds"), Seconds);
+        return FString::Printf(TEXT("%d in Net | Click to close | Escape in %ds"), FMath::Min(2, NetOccupants.Num()), Seconds);
+    }
     const FVisitor* Visitor = FindVisitor(Pedestrian);
     const auto* Profile = FindProfile(Visitor);
     if (!Visitor || !Visitor->bReelActive || !Profile)
@@ -892,6 +940,8 @@ void AHumanFishingBeachCrowd::BeginReelSession(ACharacter* Pedestrian, const ACh
         return;
     }
     UHumanFishingTutorial::Notify(this,TEXT("Hook"));
+    if (bNetBaited && Pedestrian == GetNetHookTarget())
+        StartNetReel(Pedestrian);
     Visitor->bReelActive = true;
     if(!HeldVisitor.IsValid()){HeldVisitor=Pedestrian;HeldSince=GetWorld()->GetTimeSeconds();}
     Visitor->bPulling = false;
@@ -1017,7 +1067,7 @@ void AHumanFishingBeachCrowd::TickReel(FVisitor& V,ACharacter& Pawn,float Delta)
 double AHumanFishingBeachCrowd::SampleLineWear(ACharacter* Pedestrian)
 {
     auto* V=FindVisitor(Pedestrian);const auto* Profile=FindProfile(V);
-    return V && V->bReelActive && Profile?V->WearSeconds*Profile->LineWearPerSecond+V->ExtraWear+V->WaterWearSeconds*DiverWaterWear:0.;
+    return V && V->bReelActive && Profile?V->WearSeconds*GetLineWear(Pedestrian)+V->ExtraWear+V->WaterWearSeconds*DiverWaterWear:0.;
 }
 
 void AHumanFishingBeachCrowd::SampleBrace(FVisitor&,ACharacter&,double) {}

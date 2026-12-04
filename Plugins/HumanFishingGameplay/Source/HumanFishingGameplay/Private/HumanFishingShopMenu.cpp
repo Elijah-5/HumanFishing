@@ -28,20 +28,21 @@
 
 namespace
 {
-enum class EOffer {Bill,Flash,Mudskipper,BraidedLine,Backpack,CoveKey,Jellyshock,TidalFins,VioletJellyshock,MoonlitRuinsKey,Gallery};
-struct FOffer {EOffer Id;const TCHAR* Name;const TCHAR* Description;const TCHAR* Group;int32 Price;};
+enum class EOffer {Bill,Flash,Mudskipper,BraidedLine,Backpack,CoveKey,Jellyshock,TidalFins,VioletJellyshock,MoonlitRuinsKey,Gallery,Net};
+struct FOffer {EOffer Id;const TCHAR* Name;const TCHAR* Description;const TCHAR* Group;int32 Price;TOptional<EHumanFishingUIArt> Icon{};};
 const FOffer Offers[]={
     {EOffer::Bill,TEXT("$100 Bill"),TEXT("Attracts every visitor, including the Businessman. Normal interest gain."),TEXT("BAIT"),UHumanFishingInventory::HundredDollarBillCost},
     {EOffer::Flash,TEXT("Flash Bait"),TEXT("Attracts everyone. Prioritizes rare visitors, doubles interest gain and adds 4 seconds to hook."),TEXT("BAIT"),UHumanFishingInventory::FlashBaitCost},
-    {EOffer::Jellyshock,TEXT("Jellyshock Capsule"),TEXT("A bottled electric jellyfish. Press F underwater to launch it. Stuns one shark for 3 minutes. A stunned shark still occupies a patrol slot. Walls block the shot."),TEXT("DEFENSE"),UHumanFishingInventory::JellyshockCost},
-    {EOffer::VioletJellyshock,TEXT("Violet Jellyshock"),TEXT("A volatile violet jellyfish. Press G underwater to launch it. Defeats one shark in a violet nova. Prevents reinforcements for 6 minutes, including across travel. Walls block the shot."),TEXT("DEFENSE"),UHumanFishingInventory::VioletJellyshockCost},
+    {EOffer::Jellyshock,TEXT("Jellyshock Capsule"),TEXT("A bottled electric jellyfish. Press F underwater to launch it. Stuns one shark for 3 minutes. A stunned shark still occupies a patrol slot. Walls block the shot."),TEXT("DEFENSE"),UHumanFishingInventory::JellyshockCost,EHumanFishingUIArt::Jellyshock},
+    {EOffer::VioletJellyshock,TEXT("Violet Jellyshock"),TEXT("A volatile violet jellyfish. Press G underwater to launch it. Defeats one shark in a violet nova. Prevents reinforcements for 6 minutes, including across travel. Walls block the shot."),TEXT("DEFENSE"),UHumanFishingInventory::VioletJellyshockCost,EHumanFishingUIArt::VioletJellyshock},
     {EOffer::Mudskipper,TEXT("Mudskipper"),TEXT("Permanent: take 50% less damage on land."),TEXT("UPGRADES"),UHumanFishingInventory::MudskipperCost},
     {EOffer::BraidedLine,TEXT("Braided Line"),TEXT("Permanent line upgrades: 60, 75, 90, 110, 135, 165, 185, then 210 durability. Buy one level at a time."),TEXT("UPGRADES"),UHumanFishingInventory::BraidedLineCost},
-    {EOffer::Backpack,TEXT("Backpack Expansion"),TEXT("Permanent expansions: 16, 20, 25, 30, then 36 cells. Existing catches stay in place."),TEXT("UPGRADES"),UHumanFishingInventory::BackpackUpgradeCost},
-    {EOffer::TidalFins,TEXT("Tidal Fins"),TEXT("Permanent: hold Shift underwater to swim 60% faster for up to 5 seconds. Release to recharge; empty fins need 8 seconds after a short rest."),TEXT("UPGRADES"),UHumanFishingInventory::TidalFinsCost},
-    {EOffer::Gallery,TEXT("Pearl Conservatory"),TEXT("Add one protected human display. One person per berth, regardless of backpack size. Visit the conservatory south of this shop to deposit or retrieve catches. Maximum 12 berths."),TEXT("UPGRADES"),20},
-    {EOffer::CoveKey,TEXT("Scenic Cove Key"),TEXT("Permanently unlocks the western rock-arch passage to Scenic Cove."),TEXT("EXPLORATION"),UHumanFishingInventory::CoveKeyCost},
-    {EOffer::MoonlitRuinsKey,TEXT("Moonlit Ruins Key"),TEXT("Opens the northern moon gate in Deep Ocean. A larger moonlit shore, rare visitors and four exclusive discoveries. No capture requirement."),TEXT("EXPLORATION"),UHumanFishingInventory::MoonlitRuinsKeyCost}
+    {EOffer::Backpack,TEXT("Backpack Expansion"),TEXT("Permanent expansions: 16, 20, 25, 30, then 36 cells. Existing catches stay in place."),TEXT("UPGRADES"),UHumanFishingInventory::BackpackUpgradeCost,EHumanFishingUIArt::Backpack},
+    {EOffer::TidalFins,TEXT("Tidal Fins"),TEXT("Permanent: hold Shift underwater to swim 60% faster for up to 5 seconds. Release to recharge; empty fins need 8 seconds after a short rest."),TEXT("UPGRADES"),UHumanFishingInventory::TidalFinsCost,EHumanFishingUIArt::TidalFins},
+    {EOffer::Gallery,TEXT("Pearl Conservatory"),TEXT("Add one protected human display. One person per berth, regardless of backpack size. Visit the conservatory south of this shop to deposit or retrieve catches. Maximum 12 berths."),TEXT("UPGRADES"),20,EHumanFishingUIArt::Gallery},
+    {EOffer::Net,TEXT("Net"),TEXT("A reusable two-person net. Select with B, cast onto sand, then bait it. Click to close, then scroll to reel. Heavy loads pull slower; a trapped diver stays on the shore."),TEXT("UPGRADES"),UHumanFishingInventory::NetCost},
+    {EOffer::CoveKey,TEXT("Scenic Cove Key"),TEXT("Permanently unlocks the western rock-arch passage to Scenic Cove."),TEXT("EXPLORATION"),UHumanFishingInventory::CoveKeyCost,EHumanFishingUIArt::CoveKey},
+    {EOffer::MoonlitRuinsKey,TEXT("Moonlit Ruins Key"),TEXT("Opens the northern moon gate in Deep Ocean. A larger moonlit shore, rare visitors and four exclusive discoveries. No capture requirement."),TEXT("EXPLORATION"),UHumanFishingInventory::MoonlitRuinsKeyCost,EHumanFishingUIArt::MoonKey}
 };
 
 class SSeaweedShop:public SCompoundWidget,public FGCObject
@@ -61,17 +62,33 @@ public:
     }
     virtual FString GetReferencerName() const override{return TEXT("SSeaweedShop");}
     virtual void AddReferencedObjects(FReferenceCollector& C) override
-    {for(const auto& B:ItemIcons){UObject* O=B.GetResourceObject();C.AddReferencedObject(O);}}
+    {
+        for (const auto& Item : ItemIcons)
+        {
+            UObject* Texture = Item.Value.GetResourceObject();
+            C.AddReferencedObject(Texture);
+        }
+    }
     void Construct(const FArguments&,UHumanFishingShopMenu* InOwner)
     {
-        Owner=InOwner;ItemIcons.SetNum(4);
+        Owner=InOwner;
         for(auto& Q:Quantity)Q=1;
-        if(const auto* UI=PlayerUI())if(const auto* Catalog=UI->GetCatalog())
-        {ItemIcons[0].SetResourceObject(Catalog->HundredDollarBillPortrait.Get());ItemIcons[1].SetResourceObject(Catalog->FlashBaitPortrait.Get());}
-        ItemIcons[2].SetResourceObject(LoadObject<UTexture2D>(nullptr,TEXT("/Game/HumanFishing/Equipment/Icons/T_Mudskipper.T_Mudskipper")));
-        ItemIcons[3].SetResourceObject(LoadObject<UTexture2D>(nullptr,TEXT("/Game/HumanFishing/Equipment/Icons/T_BraidedLine.T_BraidedLine")));
-        for(auto& Icon:ItemIcons)if(const auto* Texture=Cast<UTexture2D>(Icon.GetResourceObject()))
-            Icon.SetImageSize(FVector2D(Texture->GetSizeX(),Texture->GetSizeY()));
+        const auto* UI = PlayerUI();
+        if (const auto* Catalog = UI ? UI->GetCatalog() : nullptr)
+        {
+            ItemIcons.FindOrAdd(EOffer::Bill).SetResourceObject(Catalog->HundredDollarBillPortrait.Get());
+            ItemIcons.FindOrAdd(EOffer::Net).SetResourceObject(Catalog->NetPortrait.Get());
+            ItemIcons.FindOrAdd(EOffer::Flash).SetResourceObject(Catalog->FlashBaitPortrait.Get());
+        }
+        ItemIcons.FindOrAdd(EOffer::Mudskipper).SetResourceObject(LoadObject<UTexture2D>(nullptr,
+            TEXT("/Game/HumanFishing/Equipment/Icons/T_Mudskipper.T_Mudskipper")));
+        ItemIcons.FindOrAdd(EOffer::BraidedLine).SetResourceObject(LoadObject<UTexture2D>(nullptr,
+            TEXT("/Game/HumanFishing/Equipment/Icons/T_BraidedLine.T_BraidedLine")));
+        for (auto& Item : ItemIcons)
+        {
+            if (const auto* Texture = Cast<UTexture2D>(Item.Value.GetResourceObject()))
+                Item.Value.SetImageSize(FVector2D(Texture->GetSizeX(), Texture->GetSizeY()));
+        }
         auto Products=SNew(SVerticalBox);
         for(int32 I=0;I<UE_ARRAY_COUNT(Offers);++I)
         {
@@ -101,7 +118,7 @@ public:
     }
 private:
     TWeakObjectPtr<UHumanFishingShopMenu> Owner;
-    TArray<FSlateBrush> ItemIcons;
+    TMap<EOffer, FSlateBrush> ItemIcons;
     int32 Quantity[UE_ARRAY_COUNT(Offers)]={};
     int32 Expanded=INDEX_NONE,Selected=INDEX_NONE;
     UHumanFishingPlayerUI* PlayerUI() const
@@ -135,6 +152,7 @@ private:
         const auto* V=Inventory();if(!V)return false;
         switch(Offers[I].Id)
         {
+        case EOffer::Net:return V->HasNet();
         case EOffer::Mudskipper:return V->HasMudskipper();case EOffer::BraidedLine:return V->IsLineMaxed();
         case EOffer::Backpack:return V->IsBackpackMaxed();case EOffer::CoveKey:return V->HasCoveKey();
         case EOffer::MoonlitRuinsKey:return V->HasMoonlitRuinsKey();
@@ -147,6 +165,7 @@ private:
         auto* V=Inventory();if(!V)return false;
         switch(Offers[I].Id)
         {
+        case EOffer::Net:return V->BuyNet();
         case EOffer::Bill:return V->BuyBait(EHumanFishingBait::HundredDollarBill,Quantity[I]);
         case EOffer::Flash:return V->BuyBait(EHumanFishingBait::Flash,Quantity[I]);
         case EOffer::Jellyshock:return V->BuyJellyshock(Quantity[I]);
@@ -215,9 +234,10 @@ private:
     }
     TSharedRef<SWidget> Product(int32 I)
     {
-        const auto Id=Offers[I].Id;
-        const auto Art=Id==EOffer::Gallery?EHumanFishingUIArt::Gallery:Id==EOffer::MoonlitRuinsKey?EHumanFishingUIArt::MoonKey:Id==EOffer::VioletJellyshock?EHumanFishingUIArt::VioletJellyshock:Id==EOffer::Jellyshock?EHumanFishingUIArt::Jellyshock:Id==EOffer::TidalFins?EHumanFishingUIArt::TidalFins:Id==EOffer::Backpack?EHumanFishingUIArt::Backpack:EHumanFishingUIArt::CoveKey;
-        auto Image=static_cast<int32>(Id)<4?HumanFishingUI::FitImage(&ItemIcons[static_cast<int32>(Id)]):HumanFishingUI::Icon(Art,48);
+        const FOffer& Offer = Offers[I];
+        auto Image = Offer.Icon.IsSet()
+            ? HumanFishingUI::Icon(Offer.Icon.GetValue(), 48)
+            : HumanFishingUI::FitImage(ItemIcons.Find(Offer.Id));
         return SNew(SBorder).BorderImage(HumanFishingUI::White()).BorderBackgroundColor(HumanFishingUI::Panel()).Padding(10)
             [SNew(SVerticalBox)
                 +SVerticalBox::Slot().AutoHeight()

@@ -194,3 +194,16 @@ project packages and zero missing project dependencies**. Reproduce with
 `Scripts/finalize_onboarding_assets.py`; measured package listings are in
 `onboarding-resource-budget.json` and `gallery-resource-budget.json`. Runtime
 atlases explicitly use opaque BC1 compression, not the uncompressed icon preset.
+
+## Net integration — 3 December 2026
+
+The incoming Net contributes two static meshes and one UI texture, **167.6 KiB
+uncooked / 592.3 KiB cooked** in total. Their FBX/PNG authoring sources are retained under
+`SourceArt/Equipment/Net` and `SourceArt/UI`. No other character, map, gallery
+or tutorial asset is replaced wholesale, and no extra asset pack is downloaded.
+
+After the binary graph/catalog merge, total uncooked Content is **189.110 MiB**.
+The read-only Asset Registry closure reports **155 roots, 541 reachable project
+packages, zero missing dependencies and zero unused character packages**. This
+includes the Net meshes/icon through the catalog and the native struggle-animation
+fallback. The earlier tutorial and gallery budgets remain unchanged.

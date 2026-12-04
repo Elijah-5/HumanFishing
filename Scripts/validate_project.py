@@ -18,10 +18,12 @@ def main():
     parser.add_argument('--line',action='store_true',help='Short line-tier, shop and save/continue validation.')
     parser.add_argument('--gallery',action='store_true',help='Focused gallery storage, expanded shore and touchpad-input smoke.')
     parser.add_argument('--onboarding',action='store_true',help='Contextual tutorial, real teaching capture and successful/failed shark-arrival checks.')
+    parser.add_argument('--net',action='store_true',help='Merged Net deployment, two-person capture and touchpad regression.')
     parser.add_argument('--update',action='store_true',help='Focused entrance, persistent shark, mouse-QTE and audio smoke.')
     parser.add_argument('--motion',action='store_true',help='Short cast-distance and visitor animation review.')
     parser.add_argument('--record-motion',action='store_true',help="Record the Oracle animation clips in close-up.")
     args=parser.parse_args()
+    if args.net and (args.check!='smoke' or any([args.gallery,args.update,args.moon,args.drag,args.line,args.motion,args.onboarding])):parser.error('--net requires smoke without another fixture')
     if args.onboarding and (args.check!='smoke' or args.gallery or args.update or args.moon or args.drag or args.line or args.motion):parser.error('--onboarding requires smoke without another fixture')
     if args.gallery and (args.check!='smoke' or args.moon or args.drag or args.line or args.motion or args.update):parser.error('--gallery requires smoke without other fixtures')
     if args.update and (args.check!='smoke' or args.moon or args.drag or args.line or args.motion):parser.error('--update requires smoke without other fixtures')
@@ -59,6 +61,7 @@ def main():
             if frames.exists():shutil.rmtree(frames)
             command+=['-HFReadmeCapture']
         if args.onboarding:command+=['-HFOnboardingSmoke','-HFTutorialSmoke']
+        if args.net:command+=['-HFNetSmoke']
         if args.onboarding or args.gallery:
             for clip in (['Cast'] if args.onboarding else ['Gallery']):
                 frames=Path('/private/tmp/humanfishing-validation-profile/Saved/Validation/TutorialFrames')/clip
@@ -96,6 +99,11 @@ def main():
     for line in lines:
         if any(s in line for s in ['Error:','Test Completed','Test Succeeded','Test Failed','Summary','Total Test','Warning/Error Summary','Success -','Failure -','Blueprints will be compiled','HF_STANDALONE','HF_CAPTURE']):
             print(line)
+    if args.check=='tests':
+        completed=[line for line in lines if 'Test Completed.' in line and ('Path={'+args.filter) in line]
+        failed=[line for line in completed if 'Result={Success}' not in line]
+        print(f'Project automation: {len(completed)-len(failed)}/{len(completed)} passed',flush=True)
+        if not completed or failed:raise SystemExit(1)
     if args.check in ('standalone','smoke'):
         profile=Path('/private/tmp/humanfishing-validation-profile/Saved/Validation')
         if args.readme_capture and (output/'ReadmeFrames').exists():

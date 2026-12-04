@@ -74,6 +74,10 @@ struct FStandaloneValidation
     bool bUpdate=FParse::Param(FCommandLine::Get(),TEXT("HFGameplayUpdate"));
     bool bGallery=FParse::Param(FCommandLine::Get(),TEXT("HFGallerySmoke"));
     bool bOnboarding=FParse::Param(FCommandLine::Get(),TEXT("HFOnboardingSmoke"));
+    bool bNet=FParse::Param(FCommandLine::Get(),TEXT("HFNetSmoke"));
+    FVector NetLanding;
+    int32 NetCatchSounds=0;
+    bool bNetHookChecked=false;
     FString TutorialClip;
     double TutorialClipAt=0., TutorialMovieAt=0., PointerAt=0.;
     bool bPointerTween=false;
@@ -329,11 +333,11 @@ struct FStandaloneValidation
         CaptureDemo(Now);
         if(bGallery && bAutoQTEClick && QTECrowd.IsValid() && QTECrowd->GetActiveClickQTE() && !bRecordedQTE)
         {StartTutorialClip(TEXT("QTE"),Now);bRecordedQTE=true;}
-        if((bUpdate || bGallery) && bAutoQTEClick && QTECrowd.IsValid())
+        if((bUpdate || bGallery || bNet) && bAutoQTEClick && QTECrowd.IsValid())
             if(const auto* Q=QTECrowd->GetActiveClickQTE();Q && Q->Phase==EHumanFishingQTEPhase::Active && Now>=NextValidationClick)
                 if(auto* PC=World()?World()->GetFirstPlayerController():nullptr)
                 {PC->InputKey(FInputKeyParams(EKeys::LeftMouseButton,IE_Pressed,1.));PC->InputKey(FInputKeyParams(EKeys::LeftMouseButton,IE_Released,0.));NextValidationClick=Now+.22;}
-        if(bGallery && bSendGalleryWheel && Now>=NextGalleryWheel)
+        if((bGallery || bNet) && bSendGalleryWheel && Now>=NextGalleryWheel)
             if(auto* Controller=World()?World()->GetFirstPlayerController():nullptr)
             {Controller->InputKey(FInputKeyParams(EKeys::MouseScrollUp,IE_Pressed,1.));Controller->InputKey(FInputKeyParams(EKeys::MouseWheelAxis,1.,Delta,1));Controller->InputKey(FInputKeyParams(EKeys::MouseScrollUp,IE_Released,0.));NextGalleryWheel=Now+.32;}
         if (Now<Next) return true;
@@ -345,6 +349,94 @@ struct FStandaloneValidation
         auto* Save=W->GetGameInstance()->GetSubsystem<UHumanFishingSaveSubsystem>();
         const FName Level(*UGameplayStatics::GetCurrentLevelName(W));
         if (!PC || !I || !Save) return true;
+        if(bNet)
+        {
+            if(Step>0 && (!UI || Level!=Save->ShoreLevel))return true;
+            auto Call=[&](const TCHAR* Name){auto* A=Fishing(W);auto* F=A?A->FindFunction(Name):nullptr;Check(F!=nullptr,TEXT("Merged fishing function exists"));if(F)A->ProcessEvent(F,nullptr);};
+            auto Vector=[&](const TCHAR* Name,FVector V){auto* A=Fishing(W);if(auto* P=A?FindFProperty<FStructProperty>(A->GetClass(),Name):nullptr)*P->ContainerPtrToValuePtr<FVector>(A)=V;};
+            auto NetMesh=[&]()->UStaticMeshComponent*
+            {if(auto* Crowd=QTECrowd.Get()){TArray<UStaticMeshComponent*> Meshes;Crowd->GetComponents(Meshes);for(auto* M:Meshes)if(M->GetStaticMesh() && M->GetStaticMesh()->GetName().StartsWith(TEXT("SM_Net")))return M;}return nullptr;};
+            UE_LOG(LogTemp,Display,TEXT("HF_NET_STEP %d"),Step);
+            switch(Step)
+            {
+            case 0:Check(Save->StartSlot(W,0,true),TEXT("Create isolated Net integration slot"));break;
+            case 1:
+                Save->EnterDeveloperMode(W);I->SetSeaweed(6000);Check(I->BuyNet(),TEXT("Buy reusable Net through the merged inventory"));
+                Check(I->BuyBait(EHumanFishingBait::HundredDollarBill,2),TEXT("Buy consumable net bait"));while(!I->IsLineMaxed())I->BuyBraidedLine();
+                for(TActorIterator<AHumanFishingBeachCrowd> It(W);It;++It)QTECrowd=*It;
+                Check(QTECrowd.IsValid(),TEXT("Merged beach crowd exists"));
+                Check(UI->GetCatalog()->NetMesh && UI->GetCatalog()->ClosedNetMesh && UI->GetCatalog()->NetPortrait,TEXT("Catalog retains all three Net assets"));
+                Check(UI->GetCatalog()->Types.Contains(TEXT("TideOracle")),TEXT("Local Moonlit Ruins catalog retained"));
+                PC->ConsoleCommand(TEXT("hf.dev spawn Worker"),true);PC->ConsoleCommand(TEXT("hf.dev spawn Diver"),true);break;
+            case 2:
+                if(auto* Crowd=QTECrowd.Get())
+                {
+                    auto* Nav=FNavigationSystem::GetCurrent<UNavigationSystemV1>(W);FNavLocation Sand;
+                    Check(Nav && Nav->ProjectPointToNavigation(FVector(500,0,0),Sand,FVector(150,150,150)),TEXT("Net lands on reachable sand"));NetLanding=Sand.Location;
+                    Fish->SetActorLocation(FVector(-300,NetLanding.Y,-40));PC->SetControlRotation(FRotator(0,0,0));I->EquipNet();
+                    Check(I->ReserveSelectedBait(),TEXT("Deploy reservation uses reusable Net"));
+                    auto* A=Fishing(W);SetNumber(A,TEXT("Phase"),2);SetNumber(A,TEXT("PhaseTime"),W->GetTimeSeconds()-2.);SetNumber(A,TEXT("CastDuration"),.1);Vector(TEXT("CastEnd"),NetLanding);Call(TEXT("UpdateBaitFlight"));
+                    Check(NetMesh()!=nullptr && Crowd->GetCastBait()==EHumanFishingBait::Dollar,TEXT("Merged flight Blueprint deploys Net and offers free bait"));
+                    Check(Number(A,TEXT("Phase"))==1,TEXT("Net deployment returns to aim without losing local cast flow"));
+                }break;
+            case 3:
+                Call(TEXT("ResetFishing"));I->EquipNet();I->ToggleBait();I->ToggleBait();Check(I->ReserveSelectedBait(),TEXT("Reserve one purchased bill for Net"));
+                if(auto* Crowd=QTECrowd.Get())
+                {
+                    ACharacter* Candidate=nullptr;double Interest=0.;Crowd->ObserveBait(1001,NetLanding,FVector(100,NetLanding.Y,0),1.,Candidate,Interest);
+                    int32 N=0;for(TActorIterator<ACharacter> It(W);It;++It)if(Crowd->GetCatchType(*It)==TEXT("Worker") || Crowd->GetCatchType(*It)==TEXT("Diver"))
+                    {if(auto* AI=Cast<AAIController>(It->GetController()))AI->StopMovement();It->SetActorLocation(NetLanding+FVector(0,(N++?25.:-25.),It->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+2.));}
+                    Check(N==2,TEXT("Two real registered visitors enter the baited Net"));
+                    auto* A=Fishing(W);SetNumber(A,TEXT("CastId"),1001);Vector(TEXT("CastEnd"),NetLanding);SetNumber(A,TEXT("Phase"),3);
+                }break;
+            case 4:
+                if(auto* Crowd=QTECrowd.Get())
+                {
+                    Check(Crowd->GetNetHookTarget()!=nullptr,TEXT("Actual collision overlap populates the Net"));
+                    Check(I->GetBaitCount(EHumanFishingBait::HundredDollarBill)==1,TEXT("Two occupants consume only one bait"));
+                    PC->InputKey(FInputKeyParams(EKeys::LeftMouseButton,IE_Pressed,1.));PC->InputKey(FInputKeyParams(EKeys::LeftMouseButton,IE_Released,0.));
+                    for(TActorIterator<ACharacter> It(W);It;++It)if(Crowd->GetCatchType(*It)==TEXT("Diver"))Check(!Crowd->NeedsWaterContact(*It),TEXT("Trapped diver retains the teammate's shore restraint"));
+                    GalleryCaptureBase=I->GetLifetimeCatchCount();GalleryReelStarted=Now;bSendGalleryWheel=true;bAutoQTEClick=true;
+                    if(auto* Audio=UHumanFishingAudioSubsystem::Get(UI))for(int32 E=int32(EHumanFishingSFX::CatchWhite);E<=int32(EHumanFishingSFX::CatchRed);++E)NetCatchSounds+=Audio->GetPlayedCount(EHumanFishingSFX(E));
+                    Screenshot(TEXT("MergedNetHook1280"));
+                }break;
+            case 5:
+                if(!bNetHookChecked)
+                {
+                    bNetHookChecked=true;
+                    Check(Number(Fishing(W),TEXT("Phase"))==6 || Number(Fishing(W),TEXT("Phase"))==7,TEXT("Real click invokes FromNet hook branch on the next input tick"));
+                    Check(QTECrowd.IsValid() && QTECrowd->GetReeledPassenger()!=nullptr,TEXT("Second visitor attaches to closed Net"));
+                    Check(Number(Fishing(W),TEXT("LineDurability"))>0,TEXT("Hooked Net uses actual local line durability"));
+                }
+                if(I->GetLifetimeCatchCount()<GalleryCaptureBase+2 && Now-GalleryReelStarted<65.){Next=Now+.5;return true;}
+                Check(I->GetLifetimeCatchCount()==GalleryCaptureBase+2,TEXT("Sparse wheel input and click QTE haul two unique catches"));
+                Check(I->GetCatches().Num()==2 && I->GetCatches()[0].Id!=I->GetCatches()[1].Id,TEXT("Two backpack entries retain unique capture IDs"));
+                Check(NetMesh()==nullptr,TEXT("Completed Net is removed exactly once"));
+                Check(I->GetBaitCount(EHumanFishingBait::HundredDollarBill)==1,TEXT("Landing and reset do not charge another bait"));
+                Check(I->GetSelectedBait()==EHumanFishingBait::Net,TEXT("Reusable Net selected for next cast"));
+                if(auto* Audio=UHumanFishingAudioSubsystem::Get(UI)){int32 Sounds=0;for(int32 E=int32(EHumanFishingSFX::CatchWhite);E<=int32(EHumanFishingSFX::CatchRed);++E)Sounds+=Audio->GetPlayedCount(EHumanFishingSFX(E));Check(Sounds==NetCatchSounds+1,TEXT("Two-person haul plays exactly one rarity celebration"));}
+                bSendGalleryWheel=false;bAutoQTEClick=false;Screenshot(TEXT("MergedNetHaul1280"));break;
+            case 6:
+                if(auto* Crowd=QTECrowd.Get())
+                {
+                    // Natural visitors spawned before developer mode can still
+                    // wander into the reused trap. Keep this refund case empty.
+                    for(TActorIterator<ACharacter> It(W);It;++It)if(!Crowd->GetCatchType(*It).IsNone())
+                    {if(auto* AI=Cast<AAIController>(It->GetController()))AI->StopMovement();It->SetActorLocation(FVector(1600,0,It->GetActorLocation().Z));}
+                    NetLanding.Y+=650.;
+                    Check(Crowd->PlaceNet(NetLanding),TEXT("Reusable net can be placed again"));I->ToggleBait();I->ToggleBait();Check(I->ReserveSelectedBait(),TEXT("Reserve remaining bill"));
+                    UE_LOG(LogTemp,Display,TEXT("HF_NET_CANCEL before raw=%d available=%d active=%d phase=%.0f"),I->GetProgress().HundredDollarBillCount,I->GetBaitCount(EHumanFishingBait::HundredDollarBill),I->HasActiveBaitUse(),Number(Fishing(W),TEXT("Phase")));
+                    ACharacter* C=nullptr;double Interest=0.;Crowd->ObserveBait(1002,NetLanding,FVector(100,NetLanding.Y,0),1.,C,Interest);
+                    Check(Crowd->GetNetHookTarget()==nullptr,TEXT("Refund fixture has no hooked visitor"));
+                    SetNumber(Fishing(W),TEXT("Phase"),3);UHumanFishingBlueprintLibrary::PrepareFishingPause(Fishing(W));
+                    UE_LOG(LogTemp,Display,TEXT("HF_NET_CANCEL after raw=%d available=%d active=%d phase=%.0f target=%s"),I->GetProgress().HundredDollarBillCount,I->GetBaitCount(EHumanFishingBait::HundredDollarBill),I->HasActiveBaitUse(),Number(Fishing(W),TEXT("Phase")),*GetNameSafe(Crowd->GetNetHookTarget()));
+                    Check(NetMesh()==nullptr,TEXT("Merged ResetFishing cancels baited Net"));Check(I->GetBaitCount(EHumanFishingBait::HundredDollarBill)==1,TEXT("Unhooked cancel refunds reservation once"));
+                    Check(!Crowd->LandReeledNet(),TEXT("Repeated landing cannot duplicate captures"));
+                }
+                Check(I->GetProgress().IsValid(),TEXT("Combined progress validates"));Finish();return false;
+            }
+            ++Step;Next=Now+(Step==4?.35:Step==5?.5:1.);return true;
+        }
         if(bOnboarding)
         {
             if(Step>0 && !UI)return true;
@@ -1188,7 +1280,7 @@ FAutoConsoleCommand ValidateCommand(TEXT("hf.validate"),TEXT("Run isolated end-t
         if(Validation.IsValid())return;
         Validation=MakeShared<FStandaloneValidation>();
         FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float DT){return Validation->Tick(DT);}),
-            (Validation->bReadmeCapture || Validation->bGallery || Validation->bOnboarding)?.01f:.25f);
+            (Validation->bReadmeCapture || Validation->bGallery || Validation->bOnboarding || Validation->bNet)?.01f:.25f);
     }));
 }
 #endif

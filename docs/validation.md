@@ -1,5 +1,44 @@
 # Validation — 20 November 2026
 
+## Integrated Net and local expansion — 3 December 2026
+
+The integrated UE 5.2.1 source compiles. **38 / 38** named project automation
+tests pass, including both branches' legacy save layouts, Net ownership and
+the existing bait, line, backpack, gallery, audio, shark and tutorial checks.
+The validation runner now returns a failing exit status if a named project
+test fails, even when the engine process itself returns zero.
+
+| Final check | Result |
+| --- | --- |
+| All project Blueprints | Passed, 0 errors / 0 warnings |
+| Five-map Mac cook, package and startup | Passed, 0 cook errors / 0 warnings |
+| Asset Registry closure | 155 roots, 541 reachable packages, zero missing project dependencies |
+| Packaged Net, 1280×720, sound enabled | Actual Blueprint deployment, collision overlaps, two distinct catches, sparse wheel + click QTE, one bait charge, one celebration, reusable Net, empty-net pause/refund and duplicate landing protection passed |
+| Packaged gallery, 3456×2168 fullscreen, sound enabled | Real pointer deposit, exact-cell retrieval, berth swap, saved continuation, expanded Cove/Ruins aim + navigation, and ordinary sparse-wheel/QTE capture passed |
+
+The refund fixture explicitly moves any older wandering visitors away before
+testing an empty net. An occupied net correctly consumes its bait even if it
+is subsequently cancelled. Input assertions run after the next input tick;
+the line is checked while hooked, before the normal successful-catch reset.
+
+Reproduction:
+
+```sh
+python3 Scripts/build_macos.py
+python3 Scripts/validate_project.py tests
+python3 Scripts/validate_project.py blueprints
+python3 Scripts/run_editor_python.py Scripts/audit_assets.py --commandlet
+python3 Scripts/package_macos.py
+python3 Scripts/validate_project.py smoke --packaged --net --audio
+python3 Scripts/validate_project.py smoke --packaged --gallery --audio --width 3456 --height 2168 --fullscreen
+```
+
+All gameplay fixtures used the disposable validation profile. Player saves were
+not modified. The current Mac app is under `Build/Mac-Walkthrough`. See
+[merge decisions](net-integration.md) for the three-way Blueprint/catalog
+resolution and v11 save compatibility. Long-session balance and manual listening
+on other hardware remain play-test work.
+
 ## Contextual tutorials, gallery particles and drag transfers — 3 December 2026
 
 The current source plugin compiles on UE 5.2.1. **35 / 35** named project
