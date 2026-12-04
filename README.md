@@ -441,10 +441,6 @@ natural arrival**. He still requires a free crowd slot and cannot have a duplica
 present. Failed captures keep the assist; the first successful backpack entry
 ends it permanently. Shore and Scenic Cove retain their ordinary odds.
 
-![The Doctor's cape in the actual game](docs/media/doctor-cape.gif)
-
-![Second outfit recorded in the packaged Mac game](docs/media/doctor-phase-two.gif)
-
 See [model, materials, cape and verification](docs/doctor-model.md).
 
 Rarity affects spawn odds, visit duration and value per occupied cell. Each
