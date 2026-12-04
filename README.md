@@ -5,6 +5,28 @@ Swim to shore, lure visitors with bait, reel them in, and make room for your cat
 Built for **Unreal Engine 5.2.1**, with Blueprint content and a native gameplay plugin.
 The current version includes consumable bait, a backpack-based trading economy,
 key-gated travel, animated low-poly sharks, two jellyfish weapons and water sprint.
+The Pearl Conservatory protects and displays catches, with direct backpack drag
+transfers, rarity particles and soft, shared interior lighting.
+
+## Learning as you play
+
+New saves introduce fishing when you first reach the shallows, then reeling,
+mouse-click challenges, trading, new equipment and the conservatory as they become
+relevant. Casting, QTE and the first visible shark encounter pause for a short
+explanation; other tips stay compact. Casting, QTE and display placement include
+three-second animated demonstrations that keep playing while gameplay is paused.
+
+Existing saves keep tips **off**. Open **Tab → Help** to enable them, replay any
+card, or restart only the tutorial progress. Your catches, money and upgrades stay
+intact. The first catch adds a route cue toward Deep Ocean and the exchange.
+
+![Aim and cast tutorial](docs/media/tutorial-cast.gif)
+![Click-count QTE tutorial](docs/media/tutorial-qte.gif)
+![Drag a catch into the conservatory](docs/media/tutorial-gallery.gif)
+
+Each documentation GIF is below 500 KiB. In-game demonstrations use compressed
+frame atlases, with one animation referenced by the active card; see
+[contextual tutorials](docs/onboarding.md).
 
 ## Controls at a glance
 
@@ -14,13 +36,41 @@ key-gated travel, animated low-poly sharks, two jellyfish weapons and water spri
 | Space | Jump on land |
 | B | Cycle bait, including out-of-stock bait |
 | E at a fishing spot | Open the cast preview |
-| Left mouse button | Cast from the preview, then click again at the hook prompt |
+| Left mouse button | Cast / hook; rapidly click the shown count during a QTE |
 | Scroll wheel (either direction) | Reel in a hooked catch |
 | Q / X | Skip the approaching visitor / retrieve bait or end the cast |
 | E near a shop or entrance | Trade or travel |
 | Tab / Esc | Open the backpack / pause; close the active panel |
 | F / G underwater | Fire Jellyshock / Violet Jellyshock from separate consumable stocks |
 | Shift underwater | Sprint after purchasing Tidal Fins |
+
+## Sound and volume
+
+The game includes fishing feedback, shop and backpack sounds, electric jellyfish
+impacts, shark warnings, splashes, sprint water flow and ocean ambience.
+Reeling follows actual scroll-driven pulling and stops when the pull ends.
+A clear chime opens a timed left-click QTE; scrolling is automatically paused
+during that window. A separate cue warns at 25% line durability. Cancelling a cast does not play the line-break sound.
+Valid casts landing on the beach use a soft sand/grain sound. Water splashes
+remain separate for entering water and underwater impacts.
+
+Buttons use soft bubbles, wooden plucks and shell-like notes: navigation,
+quantity changes, expand/collapse, confirmation, upgrades, selling, cancellation
+and refusal each have their own feedback. A transaction plays its result once.
+Every successful catch has a rarity-specific cue; gold catches play an approximately
+2-second celebration and red catches an approximately 4-second fanfare, including
+repeat captures. These stingers follow the Effects volume and gently lower ambience.
+
+Open **Tab → Audio** to adjust **Master**, **Effects** and **Ambience**. Defaults
+are 80%, 100% and 35%. Changes apply immediately and persist on this device
+across save slots. Underwater and beach ambience crossfade; menus lower ambience
+while keeping interface feedback audible. Normal and violet jellyfish have
+distinct launches and impacts, with a deeper, longer violet discharge.
+
+The selected audio sources are CC0. See [audio implementation and reimport notes](docs/audio.md)
+and [third-party credits](docs/THIRD_PARTY_ASSETS.md).
+
+![Audio settings in the pause panel](docs/media/audio-settings.png)
 
 ## Movement and health
 
@@ -58,6 +108,8 @@ spend extra bait. Opening the pause menu, changing maps, or quitting normally
 retrieves unhooked bait. Continuing a save starts without an active cast.
 
 Swim to the surface, face the beach, and tap **E** to open the cast preview.
+Surface casting now reaches **18 metres** (previously 11), with the close target
+remaining at 1.5 metres. The preview and launched bait use the same endpoint.
 Aim down for a shorter throw or up for a longer one. When the landing ring
 turns green, **left-click** to cast. Press **Esc** to leave the preview.
 
@@ -66,19 +118,42 @@ The bait stays out for the next visitor. **Left-click** at the hook prompt to
 hook the visitor. Press **X** to retrieve the bait before hooking.
 
 After hooking, **scroll in either direction** to reel. Each notch gives a short
-pull. Stop scrolling to pause. The ring above the visitor shows line durability
-and turns red at 25%. The basic line has 60 durability and wears while a catch
-is hooked. On ordinary shore catches, a “Line tightening” warning means a
-sustained pull is about to cause extra wear. Ease off briefly until the warning
-clears, then reel again. Press **X** to end the cast. The Field Guide lists
-capture tips for individual visitors.
+pull. When **CLICK QUICKLY!** appears, left-click anywhere in the game view until
+the shown count is reached before time runs out. Reeling and normal line wear
+pause automatically; scroll inertia is discarded. Holding the button does not
+count repeatedly. A missed window costs 20 line durability once; zero durability
+breaks the line. The next scroll resumes immediately after feedback. Press **X** to end the
+cast. The Field Guide lists each visitor's rules.
+
+Ordinary tension asks for 4 clicks in 2s, pulse visitors 5 in 2.5s, and Elijah /
+Tide Oracle 6 in 3s. Elijah keeps four progress checkpoints; the Oracle alternates
+2.4s of effective pulling with a moon-charge click challenge.
+
+![Timed left-click challenge with live count and countdown](docs/media/click-qte.gif)
 
 ![Switch bait, cast, skip a visitor, and reel in the next catch](docs/media/bait-and-catch.gif)
 
 ## Backpack and field guide
 
-Press **Tab** to pause and open the backpack, initially 4×4. Buy **Backpack Expansion**
-at the Seaweed Exchange for 50 seaweed to permanently expand it to 5×4.
+Press **Tab** to pause and open the backpack. Buy **Backpack Expansion** at the
+Seaweed Exchange to progress through **16 → 20 → 25 → 30 → 36 cells**:
+
+| Capacity | Grid (columns × rows) | Upgrade price |
+| --- | --- | ---: |
+| 16 | 4×4 | Initial |
+| 20 | 5×4 | 50 seaweed |
+| 25 | 5×5 | 80 seaweed |
+| 30 | 6×5 | 120 seaweed |
+| 36 | 6×6 | 180 seaweed |
+
+The frame follows the current grid without stretching its corners or buckles.
+Expansion preserves existing catch positions; the shop displays the next capacity
+and shows **Max 36** at the final tier.
+
+![36-cell backpack with an adapted frame and square cells](docs/media/backpack-36.png)
+
+The [20-cell rectangular layout](docs/media/backpack-20.png) uses the same fixed
+corners and centered buckles.
 A successful catch fills the
 first space large enough for its footprint and adds to the capture counter,
 which shows how many catches the backpack holds.
@@ -100,9 +175,13 @@ Swim up to the wooden Seaweed Exchange stall in the deep ocean and press **E** t
 Sell three common catches for 12 seaweed to buy either Mudskipper or Braided Line.
 Press E, Esc, Tab, or Close to return to swimming.
 
-The shop puts the live backpack on the left, including its extra column after expansion. Select a catch and choose
+The shop puts the live, dynamically sized backpack on the left. Drag a catch into
+either side band to **Sell** it immediately; the band shows its seaweed value.
+Select a catch and choose
 **Sell selected**, or use the prominent **Sell all** button to redeem the whole
 backpack. Lifetime captures and Field Guide entries are kept.
+Outside the shop, those side bands say **Discard** and request confirmation.
+Dropping above/below the backpack, outside the window, or pressing Esc cancels.
 
 Products are grouped on the right. Click an item name or its arrow to expand its
 description. Each consumable has its own quantity control (1–99), per-item price and
@@ -116,12 +195,14 @@ The HUD uses `Flash Bait (3) | Switch(B)` for compact stock feedback.
 | $100 Bill | 5 each | Attracts all visitors, including the Businessman |
 | Flash Bait | 10 each | All visitors; rarity priority, ×2 interest, +4 seconds to hook |
 | Mudskipper | 12 | Permanently halves damage on land |
-| Braided Line | 12 | Raises line durability from 60 to 75 (+25%) |
-| Backpack Expansion | 50 | Permanently expands the backpack from 4×4 to 5×4 |
-| Jellyshock Capsule | 12 each | Press F underwater; the first shark hit is stunned for 30 seconds |
+| Braided Line | 12 / 30 / 60 / 100 / 160 / 240 / 360 | Permanent steps: 60 → 75 → 90 → 110 → 135 → 165 → 185 → 210 durability |
+| Conservatory berth | 20 + 5 × existing berths² | One protected human display, up to 12 berths |
+| Backpack Expansion | 50 / 80 / 120 / 180 | Permanent steps: 16 → 20 → 25 → 30 → 36 cells |
+| Jellyshock Capsule | 12 each | Press F underwater; the first shark hit is stunned for 3 minutes |
 | Violet Jellyshock | 35 each | Press G underwater; defeats the first shark hit in a violet nova |
 | Tidal Fins | 50 | Permanently unlocks Shift water sprint: 1.6× speed for up to 5 seconds |
 | Scenic Cove Key | 60 | Permanently unlocks Scenic Cove |
+| Moonlit Ruins Key | 180 | Permanently opens the northern moon gate, independently of Cove access |
 
 ![Compact shop with a plain backpack grid, quantity controls and expansion](docs/media/shop-ui.png)
 
@@ -134,8 +215,8 @@ Backpack Expansion adds its fifth column immediately, including in the open shop
 Buy **Jellyshock Capsules** at the Seaweed Exchange. Aim with the camera and press
 **F** underwater to launch one. A successful launch uses one capsule even if it
 misses; walls block the shot. A stunned shark cannot move, bite or steal for
-30 seconds. Another hit refreshes the duration, and the shark gets a 2-second
-recovery grace period before chasing again.
+3 minutes. Another hit refreshes the duration. A five-second wake warning is
+followed by a ten-second retreat before the shark can chase again.
 
 The center crosshair turns seafoam when a visible shark is within the 8-degree
 assist cone and 30-meter launch range. Firing applies a small movement lead
@@ -154,8 +235,8 @@ stuns only the first shark hit; a wall impact produces a smaller fizzle.
 **Violet Jellyshock** is the premium, lethal version. Press **G** to fire one
 from its separate stock. A hit defeats and removes that shark immediately in a
 larger violet discharge with three pressure rings, sixteen arcs and more bubbles.
-It affects one shark, and walls still block it. Sharks respawn with the area's
-normal placed actors when the map reloads; defeats are not permanent save flags.
+It affects one shark, and walls still block it. A kill prevents all new shark
+arrivals for at least six minutes; travel and save/continue preserve that delay.
 Both variants share the same aim assistance and short firing cooldown.
 
 ![A Violet Jellyshock defeats the targeted shark in an expanding purple discharge](docs/media/violet-jellyshock.gif)
@@ -169,6 +250,15 @@ Sharks use the supplied skeletal swim cycle with speed-dependent tail motion and
 smooth banking. The modified CC0 shark has a separate lower-jaw bone and mouth
 cavity; a lightweight native animation graph adds jaw opening without interrupting
 the swim cycle. Both map sharks and `hf.shark` use this appearance.
+
+The first deep-ocean patrol arrives after about 45 seconds. At most two sharks
+exist, and new arrivals are at least six minutes apart. Stunned sharks occupy a
+population slot. All playable maps advance the same unpaused clock; loading,
+pause and offline time do not. Returning restores the same individuals and grants
+20 seconds of entry protection. New sharks appear beyond 25m, away from entrances
+and the shop. An alert plays only after a shark actually spawns, accompanied by an
+eight-second direction and distance marker. Failed placement retries stay silent.
+Each newcomer swims along a checked approach before it can attack. Missed arrivals never accumulate.
 
 Sharks patrol the deep ocean. If the fish swims within a shark's detection
 range, the shark gives chase and an alert appears at the top of the screen.
@@ -193,7 +283,7 @@ unchanged. `OnSharkStateChanged` and `OnCatchesStolen` remain available.
 
 ## Exploration and saves
 
-Approach a marked reef entrance and press **E** to travel. All four exits show
+Approach a marked entrance and press **E** to travel. All six exits show
 their destination and distance, with an on-screen prompt inside their interaction
 range. The ocean entrance volumes span the visible rock-arch openings, including
 deeper approaches; no floating sphere or range sprite is displayed. Moving
@@ -201,6 +291,9 @@ through an entrance alone does not change maps. The original
 shore is on the east side of the deep ocean; Scenic Cove is through the western
 rock arch, near the shipwreck. Buy the **60-seaweed Scenic Cove Key** at the
 Seaweed Exchange first. The locked entrance explains the requirement.
+The northern double stone gate leads directly from Deep Ocean to **Moonlit
+Ruins**. Its separate key costs **180 seaweed**; Cove access is not required.
+Unlocked gate leaves open before travel. Return trips are free.
 
 Travel saves before a short fade, then places the fish outside the return trigger.
 Returning from the cove preserves the `Arrival=ScenicCove` spawn. Menus and the
@@ -217,46 +310,111 @@ The [UI art set and prompts](docs/ui-assets.md) document the generated ocean the
 
 ![Shipwreck and coral landmarks on the Cove side of the ocean](docs/media/ocean-wreck.png)
 
-The two beaches have different visitor spawn weights. Scenic Cove gives blue,
-purple, and gold visitors a higher chance to appear. Lifetime captures unlock
-rarer visitors, and only eligible rarities enter a spawn roll.
+Scenic Cove now has a **1800×6000-unit** beach, twice its former area, with a reef
+bay, central viewing beach and wooden promenade. Its six-visitor cap and 10–16s
+arrival interval are unchanged. **Moonlit Ruins** is a separate **3600×6000-unit**
+moonlit beach with an entry shallows, moon-disc plaza and broken-column garden.
+Six visitors arrive in a short opening wave; later arrivals take 8–12s, up to 12.
+
+| Rarity | Scenic Cove | Moonlit Ruins |
+| --- | ---: | ---: |
+| White | 28% | 10% |
+| Green | 17% | 12% |
+| Blue | 20% | 23% |
+| Purple | 18% | 28% |
+| Gold | 15.5% | 24% |
+| Red | 1.5% | 3% |
+
+These are the weights with all tiers eligible. Cove retains lifetime-capture and
+special-visitor restrictions. Moonlit Ruins has no capture thresholds, permits
+repeat Photographer/Elijah catches, and allows one of each unique visitor at a
+time. Each roll selects a rarity, then uniformly selects an eligible character
+within it. The four new visitors have no separate weighting or priority.
 
 The game offers three save slots. Each slot keeps its own backpack, Field Guide,
-HP, captures, seaweed balance, consumable bait counts, upgrades and Cove access.
-Saves now use version 4 and retain equipment purchases plus both capsule stocks.
-Versions 1–3 migrate automatically; existing progress is retained and violet
-stock starts at zero.
+HP, captures, seaweed balance, consumable bait counts, upgrades and both beach keys.
+Saves now use version 10 and retain the backpack and line tiers, equipment purchases,
+both capsule stocks, conservatory catches, tutorial settings and the ocean population/remaining timers. Versions 1–9 migrate
+automatically; older slots initialize the new ocean state on their first dive. A previously purchased
+Braided Line becomes level 1 (75 durability); version 6 moon access is preserved.
+Versions 1–5 initially leave moon access locked. Version 5+ backpack tiers stay unchanged; older backpacks retain 16 cells,
+or 20 if the original expansion was purchased. Earlier equipment migration rules
+and existing catch placements are retained.
 Version 1 saves keep their migration rules: an old permanent $100 Bill purchase receives
 30 seaweed once; a save already located in Scenic Cove keeps it unlocked.
 Choose **Save & Return** from the pause panel
 to return to the menu. **Continue** starts at the last area's safe spawn point.
+The [line upgrade table](docs/line-upgrades.md) lists all seven paid levels.
+
+Visit the **Pearl Conservatory** southeast of the deep-ocean market. Purchase
+berths at the shop or management console, then press E at its entrance to move
+actual catches between backpack and protected display rooms. Drag directly in either
+direction; drag between berths to move or swap. Retrieval needs
+backpack space. Purple, gold and red displays add increasingly ornate effects.
+Unlocking the gallery lights its corridor and rooms. Each additional gold or red
+display makes the shared lighting brighter, with a cap, while keeping its own
+sparkles or crown effect.
+The gallery pauses the world while open. Older saves start with no owned berths.
+See [gallery, coastal fishing and touchpad controls](docs/pearl-conservatory.md).
+
+![Pearl Conservatory and protected display storage](docs/media/pearl-conservatory.gif)
+
+![Current soft lighting and animated rarity particles](docs/media/gallery-particles.gif)
 
 ![Swim through the rock arch to Scenic Cove, then save and continue](docs/media/scenic-cove-travel.gif)
 
 The shop-expansion and jellyfish GIFs show the current packaged Mac Development
 build with scripted encounters in a disposable profile. The short teal clip shows
-the hit and initial stun; the stun lasts 30 seconds. Earlier swimming, fishing,
+the hit and initial stun; the current stun lasts 3 minutes and survives travel. Earlier swimming, fishing,
 inventory and travel clips were recorded in Unreal Editor and may show older UI.
 
 ## Visitor roster
 
-Rarity affects spawn odds, how long a visitor stays, and seaweed value per
-occupied cell. Each catch also earns a base payout of 2 seaweed. Footprints
+Rarity affects spawn odds, visit duration and value per occupied cell. Each
+character has a fixed cell price inside its rarity band; total value is cells ×
+that price. Existing stored catches use the new prices; seaweed balances are retained. Footprints
 are width by height. Interest drain and line wear are measured per second.
 
 | Visitor | Rarity | Footprint | Seaweed value | Bait interest | Interest drain | Line wear |
 | --- | --- | --- | --- | --- | --- | --- |
 | Beach tourist | White | 1×2 | 4 | 1.25× | 8 | 8 |
 | Casual woman | White | 2×1 | 4 | 1.05× | 11 | 6 |
-| Farmer | Green | 2×2 | 10 | 0.85× | 6 | 10 |
-| Lifeguard | Green | 1×3 | 8 | 1.15× | 10 | 7 |
-| Worker | Blue | 2×3 | 20 | 0.90× | 9 | 15 |
-| Delivery rider | Blue | 2×2 | 14 | 1.45× | 18 | 11 |
-| Businessman | Purple | 1×3 | 17 | 1.70× | 20 | 17 |
-| Surf instructor | Purple | 3×1 | 17 | 0.85× | 18 | 18 |
-| Photographer | Gold | 3×2 | 50 | 0.72× | 22 | 20 |
-| Diver | Gold | 2×3 | 50 | 0.65× | 25 | 22 on shore, 30 while swimming |
-| Elijah | Red | 3×3 | 119 | 0.53× | 19 | 9 |
+| Farmer | Green | 2×2 | 12 | 0.85× | 6 | 10 |
+| Lifeguard | Green | 1×3 | 12 | 1.15× | 10 | 7 |
+| Worker | Blue | 2×3 | 30 | 0.90× | 9 | 15 |
+| Delivery rider | Blue | 2×2 | 24 | 1.45× | 18 | 11 |
+| Businessman | Purple | 1×3 | 24 | 1.70× | 20 | 17 |
+| Surf instructor | Purple | 3×1 | 27 | 0.85× | 18 | 18 |
+| Photographer | Gold | 3×2 | 108 | 0.72× | 22 | 20 |
+| Diver | Gold | 2×3 | 90 | 0.65× | 25 | 22 on shore, 30 while swimming |
+| Elijah | Red | 3×3 | 360 | 0.53× | 19 | 9 |
+| Relic Surveyor | Blue | 2×2 | 28 | 0.90× | 9 | 15 |
+| Moon Curator | Purple | 2×3 | 60 | 1.70× | 20 | 17 |
+| Astral Navigator | Gold | 3×2 | 120 | 0.72× | 22 | 20 |
+| Tide Oracle | Red | 3×3 | 432 | 0.53× | 19 | 9 |
+
+The four new visitors naturally spawn only in Moonlit Ruins and accept all three
+baits. Tide Oracle follows a **2.4s reel → 0.6s warning → 6 clicks within 3s**
+moon cycle. Only a failed window costs 20 extra line wear. Visits now last
+90–120s / 80–105s / 70–95s / 60–85s / 50–75s / 45–60s from white through red.
+
+Tide Oracle uses the supplied Meshy moon-warrior model, reduced from 1,110,514 to
+13,973 triangles with a 1024px albedo. Fitted shoulders, elbows and wrists drive
+a dedicated upper-limb animation layer; the rigid staff follows the right hand. The four illustrated
+portraits use final-model screenshots and the original game's faceted portrait
+style, with poses composed for their unchanged 2×2, 2×3, 3×2 and 3×3 footprints.
+Backpack and Field Guide views preserve their aspect ratios. See [region and character
+notes](docs/moonlit-ruins.md). Earlier model studies are archived and not imported.
+
+The staff is one rigid prop throughout the animation cycle. Both arms move with
+idle, walking and struggle motion; ankle roll remains simplified. This recording shows walking,
+idle, struggle and the restrained water pose on the shipped animation graph:
+
+![Tide Oracle walking, idle, struggling and restrained, with the textured rigid staff](docs/media/tide-oracle-motion.gif)
+
+![The four Moonlit Ruins models on the moonlit shore](docs/media/moon-models.png)
+
+![New illustrated portraits composed for their unchanged inventory footprints](docs/media/moon-portraits.png)
 
 ## Run the project
 
@@ -290,6 +448,14 @@ Validation commands:
 python3 Scripts/validate_project.py tests --filter HumanFishing.Shop.BackpackUpgrade
 python3 Scripts/validate_project.py tests --filter HumanFishing.Equipment
 python3 Scripts/validate_project.py smoke
+```
+
+To check the packaged game's audio output, loop cleanup, fishing cues and both
+jellyfish variants with a disposable profile:
+
+```sh
+python3 Scripts/validate_project.py tests --filter HumanFishing.Audio
+python3 Scripts/validate_project.py smoke --packaged --audio
 ```
 
 Optional full checks:
@@ -415,6 +581,7 @@ game-instance subsystem to update the balance and autosave the active slot.
 | `Content/HumanFishing/Maps/L_ShorePrototype` | Test map with a beach, a bounded swim area, and a graybox base |
 | `Content/HumanFishing/Maps/L_DeepOcean` | Coral reefs, seaweed market, shipwreck and marked return routes |
 | `Content/HumanFishing/Maps/L_ScenicCove` | Second beach beyond the deep ocean with its own visitor spawn weights |
+| `Content/HumanFishing/Maps/L_MoonlitRuins` | Northern moon gate, three fishing zones and four region-exclusive visitors |
 | `HumanFishingTravelZone` | Native E-to-travel actor with DestinationMap, ArrivalTag, key gate and save/fade |
 | `Content/HumanFishing/Maps/L_SaveMenu` | Start or continue one of three save slots |
 | `Content/HumanFishing/Core/BP_HumanFishingGameInstance` | Game-instance Blueprint used by the project |
@@ -424,7 +591,10 @@ game-instance subsystem to update the balance and autosave the active slot.
 | `Content/Assets/Fish/A_FishSwim` | Looping fish tail animation |
 | `Content/ThirdPerson/Input` | Enhanced Input assets used by the player |
 
-Use regular Git for the project assets. Keep new assets under 20 MiB each and aim for a `Content` folder under 150 MiB for the first playable version. Reimport sources for the selected ocean models are under `SourceArt/Ocean`, outside cooked `Content`; whole downloaded packs and generated builds are not added to Git. Check distribution terms before adding third-party assets to this public repository.
+Use regular Git for the project assets. Keep individual new assets under 20 MiB;
+the Moonlit Ruins expansion also has a 20 MiB incremental cooked-resource budget.
+Reimport sources remain outside cooked `Content`; complete downloaded packs,
+superseded local model studies and generated builds are excluded from Git.
 
 The Blueprint-callable inventory API is `GetBaitCount`, `BuyBait`,
 `ReserveSelectedBait`, `CommitHookedBait`, and `FinishBaitUse`. The fishing graph
@@ -437,3 +607,6 @@ Fish model: [Low poly fish](https://www.fab.com/listings/e6d7b903-fdea-4ce6-9d60
 Shore tourist: [Beach Character](https://poly.pizza/m/DojKLcO34E) by Quaternius, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 Original dollar asset: [Dollar](https://poly.pizza/m/YmaCrICQe2) by J-Toastie, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The current bait models and HUD illustrations were made for this project.
+
+See [the gameplay update notes](docs/gameplay-update.md) for QTE timing, stable
+cell prices, persistent shark rules and the illustrated moon key.

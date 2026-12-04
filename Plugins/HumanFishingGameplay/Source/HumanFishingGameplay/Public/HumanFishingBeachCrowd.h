@@ -2,6 +2,8 @@
 
 #include "GameFramework/Actor.h"
 #include "HumanFishingInventory.h"
+#include "HumanFishingAudio.h"
+#include "HumanFishingQTE.h"
 #include "HumanFishingBeachCrowd.generated.h"
 
 class ACharacter;
@@ -58,6 +60,20 @@ public:
     UPROPERTY(EditInstanceOnly, Category="Beach")
     TMap<EHumanFishingRarity, int32> SpawnWeightOverrides;
 
+    UPROPERTY(EditAnywhere, Category="Beach")
+    FName SpawnRegion = TEXT("Shore");
+    UPROPERTY(EditAnywhere, Category="Beach")
+    bool bIgnoreCatchRequirements = false;
+    UPROPERTY(EditAnywhere, Category="Beach")
+    bool bAllowUniqueVisitorRecapture = false;
+    UPROPERTY(EditAnywhere, Category="Beach", meta=(ClampMin="0"))
+    int32 InitialVisitors = 0;
+
+    /** Shared eligibility policy; the rarity pool always samples its members uniformly. */
+    static bool IsTypeEligible(const FHumanFishingCatchType& Type, FName Region, int32 Captures,
+        bool bIgnoreRequirements, bool bAllowRecapture, bool bPreviouslyCaught, bool bAlreadyPresent);
+    static int32 MoonPhase(double Elapsed);
+
 #if WITH_EDITORONLY_DATA
     /**
      * Draws the Beach bounds (cyan), the walking destination range (green), and the candidate entry and exit
@@ -83,6 +99,11 @@ public:
 
     UFUNCTION(BlueprintCallable, Category="Beach")
     void SetCastBaitMesh(UStaticMeshComponent* Visual) const;
+
+    UFUNCTION(BlueprintCallable, Category="Beach|Fishing")
+    bool CanAdvanceReel(ACharacter* Pedestrian);
+    /** Unified wheel / touchpad pulse; zero-valued axis events are ignored. */
+    void ReelWheelAxis(float Value);
 
     UFUNCTION(BlueprintPure, Category="Beach")
     bool IsOnBeach(FVector Position) const;
@@ -138,6 +159,12 @@ public:
 
     UFUNCTION(BlueprintCallable, Category="Beach")
     void SetReelInput(ACharacter* Pedestrian, bool bPulling);
+
+    /** Consumes gameplay left clicks only while a reel QTE is visible. */
+    bool SubmitReelClick();
+    const FHumanFishingClickQTE* GetActiveClickQTE() const;
+    bool HasActiveReel() const;
+    bool FilterReelWheel();
 
     UFUNCTION(BlueprintCallable, Category="Beach")
     double SampleLineWear(ACharacter* Pedestrian);
@@ -207,9 +234,19 @@ private:
         FVector FishAnchor = FVector::ZeroVector;
         EWaterReelPhase WaterPhase = EWaterReelPhase::Dry;
         FBraceReel Brace;
+        FHumanFishingClickQTE ClickQTE;
+        double WearSeconds=0., WaterWearSeconds=0., PullSinceQTE=0., ReelQuietSeconds=0.;
+        double LastWheelAt=-100., QTEAfter=0.;
+        bool bWheelRearm=false;
+        int32 MoonPenaltyCycle = INDEX_NONE;
+        int32 LastMoonPhase = INDEX_NONE;
         int32 IgnoredCast = INDEX_NONE;
         bool bReelActive = false;
+        bool bScrollDriven = false;
+        uint64 WheelFrame = MAX_uint64;
+        double RouteBlockedAt = -1., RetryRouteAt = 0.;
         bool bPulling = false;
+        FHumanFishingAudioGate AudioWarning;
         bool bReachedWaterAnchor = false;
         bool bCanReachBait = false;
         bool bExitNorth = false;
@@ -230,7 +267,15 @@ private:
     bool ProjectToBeach(FVector Point, FVector& Projected) const;
     bool CanReach(ACharacter& Pawn, FVector Goal) const;
     bool UsesBraceReel(const ACharacter* Pedestrian) const;
+    bool UsesMoonReel(const ACharacter* Pedestrian) const;
+    int32 AdvanceMoonReel(FVisitor& Visitor, ACharacter& Pawn, double& Progress);
     void SampleBrace(FVisitor& Visitor, ACharacter& Pawn, double Elapsed);
+    void TickReel(FVisitor& Visitor,ACharacter& Pawn,float Delta);
+    void StartClickQTE(FVisitor& Visitor,ACharacter& Pawn,int32 Count,double Window);
+    void ClickPressed() { SubmitReelClick(); }
+    void WheelPressed() { ReelWheelAxis(1.f); }
+    void RefreshFishingBounds();
+    TWeakObjectPtr<AActor> FishingActor;
     int32 AdvanceBraceReel(FVisitor& Visitor, ACharacter& Pawn, double& Progress);
     FVector SidePoint(bool bNorth) const;
     FName ChooseType() const;
@@ -244,9 +289,11 @@ private:
     double SpawnAt = 0;
     double NextCrowdUpdate = 0;
     double HeldSince = 0;
+    int32 InitialVisitorsRemaining = 0;
     int32 ObservedCast = INDEX_NONE;
     int32 RepeatedSide = 0;
     bool bLastSpawnNorth = false;
+    bool bQTEInputEnabled = false;
     EHumanFishingBait CastBait = EHumanFishingBait::Dollar;
 
 #if WITH_EDITORONLY_DATA

@@ -1,0 +1,305 @@
+{
+  "date": "2026-12-03",
+  "cooked_bytes": 5952743,
+  "cooked_MiB": 5.677,
+  "runtime_texture_max": 1024,
+  "current_Content_MiB": 188.931,
+  "files": [
+    {
+      "path": "Gallery/M_EmeraldShrine.uasset",
+      "bytes": 1037
+    },
+    {
+      "path": "Gallery/M_EmeraldShrine.uexp",
+      "bytes": 7998
+    },
+    {
+      "path": "Gallery/M_GalleryConsole.uasset",
+      "bytes": 669
+    },
+    {
+      "path": "Gallery/M_GalleryConsole.uexp",
+      "bytes": 7483
+    },
+    {
+      "path": "Gallery/M_GalleryFX.uasset",
+      "bytes": 693
+    },
+    {
+      "path": "Gallery/M_GalleryFX.uexp",
+      "bytes": 3797
+    },
+    {
+      "path": "Gallery/M_GalleryGlass.uasset",
+      "bytes": 663
+    },
+    {
+      "path": "Gallery/M_GalleryGlass.uexp",
+      "bytes": 10201
+    },
+    {
+      "path": "Gallery/M_PearlGate.uasset",
+      "bytes": 1009
+    },
+    {
+      "path": "Gallery/M_PearlGate.uexp",
+      "bytes": 7998
+    },
+    {
+      "path": "Gallery/M_PearlShell.uasset",
+      "bytes": 1016
+    },
+    {
+      "path": "Gallery/M_PearlShell.uexp",
+      "bytes": 7998
+    },
+    {
+      "path": "Gallery/Particles/M_GalleryParticle.uasset",
+      "bytes": 692
+    },
+    {
+      "path": "Gallery/Particles/M_GalleryParticle.uexp",
+      "bytes": 4460
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryBloomGold.uasset",
+      "bytes": 6634
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryBloomGold.uexp",
+      "bytes": 12196
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryBloomPurple.uasset",
+      "bytes": 6640
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryBloomPurple.uexp",
+      "bytes": 12196
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryBloomRed.uasset",
+      "bytes": 6631
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryBloomRed.uexp",
+      "bytes": 12196
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryCrownGold.uasset",
+      "bytes": 6822
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryCrownGold.uexp",
+      "bytes": 13070
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryCrownRed.uasset",
+      "bytes": 6819
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryCrownRed.uexp",
+      "bytes": 13070
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryFarGold.uasset",
+      "bytes": 6784
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryFarGold.uexp",
+      "bytes": 13085
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryFarPurple.uasset",
+      "bytes": 6790
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryFarPurple.uexp",
+      "bytes": 13085
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryFarRed.uasset",
+      "bytes": 6781
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryFarRed.uexp",
+      "bytes": 13085
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryGold.uasset",
+      "bytes": 8797
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryGold.uexp",
+      "bytes": 22775
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryPurple.uasset",
+      "bytes": 8803
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryPurple.uexp",
+      "bytes": 22771
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryRed.uasset",
+      "bytes": 8794
+    },
+    {
+      "path": "Gallery/Particles/NS_GalleryRed.uexp",
+      "bytes": 22775
+    },
+    {
+      "path": "Gallery/SM_GalleryConsole.uasset",
+      "bytes": 1590
+    },
+    {
+      "path": "Gallery/SM_GalleryConsole.uexp",
+      "bytes": 28726
+    },
+    {
+      "path": "Gallery/SM_GalleryHalo.uasset",
+      "bytes": 1571
+    },
+    {
+      "path": "Gallery/SM_GalleryHalo.uexp",
+      "bytes": 35256
+    },
+    {
+      "path": "Gallery/SM_GallerySparkle.uasset",
+      "bytes": 1580
+    },
+    {
+      "path": "Gallery/SM_GallerySparkle.uexp",
+      "bytes": 4466
+    },
+    {
+      "path": "Gallery/SM_Gallery_EmeraldGlass_Front.uasset",
+      "bytes": 1633
+    },
+    {
+      "path": "Gallery/SM_Gallery_EmeraldGlass_Front.uexp",
+      "bytes": 1798
+    },
+    {
+      "path": "Gallery/SM_Gallery_EmeraldGlass_Left.uasset",
+      "bytes": 1630
+    },
+    {
+      "path": "Gallery/SM_Gallery_EmeraldGlass_Left.uexp",
+      "bytes": 1278
+    },
+    {
+      "path": "Gallery/SM_Gallery_EmeraldGlass_Right.uasset",
+      "bytes": 1633
+    },
+    {
+      "path": "Gallery/SM_Gallery_EmeraldGlass_Right.uexp",
+      "bytes": 1278
+    },
+    {
+      "path": "Gallery/SM_Gallery_EmeraldShrine.uasset",
+      "bytes": 1615
+    },
+    {
+      "path": "Gallery/SM_Gallery_EmeraldShrine.uexp",
+      "bytes": 368262
+    },
+    {
+      "path": "Gallery/SM_Gallery_PearlGate.uasset",
+      "bytes": 1591
+    },
+    {
+      "path": "Gallery/SM_Gallery_PearlGate.uexp",
+      "bytes": 233615
+    },
+    {
+      "path": "Gallery/SM_Gallery_PearlShell.uasset",
+      "bytes": 1597
+    },
+    {
+      "path": "Gallery/SM_Gallery_PearlShell.uexp",
+      "bytes": 361158
+    },
+    {
+      "path": "Gallery/T_EmeraldShrine_BaseColor.uasset",
+      "bytes": 1219
+    },
+    {
+      "path": "Gallery/T_EmeraldShrine_BaseColor.ubulk",
+      "bytes": 696320
+    },
+    {
+      "path": "Gallery/T_EmeraldShrine_BaseColor.uexp",
+      "bytes": 3038
+    },
+    {
+      "path": "Gallery/T_EmeraldShrine_ORM.uasset",
+      "bytes": 1201
+    },
+    {
+      "path": "Gallery/T_EmeraldShrine_ORM.ubulk",
+      "bytes": 696320
+    },
+    {
+      "path": "Gallery/T_EmeraldShrine_ORM.uexp",
+      "bytes": 3044
+    },
+    {
+      "path": "Gallery/T_PearlGate_BaseColor.uasset",
+      "bytes": 1207
+    },
+    {
+      "path": "Gallery/T_PearlGate_BaseColor.ubulk",
+      "bytes": 696320
+    },
+    {
+      "path": "Gallery/T_PearlGate_BaseColor.uexp",
+      "bytes": 3038
+    },
+    {
+      "path": "Gallery/T_PearlGate_ORM.uasset",
+      "bytes": 1189
+    },
+    {
+      "path": "Gallery/T_PearlGate_ORM.ubulk",
+      "bytes": 696320
+    },
+    {
+      "path": "Gallery/T_PearlGate_ORM.uexp",
+      "bytes": 3044
+    },
+    {
+      "path": "Gallery/T_PearlShell_BaseColor.uasset",
+      "bytes": 1210
+    },
+    {
+      "path": "Gallery/T_PearlShell_BaseColor.ubulk",
+      "bytes": 696320
+    },
+    {
+      "path": "Gallery/T_PearlShell_BaseColor.uexp",
+      "bytes": 3038
+    },
+    {
+      "path": "Gallery/T_PearlShell_ORM.uasset",
+      "bytes": 1192
+    },
+    {
+      "path": "Gallery/T_PearlShell_ORM.ubulk",
+      "bytes": 696320
+    },
+    {
+      "path": "Gallery/T_PearlShell_ORM.uexp",
+      "bytes": 3044
+    },
+    {
+      "path": "UI/Theme/T_UI_Gallery.uasset",
+      "bytes": 746
+    },
+    {
+      "path": "UI/Theme/T_UI_Gallery.uexp",
+      "bytes": 392023
+    }
+  ]
+}

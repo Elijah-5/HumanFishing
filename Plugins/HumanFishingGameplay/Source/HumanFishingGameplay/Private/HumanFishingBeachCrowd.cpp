@@ -1,7 +1,11 @@
 #include "HumanFishingBeachCrowd.h"
+#include "HumanFishingTutorial.h"
+#include "HumanFishingAudio.h"
 
 #include "AIController.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/InputComponent.h"
+#include "InputCoreTypes.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/GameInstance.h"
@@ -21,6 +25,7 @@
 #include "Navigation/PathFollowingComponent.h"
 #include "NavigationPath.h"
 #include "NavigationSystem.h"
+#include "UObject/UnrealType.h"
 
 namespace
 {
@@ -28,21 +33,9 @@ const FName Tourist(TEXT("BeachTourist"));
 constexpr float EdgeInset = 115.f;
 constexpr float ArrivalRadius = 75.f;
 constexpr float FullInterest = 100.f;
-constexpr double PulsePeriod = 2.2;
-constexpr double PulseWarning = 1.3;
-constexpr double BurstStart = 1.7;
-constexpr double BurstWear = 18.;
-constexpr double TensionWarning = 1.;
-constexpr double TensionLimit = 1.6;
-constexpr double TensionRecovery = 3.; // Recovery rate relative to pulling.
-constexpr double TautWearPerSecond = 16.;
 constexpr double BraceMarks[] = {.20, .40, .60, .80};
-constexpr double BraceWarning = .75;
-constexpr double BraceAnimationStrike = 1.;
-constexpr double BraceFeedback = .45;
-constexpr int32 BraceWear = 40;
 constexpr double MinPullSeconds = 3.2;
-constexpr double DryCatchRadius = 55.;
+constexpr double DryCatchRadius = 80.;
 constexpr double DiverLandSpeed = 305.;
 constexpr double DiverWaterSpeed = 345.;
 constexpr double DiverWaterWear = 8.;
@@ -52,12 +45,6 @@ double GetDecayWithInspectionBonus(double DecayPerSecond, double BonusSeconds)
 {
     // Convert extra inspection time at full interest into a slower decay rate.
     return DecayPerSecond / (1. + BonusSeconds * DecayPerSecond / FullInterest);
-}
-
-double BurstSeconds(double Elapsed)
-{
-    const double Cycles = FMath::FloorToDouble(Elapsed / PulsePeriod);
-    return Cycles * (PulsePeriod - BurstStart) + FMath::Max(0., FMath::Fmod(Elapsed, PulsePeriod) - BurstStart);
 }
 
 UHumanFishingVisitorAnimation* VisitorAnimation(ACharacter& Pawn)
@@ -129,6 +116,7 @@ AHumanFishingBeachCrowd::AHumanFishingBeachCrowd()
 {
     PrimaryActorTick.bCanEverTick = true;
     SetActorEnableCollision(false);
+    InputPriority=150;
 
 #if WITH_EDITORONLY_DATA
     BeachLayout = CreateEditorOnlyDefaultSubobject<UHumanFishingBeachLayoutComponent>(TEXT("BeachLayout"));
@@ -248,6 +236,15 @@ void AHumanFishingBeachCrowd::RunDeveloperCommand(const TArray<FString>& Args, F
 void AHumanFishingBeachCrowd::BeginPlay()
 {
     Super::BeginPlay();
+    if(auto* PC=GetWorld()->GetFirstPlayerController())
+    {
+        EnableInput(PC);
+        InputComponent->BindKey(EKeys::LeftMouseButton,IE_Pressed,this,&AHumanFishingBeachCrowd::ClickPressed).bConsumeInput=true;
+        InputComponent->BindKey(EKeys::MouseScrollUp,IE_Pressed,this,&AHumanFishingBeachCrowd::WheelPressed).bConsumeInput=true;
+        InputComponent->BindKey(EKeys::MouseScrollDown,IE_Pressed,this,&AHumanFishingBeachCrowd::WheelPressed).bConsumeInput=true;
+        InputComponent->BindAxisKey(EKeys::MouseWheelAxis,this,&AHumanFishingBeachCrowd::ReelWheelAxis).bConsumeInput=true;
+        DisableInput(PC);
+    }
     if (!IsValid(Beach) || !PedestrianClass || !Catalog)
     {
         SetActorTickEnabled(false);
@@ -255,6 +252,7 @@ void AHumanFishingBeachCrowd::BeginPlay()
     }
 
     BeachBounds = Beach->GetComponentsBoundingBox();
+    RefreshFishingBounds();
     if (!BeachBounds.IsValid)
     {
         SetActorTickEnabled(false);
@@ -274,6 +272,7 @@ void AHumanFishingBeachCrowd::BeginPlay()
         }
         BeginStay(Visitor, Now);
     }
+    InitialVisitorsRemaining = FMath::Max(0, FMath::Min(InitialVisitors, MaxPedestrians) - Visitors.Num());
     QueueSpawn(Now);
 }
 
@@ -288,6 +287,7 @@ void AHumanFishingBeachCrowd::QueueSpawn(double Now)
 {
     const float Min = FMath::Max(.25f, SpawnIntervalMin);
     SpawnAt = Now + FMath::FRandRange(Min, FMath::Max(Min, SpawnIntervalMax));
+    if (InitialVisitorsRemaining > 0) SpawnAt = Now + .45;
 }
 
 void AHumanFishingBeachCrowd::Tick(float DeltaSeconds)
@@ -296,6 +296,7 @@ void AHumanFishingBeachCrowd::Tick(float DeltaSeconds)
     const double Now = GetWorld()->GetTimeSeconds();
     for (FVisitor& Visitor : Visitors)
     {
+        if(Visitor.bReelActive)if(auto* Pawn=Visitor.Pawn.Get())TickReel(Visitor,*Pawn,DeltaSeconds);
         if (Visitor.WaterPhase == EWaterReelPhase::Returning)
         {
             if (ACharacter* Pawn = Visitor.Pawn.Get())
@@ -304,6 +305,10 @@ void AHumanFishingBeachCrowd::Tick(float DeltaSeconds)
             }
         }
     }
+    bool bNeedsInput=false;
+    for(const auto& V:Visitors)if(V.bReelActive)bNeedsInput=true;
+    if(bNeedsInput!=bQTEInputEnabled)if(auto* PC=GetWorld()->GetFirstPlayerController())
+    {if(bNeedsInput)EnableInput(PC);else DisableInput(PC);bQTEInputEnabled=bNeedsInput;}
     if (Now < NextCrowdUpdate)
     {
         return;
@@ -320,16 +325,27 @@ void AHumanFishingBeachCrowd::Tick(float DeltaSeconds)
 #endif
     if (Now >= SpawnAt)
     {
-        QueueSpawn(Now);
         if (Visitors.Num() < MaxPedestrians)
         {
             const bool bNorth = RepeatedSide >= 2 ? !bLastSpawnNorth : FMath::RandBool();
-            if (SpawnVisitor(Now, bNorth, ChooseType(), SidePoint(bNorth)))
+            const bool bInitial = InitialVisitorsRemaining > 0;
+            const FName Type=ChooseType();bool bSpawned=false;
+            // Decorations may cover a projected point. The opening wave retries
+            // locations for the same rolled visitor, without rerolling rarity.
+            for(int32 Attempt=0;Attempt<(bInitial?4:1) && !bSpawned;++Attempt)
             {
+                FVector Point = SidePoint(bNorth);
+                if (bInitial) Point.Y = FMath::FRandRange(BeachBounds.Min.Y + 200., BeachBounds.Max.Y - 200.);
+                bSpawned=SpawnVisitor(Now,bNorth,Type,Point,bInitial);
+            }
+            if (bSpawned)
+            {
+                if (bInitial) --InitialVisitorsRemaining;
                 RepeatedSide = RepeatedSide > 0 && bNorth == bLastSpawnNorth ? RepeatedSide + 1 : 1;
                 bLastSpawnNorth = bNorth;
             }
         }
+        QueueSpawn(Now);
     }
 }
 
@@ -360,6 +376,20 @@ bool AHumanFishingBeachCrowd::CanReach(ACharacter& Pawn, FVector Goal) const
     return Path && Path->IsValid() && !Path->IsPartial();
 }
 
+bool AHumanFishingBeachCrowd::IsTypeEligible(const FHumanFishingCatchType& Type, FName Region, int32 Captures,
+    bool bIgnoreRequirements, bool bAllowRecapture, bool bPreviouslyCaught, bool bAlreadyPresent)
+{
+    return (Type.SpawnRegions.IsEmpty() || Type.SpawnRegions.Contains(Region)) &&
+        (bIgnoreRequirements || Captures >= Type.RequiredCatches) &&
+        (!Type.bUniquePerSession || (!bAlreadyPresent && (bAllowRecapture || !bPreviouslyCaught)));
+}
+
+int32 AHumanFishingBeachCrowd::MoonPhase(double Elapsed)
+{
+    const double Position = FMath::Fmod(FMath::Max(0.,Elapsed),4.2);
+    return Position < 2.4 ? 0 : Position < 3. ? 1 : 2;
+}
+
 FName AHumanFishingBeachCrowd::ChooseType() const
 {
     const UGameInstance* Game = GetWorld()->GetGameInstance();
@@ -371,14 +401,10 @@ FName AHumanFishingBeachCrowd::ChooseType() const
     {
         const FHumanFishingCatchType& Type = Pair.Value;
         const int32 Index = static_cast<int32>(Type.Rarity);
-        if (Index >= RarityCount || Captures < Type.RequiredCatches)
-        {
-            continue;
-        }
-        if (Type.bUniquePerSession &&
-            ((Inventory && Inventory->HasCaughtType(Pair.Key)) ||
-             Visitors.ContainsByPredicate([&Pair](const FVisitor& Visitor)
-                { return Visitor.Pawn.IsValid() && Visitor.Type == Pair.Key; })))
+        const bool bPresent = Visitors.ContainsByPredicate([&Pair](const FVisitor& Visitor)
+            { return Visitor.Pawn.IsValid() && Visitor.Type == Pair.Key; });
+        if (Index >= RarityCount || !IsTypeEligible(Type,SpawnRegion,Captures,bIgnoreCatchRequirements,
+            bAllowUniqueVisitorRecapture,Inventory && Inventory->HasCaughtType(Pair.Key),bPresent))
         {
             continue;
         }
@@ -609,6 +635,7 @@ void AHumanFishingBeachCrowd::ToggleBait()
     if (auto* Inventory = GetGameInstance()->GetSubsystem<UHumanFishingInventory>())
     {
         Inventory->ToggleBait();
+        HumanFishingAudio::Play(this,EHumanFishingSFX::BaitSwitch);
     }
 }
 
@@ -803,14 +830,20 @@ bool AHumanFishingBeachCrowd::UsesBraceReel(const ACharacter* Pedestrian) const
     return Profile && Profile->Struggle == EHumanFishingStruggle::CapFeint;
 }
 
+bool AHumanFishingBeachCrowd::UsesMoonReel(const ACharacter* Pedestrian) const
+{
+    const auto* Profile=FindProfile(FindVisitor(Pedestrian));
+    return Profile && Profile->Struggle==EHumanFishingStruggle::MoonTide;
+}
+
 bool AHumanFishingBeachCrowd::CanStartSpecialReel(const ACharacter* Pedestrian) const
 {
-    return IsWaterReel(Pedestrian) || UsesBraceReel(Pedestrian);
+    const auto* V=FindVisitor(Pedestrian);return V && V->bReelActive;
 }
 
 bool AHumanFishingBeachCrowd::UsesSpecialReel(const ACharacter* Pedestrian) const
 {
-    return NeedsWaterContact(Pedestrian) || UsesBraceReel(Pedestrian);
+    const auto* V=FindVisitor(Pedestrian);return V && V->bReelActive;
 }
 
 bool AHumanFishingBeachCrowd::HasMissedBrace(const ACharacter* Pedestrian) const
@@ -834,27 +867,10 @@ FString AHumanFishingBeachCrowd::GetReelPrompt(const ACharacter* Pedestrian, con
     {
         return DefaultText;
     }
-    if (Profile->Struggle == EHumanFishingStruggle::Pulse &&
-        FMath::Fmod(GetWorld()->GetTimeSeconds() - Visitor->ReelStartedAt, PulsePeriod) >= PulseWarning)
-    {
-        return TEXT("Stop scrolling to brace");
-    }
-    if (Profile->Struggle == EHumanFishingStruggle::CapFeint)
-    {
-        const auto& Brace = Visitor->Brace;
-        if (Brace.IsBracing())
-        {
-            if (Brace.bStruck)
-            {
-                return Brace.bMissed ? FString::Printf(TEXT("-%d durability"), BraceWear) : TEXT("Brace avoided");
-            }
-            return Visitor->bPulling ? TEXT("Elijah is bracing | Stop scrolling") : TEXT("Wait out the brace");
-        }
-    }
-    if (Visitor->TensionSeconds >= TensionWarning)
-    {
-        return TEXT("Line tightening | Stop scrolling briefly");
-    }
+    if(Visitor->ClickQTE.IsBlocking())return FString();
+    if(Visitor->RouteBlockedAt>=0)return TEXT("Path blocked — retrying...");
+    if(!Visitor->bPulling)return TEXT("Paused | Scroll to reel");
+    if(UsesMoonReel(Pedestrian))return TEXT("Rising tide | Scroll to reel");
     if (Visitor->WaterPhase == EWaterReelPhase::InWater)
     {
         return TEXT("Water drag | Keep scrolling");
@@ -875,13 +891,22 @@ void AHumanFishingBeachCrowd::BeginReelSession(ACharacter* Pedestrian, const ACh
     {
         return;
     }
+    UHumanFishingTutorial::Notify(this,TEXT("Hook"));
     Visitor->bReelActive = true;
+    if(!HeldVisitor.IsValid()){HeldVisitor=Pedestrian;HeldSince=GetWorld()->GetTimeSeconds();}
     Visitor->bPulling = false;
     Visitor->ReelStartedAt = GetWorld()->GetTimeSeconds();
     Visitor->LastWearSample = Visitor->ExtraWear = Visitor->TensionSeconds = 0.;
-    if (UsesBraceReel(Pedestrian))
+    Visitor->AudioWarning={};
+    Visitor->ClickQTE={};Visitor->WearSeconds=Visitor->WaterWearSeconds=Visitor->PullSinceQTE=Visitor->ReelQuietSeconds=0.;
+    Visitor->bWheelRearm=false;Visitor->LastWheelAt=-100.;
+    Visitor->bScrollDriven=false;Visitor->RouteBlockedAt=-1.;Visitor->RetryRouteAt=0.;
+    Visitor->ShoreGoal=ShoreGoal;Visitor->Brace={};
+    Visitor->Brace.StartDistance=FVector::Dist2D(Pedestrian->GetActorLocation(),ShoreGoal);
+    if (UsesBraceReel(Pedestrian) || UsesMoonReel(Pedestrian))
     {
         Visitor->Brace = {};
+        Visitor->MoonPenaltyCycle = Visitor->LastMoonPhase = INDEX_NONE;
         Visitor->Brace.StartDistance = FVector::Dist2D(Pedestrian->GetActorLocation(), ShoreGoal);
         Visitor->ShoreGoal = ShoreGoal;
     }
@@ -902,106 +927,116 @@ void AHumanFishingBeachCrowd::SetReelInput(ACharacter* Pedestrian, bool bPulling
 {
     if (FVisitor* Visitor = FindVisitor(Pedestrian); Visitor && Visitor->bReelActive)
     {
-        SampleLineWear(Pedestrian);
-        if (bPulling && !Visitor->bPulling && UsesBraceReel(Pedestrian))
+        if(Visitor->ClickQTE.IsBlocking())bPulling=false;
+        if (bPulling && !Visitor->bPulling)
         {
             Visitor->Brace.bNeedsRoute = true;
         }
         Visitor->bPulling = bPulling;
+        if(!bPulling)Visitor->RouteBlockedAt=-1.;
+        if(auto* Audio=UHumanFishingAudioSubsystem::Get(this))Audio->SetLoop(EHumanFishingSFX::Reel,bPulling);
     }
+}
+
+const FHumanFishingClickQTE* AHumanFishingBeachCrowd::GetActiveClickQTE() const
+{
+    for(const auto& V:Visitors)if(V.bReelActive && V.ClickQTE.IsBlocking())return &V.ClickQTE;
+    return nullptr;
+}
+
+bool AHumanFishingBeachCrowd::HasActiveReel() const
+{for(const auto& V:Visitors)if(V.bReelActive)return true;return false;}
+
+bool AHumanFishingBeachCrowd::SubmitReelClick()
+{
+    for(auto& V:Visitors)if(V.bReelActive && V.ClickQTE.IsBlocking())
+    {if(V.ClickQTE.Click())HumanFishingAudio::Play(this,EHumanFishingSFX::QTEClick);return true;}
+    return false;
+}
+
+bool AHumanFishingBeachCrowd::FilterReelWheel()
+{
+    for(auto& V:Visitors)if(V.bReelActive && V.ClickQTE.IsBlocking())return true;
+    return false;
+}
+
+void AHumanFishingBeachCrowd::StartClickQTE(FVisitor& V,ACharacter& Pawn,int32 Count,double Window)
+{
+    UHumanFishingTutorial::Notify(this,TEXT("QTE"));
+    V.ClickQTE.Begin(Count,Window);V.bPulling=false;V.bWheelRearm=false;
+    V.LastWheelAt=GetWorld()->GetTimeSeconds();V.Brace.CueStarted=V.WearSeconds;
+    if(auto* AI=Cast<AAIController>(Pawn.GetController()))AI->StopMovement();
+    Pawn.GetCharacterMovement()->StopMovementImmediately();V.Brace.bNeedsRoute=true;
+    if(auto* Audio=UHumanFishingAudioSubsystem::Get(this))Audio->SetLoop(EHumanFishingSFX::Reel,false);
+}
+
+void AHumanFishingBeachCrowd::TickReel(FVisitor& V,ACharacter& Pawn,float Delta)
+{
+    const auto* Profile=FindProfile(&V);if(!Profile)return;
+    const bool bBlocked=V.ClickQTE.IsBlocking();
+    const auto Previous=V.ClickQTE.Phase;
+    V.ClickQTE.Advance(Delta);
+    if(Previous==EHumanFishingQTEPhase::Prepare && V.ClickQTE.Phase==EHumanFishingQTEPhase::Active)
+        HumanFishingAudio::Play(this,EHumanFishingSFX::QTEStart);
+    const auto Result=V.ClickQTE.TakeResult();
+    if(Result!=EHumanFishingQTEResult::None)
+    {
+        V.Brace.bMissed=Result==EHumanFishingQTEResult::Failure;
+        if(V.Brace.bMissed)V.ExtraWear+=20.;
+        ++V.Brace.Resolved;V.PullSinceQTE=0.;
+        HumanFishingAudio::Play(this,V.Brace.bMissed?EHumanFishingSFX::QTEFail:EHumanFishingSFX::QTESuccess);
+    }
+    if(bBlocked || V.ClickQTE.IsBlocking())
+    {
+        V.bPulling=false;
+        if(auto* AI=Cast<AAIController>(Pawn.GetController()))AI->StopMovement();
+        Pawn.GetCharacterMovement()->StopMovementImmediately();
+        if(auto* Anim=VisitorAnimation(Pawn))Anim->ShowStruggle(FMath::Fmod(GetWorld()->GetTimeSeconds(),1.7));
+        if(!V.ClickQTE.IsBlocking())
+        {V.Brace.CueStarted=-1.;V.LastWheelAt=-100.;if(auto* Anim=VisitorAnimation(Pawn))Anim->ShowStruggle(-1.);}
+        return;
+    }
+    if(V.bScrollDriven && V.bPulling && GetWorld()->GetTimeSeconds()-V.LastWheelAt>.4)
+    {SetReelInput(&Pawn,false);if(auto* AI=Cast<AAIController>(Pawn.GetController()))AI->StopMovement();Pawn.GetCharacterMovement()->StopMovementImmediately();}
+    if(V.RouteBlockedAt>=0)return;
+    V.WearSeconds+=Delta;
+    if(V.WaterPhase==EWaterReelPhase::InWater)V.WaterWearSeconds+=Delta;
+    if(V.bPulling)
+    {
+        V.ReelQuietSeconds=0.;V.PullSinceQTE+=Delta;V.Brace.PullSeconds+=Delta;
+        const double Trigger=Profile->Struggle==EHumanFishingStruggle::MoonTide?2.4:4.;
+        if(Profile->Struggle!=EHumanFishingStruggle::CapFeint && V.PullSinceQTE>=Trigger &&
+            (Profile->CatchFinish==EHumanFishingCatchFinish::Shore || Profile->Struggle!=EHumanFishingStruggle::Steady))
+        {const int32 Count=Profile->Struggle==EHumanFishingStruggle::MoonTide?6:Profile->Struggle==EHumanFishingStruggle::Pulse?5:4;
+         StartClickQTE(V,Pawn,Count,Count==6?3.:Count==5?2.5:2.);}
+    }
+    else if(Profile->Struggle==EHumanFishingStruggle::Steady)
+    {V.ReelQuietSeconds+=Delta;if(V.ReelQuietSeconds>=.5)V.PullSinceQTE=0.;}
 }
 
 double AHumanFishingBeachCrowd::SampleLineWear(ACharacter* Pedestrian)
 {
-    FVisitor* Visitor = FindVisitor(Pedestrian);
-    const auto* Profile = FindProfile(Visitor);
-    if (!Visitor || !Visitor->bReelActive || !Profile)
-    {
-        return 0.;
-    }
-    const double Elapsed = FMath::Max(0., GetWorld()->GetTimeSeconds() - Visitor->ReelStartedAt);
-    if (Profile->Struggle == EHumanFishingStruggle::Pulse)
-    {
-        if (Visitor->bPulling)
-        {
-            Visitor->ExtraWear += BurstWear * (BurstSeconds(Elapsed) - BurstSeconds(Visitor->LastWearSample));
-        }
-        if (auto* Anim = VisitorAnimation(*Pedestrian))
-        {
-            Anim->ShowStruggle(FMath::Fmod(Elapsed, PulsePeriod) - PulseWarning);
-        }
-    }
-    else if (Profile->Struggle == EHumanFishingStruggle::CapFeint)
-    {
-        SampleBrace(*Visitor, *Pedestrian, Elapsed);
-    }
-    else if (Profile->CatchFinish == EHumanFishingCatchFinish::Shore)
-    {
-        const double Delta = Elapsed - Visitor->LastWearSample;
-        if (Visitor->bPulling)
-        {
-            const double Tension = Visitor->TensionSeconds + Delta;
-            Visitor->ExtraWear += TautWearPerSecond * FMath::Max(0., Tension - TensionLimit);
-            Visitor->TensionSeconds = FMath::Min(Tension, TensionLimit);
-        }
-        else
-        {
-            Visitor->TensionSeconds = FMath::Max(0., Visitor->TensionSeconds - Delta * TensionRecovery);
-        }
-    }
-    if (Visitor->WaterPhase == EWaterReelPhase::InWater)
-    {
-        Visitor->ExtraWear += DiverWaterWear * (Elapsed - Visitor->LastWearSample);
-    }
-    Visitor->LastWearSample = Elapsed;
-    const double WearSeconds = Profile->Struggle == EHumanFishingStruggle::CapFeint
-        ? Visitor->Brace.WearSeconds : Elapsed;
-    return WearSeconds * Profile->LineWearPerSecond + Visitor->ExtraWear;
+    auto* V=FindVisitor(Pedestrian);const auto* Profile=FindProfile(V);
+    return V && V->bReelActive && Profile?V->WearSeconds*Profile->LineWearPerSecond+V->ExtraWear+V->WaterWearSeconds*DiverWaterWear:0.;
 }
 
-void AHumanFishingBeachCrowd::SampleBrace(FVisitor& Visitor, ACharacter& Pawn, double Elapsed)
-{
-    FBraceReel& Brace = Visitor.Brace;
-    double WearFrom = Visitor.LastWearSample;
-    if (Brace.IsBracing())
-    {
-        const double CueTime = Elapsed - Brace.CueStarted;
-        if (!Brace.bStruck && CueTime >= BraceWarning)
-        {
-            Brace.bStruck = true;
-            Brace.bMissed = Visitor.bPulling;
-            if (Brace.bMissed)
-            {
-                Visitor.ExtraWear += BraceWear;
-            }
-        }
-        WearFrom = FMath::Max(WearFrom, Brace.CueStarted + BraceWarning + BraceFeedback);
-        if (Elapsed >= WearFrom)
-        {
-            Brace.CueStarted = -1.;
-            Brace.bNeedsRoute = true;
-            ++Brace.Resolved;
-        }
-    }
-    const double OutsideBrace = FMath::Max(0., Elapsed - WearFrom);
-    Brace.WearSeconds += OutsideBrace;
-    if (Visitor.bPulling)
-    {
-        Brace.PullSeconds += OutsideBrace;
-    }
-    if (auto* Anim = VisitorAnimation(Pawn))
-    {
-        const double CueTime = Elapsed - Brace.CueStarted;
-        // Reach the authored strike pose when the release window closes, then play the recovery at normal speed.
-        const double PoseTime = CueTime < BraceWarning
-            ? CueTime * BraceAnimationStrike / BraceWarning
-            : BraceAnimationStrike + CueTime - BraceWarning;
-        Anim->ShowStruggle(Brace.IsBracing() ? PoseTime : -1.);
-    }
-}
+void AHumanFishingBeachCrowd::SampleBrace(FVisitor&,ACharacter&,double) {}
 
 int32 AHumanFishingBeachCrowd::AdvanceSpecialReel(ACharacter* Pedestrian, const ACharacter* Fish, double& Progress)
 {
+    if(const auto* V=FindVisitor(Pedestrian);V && V->bReelActive && V->ClickQTE.IsBlocking())
+    {Progress=V->Brace.Progress;return 0;}
+    if(const auto* V=FindVisitor(Pedestrian);V && V->bReelActive && !V->bPulling)
+    {Progress=V->Brace.Progress;return 0;}
+    auto* Session=FindVisitor(Pedestrian);
+    if(!Session || !Session->bReelActive)return -1;
+    if(!CanAdvanceReel(Pedestrian))
+    {Progress=Session->Brace.Progress;return Session->RouteBlockedAt>=0 && GetWorld()->GetTimeSeconds()-Session->RouteBlockedAt>=2.?-1:0;}
+    if (UsesMoonReel(Pedestrian))
+    {
+        auto* Visitor=FindVisitor(Pedestrian);
+        return Visitor && Visitor->bReelActive?AdvanceMoonReel(*Visitor,*Pedestrian,Progress):-1;
+    }
     if (UsesBraceReel(Pedestrian))
     {
         if (auto* Visitor = FindVisitor(Pedestrian); Visitor && Visitor->bReelActive && Visitor->bPulling)
@@ -1011,14 +1046,41 @@ int32 AHumanFishingBeachCrowd::AdvanceSpecialReel(ACharacter* Pedestrian, const 
         Progress = 0.;
         return -1;
     }
-    return AdvanceContactReel(Pedestrian, Fish, Progress);
+    if(NeedsWaterContact(Pedestrian))return AdvanceContactReel(Pedestrian, Fish, Progress);
+    const double Distance=FVector::Dist2D(Pedestrian->GetActorLocation(),Session->ShoreGoal);
+    const double Travel=FMath::Clamp(1.-FMath::Max(0.,Distance-DryCatchRadius)/FMath::Max(1.,Session->Brace.StartDistance-DryCatchRadius),0.,1.);
+    Session->Brace.Progress=Progress=FMath::Max(Session->Brace.Progress,FMath::Min(Travel,Session->Brace.PullSeconds/MinPullSeconds));
+    return Distance<=DryCatchRadius && Progress>=1.?1:0;
+}
+
+int32 AHumanFishingBeachCrowd::AdvanceMoonReel(FVisitor& Visitor, ACharacter& Pawn, double& Progress)
+{
+    auto& Reel=Visitor.Brace;
+    Progress=Reel.Progress;
+    const bool bRest=Visitor.ClickQTE.IsBlocking();
+    auto* AI=Cast<AAIController>(Pawn.GetController());
+    if (bRest || !Visitor.bPulling)
+    {
+        if(AI)AI->StopMovement();
+        Pawn.GetCharacterMovement()->StopMovementImmediately();Reel.bNeedsRoute=true;return 0;
+    }
+    const double Distance=FVector::Dist2D(Pawn.GetActorLocation(),Visitor.ShoreGoal);
+    const double Travel=FMath::Clamp(1.-FMath::Max(0.,Distance-DryCatchRadius)/FMath::Max(1.,Reel.StartDistance-DryCatchRadius),0.,1.);
+    Reel.Progress=Progress=FMath::Max(Reel.Progress,FMath::Min(Travel,Reel.PullSeconds/MinPullSeconds));
+    if (Distance<=DryCatchRadius) return Progress>=1.?1:0;
+    if (Reel.bNeedsRoute)
+    {
+        Reel.bNeedsRoute=false;
+        return AI && CanReach(Pawn,Visitor.ShoreGoal) && AI->MoveToLocation(Visitor.ShoreGoal,40.,false,true,true,false,nullptr,false)!=EPathFollowingRequestResult::Failed?0:-1;
+    }
+    return AI && AI->GetMoveStatus()!=EPathFollowingStatus::Idle?0:-1;
 }
 
 int32 AHumanFishingBeachCrowd::AdvanceBraceReel(FVisitor& Visitor, ACharacter& Pawn, double& Progress)
 {
     FBraceReel& Brace = Visitor.Brace;
     Progress = Brace.Progress;
-    if (Brace.IsBracing())
+    if (Visitor.ClickQTE.IsBlocking())
     {
         return 0;
     }
@@ -1031,7 +1093,7 @@ int32 AHumanFishingBeachCrowd::AdvanceBraceReel(FVisitor& Visitor, ACharacter& P
     if (Brace.Resolved < UE_ARRAY_COUNT(BraceMarks) && Brace.Progress >= BraceMarks[Brace.Resolved])
     {
         Brace.Progress = Progress = BraceMarks[Brace.Resolved];
-        Brace.CueStarted = Visitor.LastWearSample;
+        StartClickQTE(Visitor,Pawn,6,3.);
         Brace.bStruck = Brace.bMissed = false;
         if (AI)
         {
@@ -1055,68 +1117,25 @@ int32 AHumanFishingBeachCrowd::AdvanceBraceReel(FVisitor& Visitor, ACharacter& P
     return AI && AI->GetMoveStatus() != EPathFollowingStatus::Idle ? 0 : -1;
 }
 
-void AHumanFishingBeachCrowd::DrawBraceReel(AHUD* HUD, const ACharacter* Pedestrian, int32 SizeX, int32 SizeY) const
-{
-    const auto* Visitor = FindVisitor(Pedestrian);
-    if (!HUD || !Visitor || !Visitor->bReelActive || !UsesBraceReel(Pedestrian))
-    {
-        return;
-    }
-    const FBraceReel& Brace = Visitor->Brace;
-    const FLinearColor Ink(.02f, .035f, .06f, .94f);
-    const FLinearColor Amber(1.f, .70f, .22f);
-    const FLinearColor Mint(.25f, .95f, .71f);
-    const FLinearColor Coral(1.f, .32f, .24f);
-    const FLinearColor CueColor = !Brace.bStruck ? Amber : (Brace.bMissed ? Coral : Mint);
-    const FLinearColor Resolved(.54f, .63f, .70f);
-    const float BarX = SizeX * .5f - 158.f;
-    const float BarY = SizeY - 50.f;
-    for (int32 Index = 0; Index < UE_ARRAY_COUNT(BraceMarks); ++Index)
-    {
-        const float X = BarX + 316.f * BraceMarks[Index];
-        const bool bCurrent = Brace.IsBracing() && Index == Brace.Resolved;
-        const FLinearColor Color = bCurrent ? CueColor : Index < Brace.Resolved ? Resolved : Amber;
-        const float Width = bCurrent ? 8.f : 4.f;
-        HUD->DrawRect(Ink, X - Width * .5f - 1.f, BarY - 5.f, Width + 2.f, 18.f);
-        HUD->DrawRect(Color, X - Width * .5f, BarY - 4.f, Width, 16.f);
-    }
-
-    if (!Brace.IsBracing())
-    {
-        return;
-    }
-    const FVector Ring = HUD->Project(Pedestrian->GetMesh()->GetSocketLocation(TEXT("Head")) + FVector(0., 0., 39.));
-    if (Ring.Z <= 0.)
-    {
-        return;
-    }
-    const float X = FMath::Clamp(static_cast<float>(Ring.X) + 31.f, 12.f, FMath::Max(12.f, SizeX - 206.f));
-    const float Y = FMath::Clamp(static_cast<float>(Ring.Y) - 24.f, 12.f, FMath::Max(12.f, SizeY - 136.f));
-    const double CueTime = GetWorld()->GetTimeSeconds() - Visitor->ReelStartedAt - Brace.CueStarted;
-    const FString Label = Brace.bStruck
-        ? (Brace.bMissed ? FString::Printf(TEXT("-%d durability"), BraceWear) : TEXT("Brace avoided"))
-        : FString::Printf(TEXT("%s  %.2fs"), Visitor->bPulling ? TEXT("STOP REELING") : TEXT("WAIT"),
-            FMath::Max(0., BraceWarning - CueTime));
-    HUD->DrawRect(Ink, X, Y, 194.f, 38.f);
-    HUD->DrawText(Label, CueColor, X + 9.f, Y + 6.f, nullptr, 1.55f);
-    const float Fill = Brace.bStruck ? 1.f : FMath::Clamp(1. - CueTime / BraceWarning, 0., 1.);
-    HUD->DrawRect(CueColor, X + 9.f, Y + 31.f, 176.f * Fill, 3.f);
-}
+// The shared Slate HUD renders QTEs once, in logical coordinates for Retina.
+void AHumanFishingBeachCrowd::DrawBraceReel(AHUD*,const ACharacter*,int32,int32) const {}
 
 int32 AHumanFishingBeachCrowd::AdvanceContactReel(ACharacter* Pedestrian, const ACharacter* Fish, double& Progress)
 {
     Progress = 0.;
     FVisitor* Visitor = FindVisitor(Pedestrian);
-    if (!Visitor || !Visitor->bPulling || !Fish)
+    if(Visitor && Visitor->ClickQTE.IsBlocking())return 0;
+    if (!Visitor || !Fish)
     {
         return -1;
     }
+    if(!Visitor->bPulling)return 0;
     const FVector Here = Pedestrian->GetActorLocation();
     double Remaining = 0.;
     if (Visitor->WaterPhase == EWaterReelPhase::Dry)
     {
         const double BankDistance = FVector::Dist2D(Here, Visitor->ShoreGoal);
-        if (BankDistance > 55.)
+        if (BankDistance > DryCatchRadius)
         {
             const AAIController* AI = Cast<AAIController>(Pedestrian->GetController());
             Remaining = BankDistance + FVector::Dist2D(Visitor->ShoreGoal, Visitor->WaterAnchor) +
@@ -1148,8 +1167,10 @@ int32 AHumanFishingBeachCrowd::AdvanceContactReel(ACharacter* Pedestrian, const 
     }
     if (Hit.IsValidBlockingHit() || Hit.bStartPenetrating)
     {
-        return -1;
+        if(Visitor->RouteBlockedAt<0)Visitor->RouteBlockedAt=GetWorld()->GetTimeSeconds();
+        return GetWorld()->GetTimeSeconds()-Visitor->RouteBlockedAt>=2.?-1:0;
     }
+    Visitor->RouteBlockedAt=-1.;
     if (bCrossing && FVector::DistSquared(After, Goal) < 1.)
     {
         SampleLineWear(Pedestrian);

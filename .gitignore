@@ -81,3 +81,31 @@ DerivedDataCache/*
 __pycache__/
 *.pyc
 *.blend1
+
+# Superseded local character studies; final game exports remain versionable.
+SourceArt/MoonlitRuins/ReviewV*/
+SourceArt/MoonlitRuins/ApprovedModelV1/
+SourceArt/MoonlitRuins/SimplifiedModelV1/
+SourceArt/MoonlitRuins/MoonVisitors.blend
+SourceArt/MoonlitRuins/SK_*.fbx
+SourceArt/MoonlitRuins/*.fbm/
+!SourceArt/MoonlitRuins/Final/*.png
+!SourceArt/MoonlitRuins/MoonPalette.png
+!SourceArt/MoonlitRuins/T_UI_MoonKey.png
+!SourceArt/MoonlitRuins/Kenney/Textures/*.png
+!SourceArt/MoonlitRuins/PortraitsAI/*.png
+!SourceArt/Gallery/Concepts/*.png
+!SourceArt/Gallery/Meshy_References/**/*.png
+!SourceArt/Gallery/Final/**/*.png
+!SourceArt/UI/Tutorial/*.png
+
+# Superseded local Oracle modeling experiments; final supplied-model pipeline stays versioned.
+Scripts/build_simplified_oracle.py
+Scripts/create_oracle_*.py
+Scripts/create_tide_oracle_v*.py
+Scripts/rebuild_oracle_head_v*.py
+Scripts/render_oracle_review_v*.py
+Scripts/render_simple_oracle_head_side.py
+Scripts/inspect_oracle_head_anatomy.py
+Scripts/validate_oracle_model.py
+Scripts/validate_simplified_oracle.py

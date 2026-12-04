@@ -66,7 +66,11 @@ public:
     EHumanFishingSharkState GetState() const { return State; }
 
     UFUNCTION(BlueprintCallable, Category="Shark")
-    void ApplyStun(float Seconds = 30.f);
+    void ApplyStun(float Seconds = 180.f);
+
+    void Defeat();
+    FGuid ManagedId;
+    void BeginArrival(const FVector& Ingress);
 
     UFUNCTION(BlueprintPure, Category="Shark")
     float GetStunTimeRemaining() const { return StunLeft; }
@@ -186,6 +190,10 @@ private:
     float VisualBank = 0.f;
     float VisualYaw = 0.f;
     float ShockFlash = 0.f;
+    bool bWakeWarningPlayed = false;
+    bool bArriving=false;
+    FVector ArrivalGoal=FVector::ZeroVector;
+    float ArrivalAge=0.f;
     UPROPERTY(Transient)
     TObjectPtr<UMaterialInstanceDynamic> ShockOverlay;
 

@@ -1,4 +1,5 @@
 #include "HumanFishingAbilities.h"
+#include "HumanFishingAudio.h"
 #include "HumanFishingInventory.h"
 #include "HumanFishingPlayerUI.h"
 #include "HumanFishingJellyshock.h"
@@ -66,7 +67,7 @@ bool UHumanFishingAbilities::CanUseAbilities() const
     const auto* UI=Fish?Fish->FindComponentByClass<UHumanFishingPlayerUI>():nullptr;
     const auto* I=AbilityInventory(this);
     return PC && PC->IsLocalController() && !PC->IsMoveInputIgnored() && UI &&
-        !UI->IsShopOpen() && !UI->IsBackpackOpen() && !UGameplayStatics::IsGamePaused(this) &&
+        !UI->IsShopOpen() && !UI->IsBackpackOpen() && !UI->IsTutorialOpen() && !UGameplayStatics::IsGamePaused(this) &&
         I && I->GetHealth()>0.f && !I->HasActiveBaitUse() && IsUnderwater();
 }
 float UHumanFishingAbilities::GetSprintFraction() const
@@ -86,6 +87,7 @@ void UHumanFishingAbilities::TickComponent(float Delta, ELevelTick Type, FActorC
     const bool Held=PC->IsInputKeyDown(EKeys::LeftShift) || PC->IsInputKeyDown(EKeys::RightShift);
     bSprinting=FHumanFishingSprintState::Advance(Delta,Held,CanUseAbilities() && I->HasTidalFins(),
         I->SprintEnergy,I->SprintRecoveryDelay,bMustRelease);
+    if(auto* Audio=UHumanFishingAudioSubsystem::Get(this))Audio->SetLoop(EHumanFishingSFX::Sprint,bSprinting);
     M->MaxFlySpeed=BaseFlySpeed*GetWaterSpeedMultiplier();
     M->MaxSwimSpeed=BaseSwimSpeed*GetWaterSpeedMultiplier();
     if(PC->WasInputKeyJustPressed(EKeys::F))FireJellyshock();
@@ -99,6 +101,7 @@ void UHumanFishingAbilities::EndPlay(const EEndPlayReason::Type Reason)
 }
 void UHumanFishingAbilities::CancelSprint()
 {
+    if(auto* Audio=UHumanFishingAudioSubsystem::Get(this))Audio->SetLoop(EHumanFishingSFX::Sprint,false);
     bSprinting=false;bMustRelease=true;
     if(auto* Fish=Cast<ACharacter>(GetOwner()))if(bCapturedSpeed)
     {Fish->GetCharacterMovement()->MaxFlySpeed=BaseFlySpeed;Fish->GetCharacterMovement()->MaxSwimSpeed=BaseSwimSpeed;}
@@ -160,6 +163,7 @@ bool UHumanFishingAbilities::FireJellyshockVariant(bool bViolet)
     if(!CanUseAbilities() || GetWorld()->GetTimeSeconds()<NextShotTime)return false;
     if((bViolet?I->GetVioletJellyshockCount():I->GetJellyshockCount())<=0)
     {
+        HumanFishingAudio::Play(this,EHumanFishingSFX::Denied);
         if(UI)
         {
             UI->ShowAlert(bViolet?NSLOCTEXT("HFEquipment","RestockViolet","No Violet Jellyshock. Restock at the Seaweed Exchange."):
@@ -170,13 +174,14 @@ bool UHumanFishingAbilities::FireJellyshockVariant(bool bViolet)
     auto* Fish=Cast<APawn>(GetOwner());
     const auto Aim=QueryJellyshockAim(true);
     if(Aim.bBlocked)
-    {if(UI)UI->ShowAlert(NSLOCTEXT("HFEquipment","ShockBlocked","Move clear of the obstacle to launch Jellyshock."),1.5f);return false;}
+    {HumanFishingAudio::Play(this,EHumanFishingSFX::Denied);if(UI)UI->ShowAlert(NSLOCTEXT("HFEquipment","ShockBlocked","Move clear of the obstacle to launch Jellyshock."),1.5f);return false;}
     FActorSpawnParameters Params;Params.Owner=Fish;Params.Instigator=Fish;
     Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     auto* Shot=GetWorld()->SpawnActor<AHumanFishingJellyshock>(Aim.Origin,Aim.Direction.Rotation(),Params);
     if(!Shot)return false;
     Shot->ConfigureVariant(bViolet);
     if(!(bViolet?I->ConsumeVioletJellyshock():I->ConsumeJellyshock())){Shot->Destroy();return false;}
+    HumanFishingAudio::Play(this,bViolet?EHumanFishingSFX::VioletFire:EHumanFishingSFX::JellyFire);
     NextShotTime=GetWorld()->GetTimeSeconds()+.75;
     return true;
 }

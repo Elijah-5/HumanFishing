@@ -1,0 +1,6 @@
+{
+  "generator": "built-in image_gen",
+  "prompt": "Use case: stylized-concept\nAsset type: one transparent game shop item icon, Human Fishing Pearl Conservatory display-berth upgrade.\nReference image: approved architectural style only, not its composition. Draw a compact miniature single glass display pavilion: a clean ivory-and-muted-gold frame, scallop arch crown, pale seafoam transparent glass, one empty cream pedestal clearly visible inside, small pearl lamp. Crisp broad faceted low-poly painted planes and strong dark navy outline, matching a friendly ocean fantasy inventory UI. Three-quarter view. One object only, centered in square canvas with 12 percent padding, thick recognizable silhouette at 48 pixels. The glass should look clear, not like a green opaque block. No humans, fish, silhouettes, numbers, letters, coins, locks, arrows, labels, background, floor or surrounding scene. Genuinely transparent background. Keep it simple and legible, not realistic or intricate.",
+  "asset": "SourceArt/UI/T_UI_Gallery.png",
+  "reference": "SourceArt/Gallery/Concepts/gallery-concept-v1.png"
+}

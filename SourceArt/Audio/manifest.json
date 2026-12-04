@@ -1,0 +1,825 @@
+{
+  "sample_rate": 44100,
+  "license": "CC0-1.0 external samples; project-generated synthesis",
+  "sources": {
+    "interface": {
+      "author": "Kenney",
+      "url": "https://kenney.nl/assets/interface-sounds",
+      "files": {
+        "switch_003.ogg": "ca12dd32103f401481d5aff56d5e9831174e99bb577139c09b07d046eb8b837e",
+        "scratch_003.ogg": "2d80371b55ebe2e8b916b84093a8ae7717d09a80c6b617079ade5bd0dacba7b7",
+        "glass_001.ogg": "183eebee20eb0a532b0b85104d139cbf2673eb66d95c3cc733ac9ea98362e7e8",
+        "pluck_001.ogg": "be97ec4893a02d6eccfb678daa76c83e34cb2583b834ec2593d2641def739fa4",
+        "scratch_005.ogg": "65742c15dca9853611e1c9e83bd04ac0d693f79896715cafa90bad39745d7a62",
+        "pluck_002.ogg": "c977fe249ff42d1c93a552b33abc13a8399df3879fa510475426e5c4bbac1da9",
+        "confirmation_002.ogg": "33b17a9a9a2397c62b285c52c33a907fdffb476909c99e42dde603f6a7a8b12c",
+        "bong_001.ogg": "d21d0f0b782445db579d11e2506b24cd1ac9d664ee33aeaf807761aa7b6fd710",
+        "maximize_001.ogg": "fd3e75e1de2f2fda90aceeacaeb0427ac8bddd3b07a6ce2a8f9ba923df3771f9",
+        "click_004.ogg": "09e2c1b643b71b9aff9932b4e02d78db116446b9a14b00a5b2a9b28d2668fd8e"
+      }
+    },
+    "scifi": {
+      "author": "Kenney",
+      "url": "https://kenney.nl/assets/sci-fi-sounds",
+      "files": {
+        "forceField_002.ogg": "051b0eafc479695af4ca3607d41fd4be41bae7c21f4f9508d004722b09f1bd63",
+        "laserSmall_002.ogg": "e70139466c3e801358c9041ee17db7ff82c0e9a9cdf44647ad0ea6b9f8458f63",
+        "laserLarge_002.ogg": "e5e0b6ccc4d5720c8174a3e5b7cc6f9be3057352a89cbb2e99a00efc6fe5cc11",
+        "explosionCrunch_000.ogg": "4b597d658d0ae101f0a030fbeea5fc3a4292ab85f017470a8254a8e7959cbd69",
+        "lowFrequency_explosion_000.ogg": "3cb48d86dab63140cfb9aaeea4d4a6846abaca5831d157d8adbec0490da26343"
+      }
+    },
+    "water": {
+      "author": "rubberduck",
+      "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+      "files": {
+        "splash_03.ogg": "ae2cff9a47934ece590dda45ff18acf89c5c98cb5497ce71c50b3a315b225a94",
+        "splash_05.ogg": "7aeaf4ac236629cf71042f56592ffc50e36f552df12c8442600839ce10156ca3",
+        "bubble_02.ogg": "7992a1a4637ea727b177b3edbc086ec280167d67a8fad010bb8fb58893b2e2f2",
+        "bubble_03.ogg": "6189106305ab917f1a260b66a74380ed7d6e5be0fb4f5eba3ac93aeb89d9b7ca",
+        "slime_04.ogg": "56f914928bf8f81662a1c4f354ef690600abd5172bb1cf259f55cb38ed7e4a1d",
+        "splash_12.ogg": "59d425f60046afd9c4ea15e85037bcc4e4a0172b5d267852ab1b0571d06d5604",
+        "loop_water_02.ogg": "2a39d9c6d3069e94f15b092f15bcfac7de54ca1bdc7c0b9a02b151bda6f3a29d",
+        "loop_bubbles_02.ogg": "e1b572a7a0ed264313b1ed3e66c3ee9839bcc04fd0bea913ff68158208623166",
+        "bubble_01.ogg": "1d03d72347019be889280efc6de5ca5ea439d0b24b235e6db87e5bf7583ecb2b"
+      }
+    },
+    "waves": {
+      "author": "jasinski; submitted by qubodup",
+      "url": "https://opengameart.org/node/11174",
+      "files": {
+        "wave_01_cc0-18363__jasinski__alkaibeach.flac": "fcfca178eca2eac536e8c2a4ed5cf8096e44c921acd587047b3d9f1d7845435c"
+      }
+    },
+    "impact": {
+      "author": "Kenney",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "files": {
+        "footstep_snow_000.ogg": "c05fa4a9dc9a7aabc04996466fb589537e49af76de9998d8f9e6270ec92dcef7",
+        "impactSoft_medium_000.ogg": "7d3ba0bb5e60a11b5d3e558c141303dcf494256675fbf753c0d252d2cf0481e3"
+      }
+    },
+    "jingles": {
+      "author": "Kenney",
+      "url": "https://kenney.nl/assets/music-jingles",
+      "files": {}
+    },
+    "casino": {
+      "author": "Kenney",
+      "url": "https://kenney.nl/assets/casino-audio",
+      "files": {
+        "chips-collide-1.ogg": "f41b3d106360fc68ebc061a211d4265b4cb5fa1fbe86e4d57d3673510e2c3784"
+      }
+    }
+  },
+  "sounds": [
+    {
+      "name": "SW_BaitSwitch",
+      "duration": 0.4,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "interface",
+          "file": "switch_003.ogg",
+          "pitch": 1.0
+        }
+      ],
+      "processing": "trim, resample to 44.1 kHz, edge fades, peak -3.7 dBFS"
+    },
+    {
+      "name": "SW_Cast",
+      "duration": 0.154,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "interface",
+          "file": "scratch_003.ogg",
+          "pitch": 0.8
+        }
+      ],
+      "processing": "trim, resample to 44.1 kHz, edge fades, peak -3.7 dBFS"
+    },
+    {
+      "name": "SW_SplashA",
+      "duration": 0.772,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "water",
+          "file": "splash_03.ogg",
+          "pitch": 1.0
+        }
+      ],
+      "processing": "trim, resample to 44.1 kHz, edge fades, peak -3.7 dBFS"
+    },
+    {
+      "name": "SW_SplashB",
+      "duration": 1.177,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "water",
+          "file": "splash_05.ogg",
+          "pitch": 1.0
+        }
+      ],
+      "processing": "trim, resample to 44.1 kHz, edge fades, peak -3.7 dBFS"
+    },
+    {
+      "name": "SW_HookReady",
+      "duration": 0.232,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "interface",
+          "file": "glass_001.ogg",
+          "pitch": 1.2
+        }
+      ],
+      "processing": "trim, resample to 44.1 kHz, edge fades, peak -3.7 dBFS"
+    },
+    {
+      "name": "SW_Hook",
+      "duration": 0.121,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "interface",
+          "file": "pluck_001.ogg",
+          "pitch": 0.85
+        }
+      ],
+      "processing": "trim, resample to 44.1 kHz, edge fades, peak -3.7 dBFS"
+    },
+    {
+      "name": "SW_Tension",
+      "duration": 0.271,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "interface",
+          "file": "scratch_005.ogg",
+          "pitch": 1.2
+        }
+      ],
+      "processing": "trim, resample to 44.1 kHz, edge fades, peak -3.7 dBFS"
+    },
+    {
+      "name": "SW_LineBreak",
+      "duration": 0.253,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "interface",
+          "file": "pluck_002.ogg",
+          "pitch": 0.65
+        }
+      ],
+      "processing": "trim, resample to 44.1 kHz, edge fades, peak -3.7 dBFS"
+    },
+    {
+      "name": "SW_Retrieve",
+      "duration": 0.36,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "water",
+          "file": "bubble_02.ogg",
+          "pitch": 1.0
+        }
+      ],
+      "processing": "trim, resample to 44.1 kHz, edge fades, peak -3.7 dBFS"
+    },
+    {
+      "name": "SW_Catch",
+      "duration": 0.539,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "interface",
+          "file": "confirmation_002.ogg",
+          "pitch": 1.0
+        }
+      ],
+      "processing": "trim, resample to 44.1 kHz, edge fades, peak -3.7 dBFS"
+    },
+    {
+      "name": "SW_Fizzle",
+      "duration": 0.684,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "water",
+          "file": "bubble_03.ogg",
+          "pitch": 0.8
+        }
+      ],
+      "processing": "trim, resample to 44.1 kHz, edge fades, peak -3.7 dBFS"
+    },
+    {
+      "name": "SW_SharkAlert",
+      "duration": 0.189,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "interface",
+          "file": "bong_001.ogg",
+          "pitch": 0.65
+        }
+      ],
+      "processing": "trim, resample to 44.1 kHz, edge fades, peak -3.7 dBFS"
+    },
+    {
+      "name": "SW_Hurt",
+      "duration": 0.63,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "water",
+          "file": "slime_04.ogg",
+          "pitch": 0.75
+        }
+      ],
+      "processing": "trim, resample to 44.1 kHz, edge fades, peak -3.7 dBFS"
+    },
+    {
+      "name": "SW_Respawn",
+      "duration": 0.323,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "interface",
+          "file": "maximize_001.ogg",
+          "pitch": 0.8
+        }
+      ],
+      "processing": "trim, resample to 44.1 kHz, edge fades, peak -3.7 dBFS"
+    },
+    {
+      "name": "SW_WaterExit",
+      "duration": 0.715,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "water",
+          "file": "splash_12.ogg",
+          "pitch": 1.1
+        }
+      ],
+      "processing": "trim, resample to 44.1 kHz, edge fades, peak -3.7 dBFS"
+    },
+    {
+      "name": "SW_Travel",
+      "duration": 1.124,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "scifi",
+          "file": "forceField_002.ogg",
+          "pitch": 0.85
+        }
+      ],
+      "processing": "trim, resample to 44.1 kHz, edge fades, peak -3.7 dBFS"
+    },
+    {
+      "name": "SW_Reel",
+      "duration": 0.525,
+      "loop": true,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "interface",
+          "file": "click_004.ogg"
+        }
+      ],
+      "processing": "8 ratchet ticks, 75ms spacing, crossfaded loop"
+    },
+    {
+      "name": "SW_Sprint",
+      "duration": 1.85,
+      "loop": true,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "water",
+          "file": "loop_water_02.ogg"
+        }
+      ],
+      "processing": "0.9x pitch, 1800Hz lowpass, loop"
+    },
+    {
+      "name": "SW_Underwater",
+      "duration": 9.017,
+      "loop": true,
+      "channels": 2,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "water",
+          "file": "loop_water_02.ogg"
+        },
+        {
+          "pack": "water",
+          "file": "loop_bubbles_02.ogg"
+        }
+      ],
+      "processing": "0.9x/0.8x pitch, water+bubbles mix, 900Hz lowpass, loop"
+    },
+    {
+      "name": "SW_Beach",
+      "duration": 3.85,
+      "loop": true,
+      "channels": 2,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "waves",
+          "file": "wave_01_cc0-18363__jasinski__alkaibeach.flac"
+        }
+      ],
+      "processing": "trim, crossfaded loop, dual mono ambience"
+    },
+    {
+      "name": "SW_JellyFire",
+      "duration": 0.6,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "scifi",
+          "file": "laserSmall_002.ogg"
+        },
+        {
+          "pack": "water",
+          "file": "bubble_01.ogg"
+        }
+      ],
+      "processing": "0.8x/0.9x pitch, wet/electric mix"
+    },
+    {
+      "name": "SW_VioletFire",
+      "duration": 0.83,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "scifi",
+          "file": "laserLarge_002.ogg"
+        },
+        {
+          "pack": "water",
+          "file": "bubble_01.ogg"
+        }
+      ],
+      "processing": "0.7x/0.9x pitch, layered bubble delay 30ms"
+    },
+    {
+      "name": "SW_JellyHit",
+      "duration": 0.965,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "scifi",
+          "file": "explosionCrunch_000.ogg"
+        },
+        {
+          "pack": "water",
+          "file": "splash_03.ogg"
+        }
+      ],
+      "processing": "electric impact/water mix"
+    },
+    {
+      "name": "SW_VioletHit",
+      "duration": 1.54,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.65,
+      "inputs": [
+        {
+          "pack": "scifi",
+          "file": "explosionCrunch_000.ogg"
+        },
+        {
+          "pack": "scifi",
+          "file": "lowFrequency_explosion_000.ogg"
+        },
+        {
+          "pack": "water",
+          "file": "splash_03.ogg"
+        }
+      ],
+      "processing": "three-layer nova with 40ms splash delay and 1.5s low tail"
+    },
+    {
+      "name": "SW_Open",
+      "duration": 0.153,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.35,
+      "inputs": [
+        {
+          "pack": "water",
+          "file": "bubble_02.ogg"
+        },
+        {
+          "pack": "interface",
+          "file": "pluck_001.ogg"
+        }
+      ],
+      "processing": "pitched CC0 samples, 2.5kHz lowpass (danger 2kHz), short fades and reduced peaks; per-action melody"
+    },
+    {
+      "name": "SW_Close",
+      "duration": 0.14,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.35,
+      "inputs": [
+        {
+          "pack": "water",
+          "file": "bubble_02.ogg"
+        },
+        {
+          "pack": "interface",
+          "file": "glass_001.ogg"
+        }
+      ],
+      "processing": "pitched CC0 samples, 2.5kHz lowpass (danger 2kHz), short fades and reduced peaks; per-action melody"
+    },
+    {
+      "name": "SW_Select",
+      "duration": 0.09,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.3,
+      "inputs": [
+        {
+          "pack": "water",
+          "file": "bubble_02.ogg"
+        }
+      ],
+      "processing": "pitched CC0 samples, 2.5kHz lowpass (danger 2kHz), short fades and reduced peaks; per-action melody"
+    },
+    {
+      "name": "SW_UIIncrement",
+      "duration": 0.055,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.28,
+      "inputs": [
+        {
+          "pack": "interface",
+          "file": "glass_001.ogg"
+        }
+      ],
+      "processing": "pitched CC0 samples, 2.5kHz lowpass (danger 2kHz), short fades and reduced peaks; per-action melody"
+    },
+    {
+      "name": "SW_UIDecrement",
+      "duration": 0.055,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.28,
+      "inputs": [
+        {
+          "pack": "interface",
+          "file": "glass_001.ogg"
+        }
+      ],
+      "processing": "pitched CC0 samples, 2.5kHz lowpass (danger 2kHz), short fades and reduced peaks; per-action melody"
+    },
+    {
+      "name": "SW_UIExpand",
+      "duration": 0.115,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.3,
+      "inputs": [
+        {
+          "pack": "water",
+          "file": "bubble_02.ogg"
+        },
+        {
+          "pack": "interface",
+          "file": "glass_001.ogg"
+        }
+      ],
+      "processing": "pitched CC0 samples, 2.5kHz lowpass (danger 2kHz), short fades and reduced peaks; per-action melody"
+    },
+    {
+      "name": "SW_UICollapse",
+      "duration": 0.115,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.3,
+      "inputs": [
+        {
+          "pack": "water",
+          "file": "bubble_02.ogg"
+        },
+        {
+          "pack": "interface",
+          "file": "glass_001.ogg"
+        }
+      ],
+      "processing": "pitched CC0 samples, 2.5kHz lowpass (danger 2kHz), short fades and reduced peaks; per-action melody"
+    },
+    {
+      "name": "SW_UIConfirm",
+      "duration": 0.185,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.38,
+      "inputs": [
+        {
+          "pack": "interface",
+          "file": "glass_001.ogg"
+        }
+      ],
+      "processing": "pitched CC0 samples, 2.5kHz lowpass (danger 2kHz), short fades and reduced peaks; per-action melody"
+    },
+    {
+      "name": "SW_UIUpgrade",
+      "duration": 0.33,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.42,
+      "inputs": [
+        {
+          "pack": "casino",
+          "file": "chips-collide-1.ogg"
+        },
+        {
+          "pack": "interface",
+          "file": "glass_001.ogg"
+        }
+      ],
+      "processing": "pitched CC0 samples, 2.5kHz lowpass (danger 2kHz), short fades and reduced peaks; per-action melody"
+    },
+    {
+      "name": "SW_UICancel",
+      "duration": 0.09,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.3,
+      "inputs": [
+        {
+          "pack": "interface",
+          "file": "glass_001.ogg"
+        }
+      ],
+      "processing": "pitched CC0 samples, 2.5kHz lowpass (danger 2kHz), short fades and reduced peaks; per-action melody"
+    },
+    {
+      "name": "SW_UIDanger",
+      "duration": 0.153,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.35,
+      "inputs": [
+        {
+          "pack": "interface",
+          "file": "glass_001.ogg"
+        },
+        {
+          "pack": "interface",
+          "file": "pluck_001.ogg"
+        }
+      ],
+      "processing": "pitched CC0 samples, 2.5kHz lowpass (danger 2kHz), short fades and reduced peaks; per-action melody"
+    },
+    {
+      "name": "SW_Purchase",
+      "duration": 0.232,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.38,
+      "inputs": [
+        {
+          "pack": "casino",
+          "file": "chips-collide-1.ogg"
+        },
+        {
+          "pack": "interface",
+          "file": "glass_001.ogg"
+        }
+      ],
+      "processing": "pitched CC0 samples, 2.5kHz lowpass (danger 2kHz), short fades and reduced peaks; per-action melody"
+    },
+    {
+      "name": "SW_Sell",
+      "duration": 0.237,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.38,
+      "inputs": [
+        {
+          "pack": "casino",
+          "file": "chips-collide-1.ogg"
+        },
+        {
+          "pack": "interface",
+          "file": "glass_001.ogg"
+        }
+      ],
+      "processing": "pitched CC0 samples, 2.5kHz lowpass (danger 2kHz), short fades and reduced peaks; per-action melody"
+    },
+    {
+      "name": "SW_Denied",
+      "duration": 0.195,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.32,
+      "inputs": [
+        {
+          "pack": "interface",
+          "file": "glass_001.ogg"
+        }
+      ],
+      "processing": "pitched CC0 samples, 2.5kHz lowpass (danger 2kHz), short fades and reduced peaks; per-action melody"
+    },
+    {
+      "name": "SW_BaitLandSand",
+      "duration": 0.25,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.45,
+      "inputs": [
+        {
+          "pack": "impact",
+          "file": "footstep_snow_000.ogg"
+        },
+        {
+          "pack": "impact",
+          "file": "impactSoft_medium_000.ogg"
+        }
+      ],
+      "processing": "light granular/soft-ground mix, 3.4kHz lowpass, trimmed tail"
+    },
+    {
+      "name": "SW_CatchWhite",
+      "duration": 0.15,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.35,
+      "inputs": [
+        {
+          "pack": "interface",
+          "file": "glass_001.ogg"
+        }
+      ],
+      "processing": "pitched CC0 samples, 2.5kHz lowpass (danger 2kHz), short fades and reduced peaks; per-action melody"
+    },
+    {
+      "name": "SW_CatchGreen",
+      "duration": 0.25,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.35,
+      "inputs": [
+        {
+          "pack": "interface",
+          "file": "glass_001.ogg"
+        }
+      ],
+      "processing": "pitched CC0 samples, 2.5kHz lowpass (danger 2kHz), short fades and reduced peaks; per-action melody"
+    },
+    {
+      "name": "SW_CatchBlue",
+      "duration": 0.45,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.38,
+      "inputs": [
+        {
+          "pack": "interface",
+          "file": "glass_001.ogg"
+        }
+      ],
+      "processing": "pitched CC0 samples, 2.5kHz lowpass (danger 2kHz), short fades and reduced peaks; per-action melody"
+    },
+    {
+      "name": "SW_CatchPurple",
+      "duration": 0.8,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.4,
+      "inputs": [
+        {
+          "pack": "interface",
+          "file": "glass_001.ogg"
+        }
+      ],
+      "processing": "pitched CC0 samples, 2.5kHz lowpass (danger 2kHz), short fades and reduced peaks; per-action melody"
+    },
+    {
+      "name": "SW_CatchGold",
+      "duration": 2.1,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.45,
+      "inputs": [],
+      "processing": "Original procedural chimes; rising C-major victory phrases / semantic QTE and distant-arrival cues; short edge fades and soft peaks",
+      "license": "Project-generated synthesis"
+    },
+    {
+      "name": "SW_CatchRed",
+      "duration": 4.0,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.48,
+      "inputs": [],
+      "processing": "Original procedural chimes; rising C-major victory phrases / semantic QTE and distant-arrival cues; short edge fades and soft peaks",
+      "license": "Project-generated synthesis"
+    },
+    {
+      "name": "SW_QTEStart",
+      "duration": 0.41,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.45,
+      "inputs": [],
+      "processing": "Original procedural chimes; rising C-major victory phrases / semantic QTE and distant-arrival cues; short edge fades and soft peaks",
+      "license": "Project-generated synthesis"
+    },
+    {
+      "name": "SW_QTEClick",
+      "duration": 0.075,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.24,
+      "inputs": [],
+      "processing": "Original procedural chimes; rising C-major victory phrases / semantic QTE and distant-arrival cues; short edge fades and soft peaks",
+      "license": "Project-generated synthesis"
+    },
+    {
+      "name": "SW_QTESuccess",
+      "duration": 0.39,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.4,
+      "inputs": [],
+      "processing": "Original procedural chimes; rising C-major victory phrases / semantic QTE and distant-arrival cues; short edge fades and soft peaks",
+      "license": "Project-generated synthesis"
+    },
+    {
+      "name": "SW_QTEFail",
+      "duration": 0.39,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.33,
+      "inputs": [],
+      "processing": "Original procedural chimes; rising C-major victory phrases / semantic QTE and distant-arrival cues; short edge fades and soft peaks",
+      "license": "Project-generated synthesis"
+    },
+    {
+      "name": "SW_SharkArrival",
+      "duration": 0.6,
+      "loop": false,
+      "channels": 1,
+      "peak": 0.32,
+      "inputs": [],
+      "processing": "Original procedural chimes; rising C-major victory phrases / semantic QTE and distant-arrival cues; short edge fades and soft peaks",
+      "license": "Project-generated synthesis"
+    }
+  ]
+}

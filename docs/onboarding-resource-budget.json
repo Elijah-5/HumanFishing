@@ -1,0 +1,145 @@
+{
+  "date": "2026-12-03",
+  "tutorial_limit_MiB": 5,
+  "combined_limit_MiB": 8,
+  "cooked_bytes": {
+    "tutorials": 5016192,
+    "particles": 255751
+  },
+  "cooked_MiB": {
+    "tutorials": 4.784,
+    "particles": 0.244
+  },
+  "combined_MiB": 5.028,
+  "gif_bytes": {
+    "tutorial-cast.gif": 461403,
+    "tutorial-gallery.gif": 37005,
+    "tutorial-qte.gif": 388506
+  },
+  "groups": {
+    "tutorials": [
+      {
+        "path": "UI/Tutorial/T_TutorialCast.uasset",
+        "bytes": 754
+      },
+      {
+        "path": "UI/Tutorial/T_TutorialCast.uexp",
+        "bytes": 1671308
+      },
+      {
+        "path": "UI/Tutorial/T_TutorialGallery.uasset",
+        "bytes": 763
+      },
+      {
+        "path": "UI/Tutorial/T_TutorialGallery.uexp",
+        "bytes": 1671308
+      },
+      {
+        "path": "UI/Tutorial/T_TutorialQTE.uasset",
+        "bytes": 751
+      },
+      {
+        "path": "UI/Tutorial/T_TutorialQTE.uexp",
+        "bytes": 1671308
+      }
+    ],
+    "particles": [
+      {
+        "path": "Gallery/Particles/M_GalleryParticle.uasset",
+        "bytes": 692
+      },
+      {
+        "path": "Gallery/Particles/M_GalleryParticle.uexp",
+        "bytes": 4460
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryBloomGold.uasset",
+        "bytes": 6634
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryBloomGold.uexp",
+        "bytes": 12196
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryBloomPurple.uasset",
+        "bytes": 6640
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryBloomPurple.uexp",
+        "bytes": 12196
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryBloomRed.uasset",
+        "bytes": 6631
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryBloomRed.uexp",
+        "bytes": 12196
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryCrownGold.uasset",
+        "bytes": 6822
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryCrownGold.uexp",
+        "bytes": 13070
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryCrownRed.uasset",
+        "bytes": 6819
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryCrownRed.uexp",
+        "bytes": 13070
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryFarGold.uasset",
+        "bytes": 6784
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryFarGold.uexp",
+        "bytes": 13085
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryFarPurple.uasset",
+        "bytes": 6790
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryFarPurple.uexp",
+        "bytes": 13085
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryFarRed.uasset",
+        "bytes": 6781
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryFarRed.uexp",
+        "bytes": 13085
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryGold.uasset",
+        "bytes": 8797
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryGold.uexp",
+        "bytes": 22775
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryPurple.uasset",
+        "bytes": 8803
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryPurple.uexp",
+        "bytes": 22771
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryRed.uasset",
+        "bytes": 8794
+      },
+      {
+        "path": "Gallery/Particles/NS_GalleryRed.uexp",
+        "bytes": 22775
+      }
+    ]
+  }
+}

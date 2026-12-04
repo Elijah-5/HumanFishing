@@ -1,4 +1,5 @@
 #include "HumanFishingSave.h"
+#include "HumanFishingOceanThreat.h"
 
 #include "Engine/GameInstance.h"
 #include "HAL/PlatformTime.h"
@@ -12,6 +13,7 @@ DEFINE_LOG_CATEGORY_STATIC(LogHumanFishingSave, Log, All);
 
 const FName UHumanFishingSaveSubsystem::ShoreLevel(TEXT("L_ShorePrototype"));
 const FName UHumanFishingSaveSubsystem::CoveLevel(TEXT("L_ScenicCove"));
+const FName UHumanFishingSaveSubsystem::MoonlitRuinsLevel(TEXT("L_MoonlitRuins"));
 const FName UHumanFishingSaveSubsystem::OceanLevel(TEXT("L_DeepOcean"));
 const FName UHumanFishingSaveSubsystem::MenuLevel(TEXT("L_SaveMenu"));
 
@@ -23,7 +25,8 @@ constexpr double HealthSaveInterval = 5.;
 
 bool IsBeachLevel(FName Level)
 {
-    return Level == UHumanFishingSaveSubsystem::ShoreLevel || Level == UHumanFishingSaveSubsystem::CoveLevel;
+    return Level == UHumanFishingSaveSubsystem::ShoreLevel || Level == UHumanFishingSaveSubsystem::CoveLevel ||
+        Level == UHumanFishingSaveSubsystem::MoonlitRuinsLevel;
 }
 
 bool IsPlayableLevel(FName Level)
@@ -248,6 +251,7 @@ void UHumanFishingSaveSubsystem::ProgressChanged(bool bImmediate)
 
 bool UHumanFishingSaveSubsystem::Flush()
 {
+    if(auto* Threat=GetGameInstance()->GetSubsystem<UHumanFishingOceanThreatSubsystem>())Threat->Snapshot();
     if (ActiveSlot == INDEX_NONE || !bDirty || IsDeveloperMode())
     {
         return true;
@@ -320,6 +324,12 @@ bool UHumanFishingSaveSubsystem::MigrateSave(UHumanFishingSaveGame* Save)
         Save->Progress.FlashBaitCount = Save->Progress.HundredDollarBillCount = 0;
         Save->Progress.bHasCoveKey = Save->Level == CoveLevel;
     }
+    if (Save->Version < 5) Save->Progress.BackpackTier=Save->Progress.bHasBackpackUpgrade?1:0;
+    if (Save->Version < 6) Save->Progress.bHasMoonlitRuinsKey = false;
+    if (Save->Version < 7) Save->Progress.LineTier=Save->Progress.bHasBraidedLine?1:0;
+    if (Save->Version < 8) Save->Progress.OceanThreat=FHumanFishingOceanThreatState{};
+    if (Save->Version < 9) {Save->Progress.ExhibitCapacity=0;Save->Progress.Exhibits.Reset();}
+    if (Save->Version < 10) {Save->Progress.bTutorialEnabled=false;Save->Progress.TutorialSeen.Reset();Save->Progress.TutorialSteps.Reset();}
     Save->Version = CurrentSaveVersion;
     return true;
 }

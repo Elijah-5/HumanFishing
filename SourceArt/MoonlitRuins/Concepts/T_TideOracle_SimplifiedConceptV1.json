@@ -1,0 +1,11 @@
+{
+  "version": "Simplified concept V1",
+  "status": "Concept art review",
+  "image": "T_TideOracle_SimplifiedConceptV1.png",
+  "width": 1024,
+  "height": 1536,
+  "sha256": "494028608388d25945ba74bfdab1c69fea21830bb2a2ab441e14ad3ef9e597cb",
+  "generator": "Built-in image_gen",
+  "style_reference": "Existing Quaternius-style Farmer character",
+  "game_imported": false
+}

@@ -4,6 +4,13 @@
 #include "Widgets/SCompoundWidget.h"
 
 class UHumanFishingPlayerUI;
+class FDragDropEvent;
+TSharedRef<SWidget> MakeHumanFishingNavigationCue(UHumanFishingPlayerUI* UI);
+/** Shared hit geometry and transient side targets for shop sell / confirmed discard. */
+FReply HandleHumanFishingOutsideDrop(UHumanFishingPlayerUI* UI,const FGeometry& Geometry,
+    const FDragDropEvent& Event,TFunction<void(int32)> RequestDiscard);
+int32 PaintHumanFishingDropTargets(UHumanFishingPlayerUI* UI,const FGeometry& Geometry,
+    FSlateWindowElementList& Out,int32 Layer);
 /** Shared live inventory, including purchased expansion, selection and drag behavior. */
 TSharedRef<SWidget> MakeHumanFishingBackpack(UHumanFishingPlayerUI* UI,TFunction<void(int32)> OnSelected);
 
@@ -16,6 +23,7 @@ public:
     void Construct(const FArguments& Arguments, UHumanFishingPlayerUI* InPlayerUI);
     TSharedPtr<SWidget> GetPausePanel() const { return PausePanel; }
     void ResetPausePage() { ResetPage.ExecuteIfBound(); }
+    void ShowAudioPage() { AudioPage.ExecuteIfBound(); }
 
 private:
     struct FBaitReadout
@@ -27,4 +35,5 @@ private:
     TArray<FBaitReadout> BaitReadouts;
     TSharedPtr<SWidget> PausePanel;
     FSimpleDelegate ResetPage;
+    FSimpleDelegate AudioPage;
 };

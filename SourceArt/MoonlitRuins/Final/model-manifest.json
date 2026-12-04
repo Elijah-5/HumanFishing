@@ -1,0 +1,14 @@
+{
+  "source_archive": "Meshy_AI_low_poly_moon_warrior_20261203_texture.zip",
+  "source_sha256": "b69d1531a93a7cbad3f6665ae329a22438dcedde6d0bb7c74f0d7e1b0304c04d",
+  "source_triangles": 1110514,
+  "triangles": 13973,
+  "vertices": 7043,
+  "texture": 1024,
+  "rig": "Existing CharacterArmature",
+  "source_pose_error_m": 2.1542358837725164e-07,
+  "rigid_staff_vertices": 516,
+  "rigid_staff_triangles": 963,
+  "removed_ground_remnant_triangles": 27,
+  "note": "User-supplied Meshy model; UV-preserving decimation and source albedo. Fitted shoulder/elbow/wrist joints and animated upper limbs. Independent rigid staff follows Wrist_R. No cloth simulation."
+}

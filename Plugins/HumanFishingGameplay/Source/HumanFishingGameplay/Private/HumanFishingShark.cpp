@@ -1,5 +1,8 @@
 #include "HumanFishingShark.h"
+#include "HumanFishingAudio.h"
 #include "HumanFishingSharkAnimation.h"
+#include "HumanFishingOceanThreat.h"
+#include "Engine/GameInstance.h"
 
 #include "Components/SphereComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -166,6 +169,8 @@ FHumanFishingSharkRanges AHumanFishingShark::GetRanges(float Load) const
 
 APawn* AHumanFishingShark::FindTarget(UHumanFishingPlayerUI*& OutUI) const
 {
+    if(auto* GI=GetGameInstance())if(auto* Threat=GI->GetSubsystem<UHumanFishingOceanThreatSubsystem>())
+        if(ManagedId.IsValid() && Threat->IsEntryProtected()){OutUI=nullptr;return nullptr;}
     APawn* Fish = UGameplayStatics::GetPlayerPawn(this, 0);
     OutUI = Fish ? Fish->FindComponentByClass<UHumanFishingPlayerUI>() : nullptr;
     if (!Fish)
@@ -188,6 +193,9 @@ APawn* AHumanFishingShark::FindTarget(UHumanFishingPlayerUI*& OutUI) const
     return Fish;
 }
 
+void AHumanFishingShark::BeginArrival(const FVector& Ingress)
+{bArriving=true;ArrivalGoal=Ingress;ArrivalAge=0.f;}
+
 void AHumanFishingShark::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
@@ -199,13 +207,25 @@ void AHumanFishingShark::Tick(float DeltaSeconds)
     }
     if(StunLeft>0.f)
     {
-        StunLeft=FMath::Max(0.f,StunLeft-DeltaSeconds);
+        auto* Threat=GetGameInstance()?GetGameInstance()->GetSubsystem<UHumanFishingOceanThreatSubsystem>():nullptr;
+        StunLeft=ManagedId.IsValid() && Threat?Threat->StunRemaining(ManagedId):FMath::Max(0.f,StunLeft-DeltaSeconds);
+        if(StunLeft>0 && StunLeft<=5.f && !bWakeWarningPlayed)
+        {bWakeWarningPlayed=true;HumanFishingAudio::Play(this,EHumanFishingSFX::SharkArrival);
+         if(auto* Fish=UGameplayStatics::GetPlayerPawn(this,0))if(auto* UI=Fish->FindComponentByClass<UHumanFishingPlayerUI>())
+            UI->ShowAlert(NSLOCTEXT("HFShark","Waking","A stunned shark is waking up."),2.f);}
         CurrentSpeed=0.f;JawOpen=FMath::FInterpTo(JawOpen,0.f,DeltaSeconds,12.f);
         VisualBank=FMath::FInterpTo(VisualBank,18.f,DeltaSeconds,3.f);
         VisualMesh->SetRelativeRotation(FRotator(0,VisualYaw,VisualBank));
         if(StunLeft<=0.f)
-        {CooldownLeft=FMath::Max(CooldownLeft,2.f);SetState(EHumanFishingSharkState::Retreat,nullptr);PickPatrolPoint(GetActorLocation());}
+        {CooldownLeft=FMath::Max(CooldownLeft,10.f);SetState(EHumanFishingSharkState::Retreat,nullptr);PickPatrolPoint(GetActorLocation());}
         return;
+    }
+    if(bArriving)
+    {
+        ArrivalAge+=DeltaSeconds;
+        if((ArrivalAge>=5.f && FVector::Dist(GetActorLocation(),ArrivalGoal)<180.f) || ArrivalAge>=16.f)
+        {bArriving=false;Home=GetActorLocation();PickPatrolPoint(Home);}
+        else {SwimToward(ArrivalGoal,PatrolSpeed,PatrolTurnRate,DeltaSeconds);return;}
     }
     CooldownLeft = FMath::Max(0.f, CooldownLeft - DeltaSeconds);
 
@@ -261,6 +281,7 @@ void AHumanFishingShark::SetState(EHumanFishingSharkState NewState, UHumanFishin
     {
         if (NewState == EHumanFishingSharkState::Chase)
         {
+            HumanFishingAudio::Play(this,EHumanFishingSFX::SharkAlert);
             UI->ShowAlert(LOCTEXT("Chasing", "A shark is chasing you!"), 2.5f);
         }
         else if (Previous == EHumanFishingSharkState::Chase && NewState == EHumanFishingSharkState::Patrol)
@@ -315,7 +336,7 @@ void AHumanFishingShark::PickPatrolPoint(const FVector& AvoidLocation)
     for (int32 Attempt = 0; Attempt < 4; ++Attempt)
     {
         const FVector2D Flat = FMath::RandPointInCircle(PatrolRadius);
-        const FVector Candidate = Home + FVector(Flat.X, Flat.Y, FMath::FRandRange(-VerticalRange, VerticalRange));
+        const FVector Candidate = ClampToSwimArea(Home + FVector(Flat.X, Flat.Y, FMath::FRandRange(-VerticalRange, VerticalRange)));
         const float Distance = FVector::DistSquared(Candidate, AvoidLocation);
         if (Distance > BestDistance)
         {
@@ -328,6 +349,8 @@ void AHumanFishingShark::PickPatrolPoint(const FVector& AvoidLocation)
 
 FVector AHumanFishingShark::ClampToSwimArea(FVector Location) const
 {
+    if(ManagedId.IsValid())if(auto* GI=GetGameInstance())if(auto* Threat=GI->GetSubsystem<UHumanFishingOceanThreatSubsystem>())
+        return Threat->GetSwimBounds().GetClosestPointTo(Location);
     Location.Z = FMath::Clamp(Location.Z, Home.Z - VerticalRange, Home.Z + VerticalRange);
     return Location;
 }
@@ -437,9 +460,18 @@ float AHumanFishingShark::GetSwimAnimationRate() const
 void AHumanFishingShark::ApplyStun(float Seconds)
 {
     if(!FMath::IsFinite(Seconds) || Seconds<=0.f)return;
-    StunLeft=FMath::Clamp(Seconds,0.f,30.f);CurrentSpeed=0.f;JawOpen=0.f;
+    StunLeft=FMath::Clamp(Seconds,0.f,180.f);CurrentSpeed=0.f;JawOpen=0.f;bWakeWarningPlayed=false;
+    if(ManagedId.IsValid())if(auto* GI=GetGameInstance())if(auto* Threat=GI->GetSubsystem<UHumanFishingOceanThreatSubsystem>())
+        Threat->Stun(ManagedId,StunLeft);
     ShockFlash=.6f;if(ShockOverlay)VisualMesh->SetOverlayMaterial(ShockOverlay);
     SetState(EHumanFishingSharkState::Stunned,nullptr);
     if(auto* Fish=UGameplayStatics::GetPlayerPawn(this,0))if(auto* UI=Fish->FindComponentByClass<UHumanFishingPlayerUI>())
         UI->ShowAlert(FText::Format(NSLOCTEXT("HumanFishingShark","StunConfirmed","Shark stunned ({0}s)."),FMath::CeilToInt(StunLeft)),2.f);
+}
+
+void AHumanFishingShark::Defeat()
+{
+    if(ManagedId.IsValid())if(auto* GI=GetGameInstance())if(auto* Threat=GI->GetSubsystem<UHumanFishingOceanThreatSubsystem>())
+        Threat->Defeat(ManagedId);
+    Destroy();
 }

@@ -4,6 +4,7 @@
 #include "HumanFishingVisitorAnimation.generated.h"
 
 class UAnimSequence;
+class USkeletalMesh;
 struct FHumanFishingCatchType;
 
 UCLASS(Blueprintable)
@@ -21,6 +22,8 @@ public:
     void BeginWaterReturn();
     void ClearFishingAction();
     virtual void NativeUpdateAnimation(float DeltaSeconds) override;
+    virtual void NativePostEvaluateAnimation() override;
+    void SetPreviewWalkSpeed(float Speed) { PreviewWalkSpeed=Speed; }
 
 protected:
     UPROPERTY(Transient)
@@ -45,6 +48,18 @@ protected:
     bool bShowFishingAction = false;
 
 private:
+    struct FArmBinding
+    {
+        int32 Upper=INDEX_NONE,Lower=INDEX_NONE,Wrist=INDEX_NONE;
+        float Side=1.f;
+        TArray<int32> Fingers;
+    };
+    TArray<FArmBinding> ArmBindings;
+    TArray<FTransform> ReferenceCS;
+    TWeakObjectPtr<USkeletalMesh> ArmMesh;
+    int32 ChestIndex=INDEX_NONE;
+    bool bOracleArms=false;
+    float ArmTime=0.f,ArmActionWeight=0.f;
     UPROPERTY(Transient)
     TObjectPtr<UAnimSequence> ProfileIdle;
 
@@ -60,6 +75,7 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<UAnimSequence> WaterReturn;
 
+    float PreviewWalkSpeed=-1.f;
     float WalkBlendProgress = 0.f;
     bool bAnimateWater = false;
 };

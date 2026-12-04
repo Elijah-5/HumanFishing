@@ -29,7 +29,9 @@ public:
             TEXT("/Game/HumanFishing/UI/Theme/T_UI_ShopPanel.T_UI_ShopPanel"),
             TEXT("/Game/HumanFishing/UI/Theme/T_UI_Jellyshock.T_UI_Jellyshock"),
             TEXT("/Game/HumanFishing/UI/Theme/T_UI_TidalFins.T_UI_TidalFins"),
-            TEXT("/Game/HumanFishing/UI/Theme/T_UI_VioletJellyshock.T_UI_VioletJellyshock")};
+            TEXT("/Game/HumanFishing/UI/Theme/T_UI_VioletJellyshock.T_UI_VioletJellyshock"),
+            TEXT("/Game/HumanFishing/UI/Theme/T_UI_MoonKey.T_UI_MoonKey"),
+            TEXT("/Game/HumanFishing/UI/Theme/T_UI_Gallery.T_UI_Gallery")};
         static_assert(UE_ARRAY_COUNT(Paths)==static_cast<int32>(EHumanFishingUIArt::Count));
         Brushes.SetNum(UE_ARRAY_COUNT(Paths));
         for(int32 I=0;I<Brushes.Num();++I)

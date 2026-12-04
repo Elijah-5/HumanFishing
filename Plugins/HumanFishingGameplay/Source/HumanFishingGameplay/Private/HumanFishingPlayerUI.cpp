@@ -1,5 +1,7 @@
 #include "HumanFishingPlayerUI.h"
+#include "HumanFishingTutorial.h"
 #include "HumanFishingAbilities.h"
+#include "HumanFishingAudio.h"
 
 #include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
@@ -15,6 +17,8 @@
 #include "HumanFishingInventory.h"
 #include "HumanFishingSave.h"
 #include "HumanFishingTravelZone.h"
+#include "HumanFishingGallery.h"
+#include "HumanFishingOceanThreat.h"
 #include "Camera/PlayerCameraManager.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
@@ -23,6 +27,9 @@ UHumanFishingPlayerUI::UHumanFishingPlayerUI()
 {
     PrimaryComponentTick.bCanEverTick = true;
 }
+
+bool UHumanFishingPlayerUI::IsTutorialOpen() const
+{auto* T=UHumanFishingTutorial::Get(this);return T && T->IsModalOpen();}
 
 void UHumanFishingPlayerUI::BeginPlay()
 {
@@ -35,12 +42,15 @@ void UHumanFishingPlayerUI::BeginPlay()
     }
     const FName Level(*UGameplayStatics::GetCurrentLevelName(this));
     bDeepOcean = Level == UHumanFishingSaveSubsystem::OceanLevel;
+    if(!GetOwner()->FindComponentByClass<UHumanFishingTutorial>()){auto* T=NewObject<UHumanFishingTutorial>(GetOwner(),TEXT("ContextualTutorial"));GetOwner()->AddInstanceComponent(T);T->RegisterComponent();}
     if (auto* PC = GetLocalController())
         if (PC->PlayerCameraManager) PC->PlayerCameraManager->StartCameraFade(1, 0, .25f, FLinearColor::Black);
     if (auto* Save = GetSaveSubsystem())
     {
         Save->LevelReady(Level);
     }
+    if(bDeepOcean)if(auto* GI=GetWorld()->GetGameInstance())
+        if(auto* Threat=GI->GetSubsystem<UHumanFishingOceanThreatSubsystem>())Threat->EnterOcean(GetWorld());
 }
 
 APlayerController* UHumanFishingPlayerUI::GetLocalController() const
@@ -83,6 +93,8 @@ void UHumanFishingPlayerUI::TickComponent(float DeltaTime, ELevelTick TickType, 
     }
 
     EnsureOverlay(Controller);
+    if(auto* Audio=UHumanFishingAudioSubsystem::Get(this))
+        Audio->UpdatePlayer(this,bDeepOcean || (Abilities && Abilities->IsUnderwater()),bBackpackOpen || bShopOpen);
     if (bDeepOcean && GetWorld()->GetTimeSeconds() >= HealingPausedUntil)
     {
         if (UHumanFishingInventory* Inventory = GetInventory())
@@ -104,6 +116,7 @@ bool UHumanFishingPlayerUI::AdvanceBeachHealth(bool bInWater, bool bGrounded)
     }
 
     bOnBeach = !bInWater && (bOnBeach || bGrounded);
+    if(bOnBeach)UHumanFishingTutorial::Notify(this,TEXT("Land"));
     UHumanFishingInventory* Inventory = GetInventory();
     if (!bOnBeach || !Inventory || bEvacuating)
     {
@@ -113,7 +126,12 @@ bool UHumanFishingPlayerUI::AdvanceBeachHealth(bool bInWater, bool bGrounded)
     const float DamageMultiplier = Inventory->HasMudskipper() ? .5f : 1.f;
     Inventory->ChangeHealth(-BeachDamagePerSecond * DamageMultiplier * GetWorld()->GetDeltaSeconds());
     bEvacuating = Inventory->GetHealth() <= 0.f;
-    if (bEvacuating) Inventory->FinishBaitUse(false);
+    if (bEvacuating)
+    {
+        Inventory->FinishBaitUse(false);
+        if(auto* Audio=UHumanFishingAudioSubsystem::Get(this))Audio->StopWorldAudio();
+        HumanFishingAudio::Play(this,EHumanFishingSFX::Respawn);
+    }
     return bEvacuating;
 }
 
@@ -125,6 +143,7 @@ bool UHumanFishingPlayerUI::ApplyAttackDamage(float Damage, float HealingDelay)
         return false;
     }
     Inventory->ChangeHealth(-Damage);
+    HumanFishingAudio::Play(this,EHumanFishingSFX::Hurt);
     HealingPausedUntil = GetWorld()->GetTimeSeconds() + HealingDelay;
     if (!bDeepOcean || Inventory->GetHealth() > 0.f)
     {
@@ -147,6 +166,8 @@ bool UHumanFishingPlayerUI::ApplyAttackDamage(float Damage, float HealingDelay)
     }
     Fish->TeleportTo(Start->GetActorLocation(), Start->GetActorRotation());
     Controller->SetControlRotation(Start->GetActorRotation());
+    if(auto* Audio=UHumanFishingAudioSubsystem::Get(this))Audio->StopWorldAudio();
+    HumanFishingAudio::Play(this,EHumanFishingSFX::Respawn);
     return true;
 }
 
@@ -161,9 +182,11 @@ bool UHumanFishingPlayerUI::TryStoreCatch(FName Type)
     const bool bAlreadyCaught = Inventory->HasCaughtType(Type);
     if (!Inventory->TryAddCatch(Type, Definition->Size))
     {
-        return false;
+        UHumanFishingTutorial::Notify(this,TEXT("Full"));return false;
     }
+    UHumanFishingTutorial::Notify(this,TEXT("Captured"));
     NewGuideType = bAlreadyCaught ? NAME_None : Type;
+    if(auto* Audio=UHumanFishingAudioSubsystem::Get(this))Audio->PlayCatch(Definition->Rarity);
     return true;
 }
 
@@ -197,19 +220,34 @@ bool UHumanFishingPlayerUI::IsNewGuideToast() const
 
 void UHumanFishingPlayerUI::SetShopOpen(bool bOpen)
 {
+    if(bShopOpen!=bOpen)HumanFishingAudio::Play(this,bOpen?EHumanFishingSFX::Open:EHumanFishingSFX::Close);
     bShopOpen=bOpen;
+    if(auto* Audio=UHumanFishingAudioSubsystem::Get(this))
+        Audio->UpdatePlayer(this,bDeepOcean || (Abilities && Abilities->IsUnderwater()),bBackpackOpen || bShopOpen);
     if(bOpen && Abilities)Abilities->CancelSprint();
+}
+
+void UHumanFishingPlayerUI::SetGalleryOpen(bool bOpen)
+{
+    if(bGalleryOpen==bOpen)return;
+    bGalleryOpen=bOpen;HumanFishingAudio::Play(this,bOpen?EHumanFishingSFX::Open:EHumanFishingSFX::Close);
+    if(bOpen && Abilities)Abilities->CancelSprint();
+    if(auto* Audio=UHumanFishingAudioSubsystem::Get(this))Audio->UpdatePlayer(this,bDeepOcean,bBackpackOpen||bShopOpen||bGalleryOpen);
 }
 
 void UHumanFishingPlayerUI::SetBackpackOpen(bool bOpen)
 {
     APlayerController* Controller = GetLocalController();
-    if ((bOpen && bShopOpen) || !Controller || !Overlay || bBackpackOpen == bOpen || !UGameplayStatics::SetGamePaused(this, bOpen))
+    if ((bOpen && (bShopOpen || bGalleryOpen || IsTutorialOpen())) || !Controller || !Overlay || bBackpackOpen == bOpen || !UGameplayStatics::SetGamePaused(this, bOpen))
     {
         return;
     }
 
     bBackpackOpen = bOpen;
+    if(!bOpen)if(auto* Audio=UHumanFishingAudioSubsystem::Get(this))Audio->SaveVolumes();
+    HumanFishingAudio::Play(this,bOpen?EHumanFishingSFX::Open:EHumanFishingSFX::Close);
+    if(auto* Audio=UHumanFishingAudioSubsystem::Get(this))
+        Audio->UpdatePlayer(this,bDeepOcean || (Abilities && Abilities->IsUnderwater()),bBackpackOpen || bShopOpen);
     if(bOpen && Abilities)Abilities->CancelSprint();
     Controller->FlushPressedKeys();
     Controller->SetShowMouseCursor(bOpen);
@@ -231,6 +269,12 @@ void UHumanFishingPlayerUI::SetBackpackOpen(bool bOpen)
     }
 }
 
+void UHumanFishingPlayerUI::OpenAudioSettings()
+{
+    SetBackpackOpen(true);
+    if(bBackpackOpen && Overlay)Overlay->ShowAudioPage();
+}
+
 namespace
 {
 UHumanFishingInventory* ProgressInventory(const UObject* WorldContextObject)
@@ -250,7 +294,7 @@ int32 UHumanFishingBlueprintLibrary::GetCaptureCount(const UObject* WorldContext
 double UHumanFishingBlueprintLibrary::GetLineCapacity(const UObject* WorldContextObject, double BaseCapacity)
 {
     const auto* Inventory = ProgressInventory(WorldContextObject);
-    return Inventory && Inventory->HasBraidedLine() ? BaseCapacity * 1.25 : BaseCapacity;
+    return Inventory ? BaseCapacity * Inventory->GetLineCapacityMultiplier() : BaseCapacity;
 }
 
 int32 UHumanFishingBlueprintLibrary::GetSeaweedBalance(const UObject* WorldContextObject)
@@ -261,6 +305,7 @@ int32 UHumanFishingBlueprintLibrary::GetSeaweedBalance(const UObject* WorldConte
 
 void UHumanFishingPlayerUI::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+    if(auto* Audio=UHumanFishingAudioSubsystem::Get(this))Audio->StopWorldAudio(true);
     if (auto* Inventory = GetInventory()) Inventory->FinishBaitUse(true);
     ResetFishingCamera();
     if (ULocalPlayer* Player = OverlayPlayer.Get())
@@ -367,6 +412,8 @@ void UHumanFishingBlueprintLibrary::ResetFishingCamera(APawn* Fish)
 FText UHumanFishingPlayerUI::GetTravelPrompt() const
 {
     const auto* Fish = Cast<APawn>(GetOwner());
+    if(bGalleryOpen)return FText::GetEmpty();
+    if(!bShopOpen && !bBackpackOpen && AHumanFishingGallery::FindNearby(Fish))return NSLOCTEXT("HFGallery","Manage","E  Pearl Conservatory");
     const auto* Zone = AHumanFishingTravelZone::FindNearby(Fish);
     return Zone && !bShopOpen && !bBackpackOpen ? Zone->GetPrompt(Fish) : FText::GetEmpty();
 }
@@ -374,14 +421,14 @@ FText UHumanFishingPlayerUI::GetTravelPrompt() const
 int32 UHumanFishingPlayerUI::GetTravelUnlockCost() const
 {
     const auto* Fish=Cast<APawn>(GetOwner());const auto* Zone=AHumanFishingTravelZone::FindNearby(Fish);
-    return Zone && Zone->IsLocked(Fish)?UHumanFishingInventory::CoveKeyCost:0;
+    return Zone && Zone->IsLocked(Fish)?Zone->GetUnlockCost():0;
 }
 
 bool UHumanFishingBlueprintLibrary::CanUseFishingInput(const UObject* WorldContextObject)
 {
     const auto* Fish = UGameplayStatics::GetPlayerPawn(WorldContextObject, 0);
     const auto* UI = Fish ? Fish->FindComponentByClass<UHumanFishingPlayerUI>() : nullptr;
-    return UI && !UI->IsDeepOcean() && !UI->IsShopOpen() && !UI->IsBackpackOpen()
+    return UI && !UI->IsDeepOcean() && !UI->IsShopOpen() && !UI->IsBackpackOpen() && !UI->IsGalleryOpen() && !UI->IsTutorialOpen()
         && !AHumanFishingTravelZone::FindNearby(Fish);
 }
 
@@ -389,7 +436,9 @@ bool UHumanFishingBlueprintLibrary::ReserveFishingBait(const UObject* WorldConte
 {
     auto* Inventory = ProgressInventory(WorldContextObject);
     if (!CanUseFishingInput(WorldContextObject)) return false;
-    if (Inventory && Inventory->ReserveSelectedBait()) return true;
+    if (Inventory && Inventory->ReserveSelectedBait())
+    {HumanFishingAudio::Play(WorldContextObject,EHumanFishingSFX::Cast);return true;}
+    HumanFishingAudio::Play(WorldContextObject,EHumanFishingSFX::Denied);
     if (auto* Fish = UGameplayStatics::GetPlayerPawn(WorldContextObject, 0))
         if (auto* UI = Fish->FindComponentByClass<UHumanFishingPlayerUI>())
             UI->ShowAlert(NSLOCTEXT("HumanFishingBait", "Empty", "Out of bait — restock at Seaweed Exchange."));
@@ -398,11 +447,15 @@ bool UHumanFishingBlueprintLibrary::ReserveFishingBait(const UObject* WorldConte
 
 void UHumanFishingBlueprintLibrary::HookFishingBait(const UObject* WorldContextObject)
 {
+    HumanFishingAudio::Play(WorldContextObject,EHumanFishingSFX::Hook);
     if (auto* Inventory = ProgressInventory(WorldContextObject)) Inventory->CommitHookedBait();
 }
 
 void UHumanFishingBlueprintLibrary::FinishFishingBait(const UObject* WorldContextObject, bool bRetrieveBeforeHook)
 {
+    if(auto* Audio=UHumanFishingAudioSubsystem::Get(WorldContextObject))Audio->SetLoop(EHumanFishingSFX::Reel,false);
+    if(bRetrieveBeforeHook)if(auto* Inventory=ProgressInventory(WorldContextObject))
+        if(Inventory->HasActiveBaitUse())HumanFishingAudio::Play(WorldContextObject,EHumanFishingSFX::Retrieve);
     if (auto* Inventory = ProgressInventory(WorldContextObject)) Inventory->FinishBaitUse(bRetrieveBeforeHook);
 }
 

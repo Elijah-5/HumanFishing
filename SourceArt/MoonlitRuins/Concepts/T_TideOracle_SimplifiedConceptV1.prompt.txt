@@ -1,0 +1,28 @@
+Use case: style-transfer.
+Asset type: SIMPLIFIED full-body character concept illustration for the Human Fishing low-poly game. This is reference artwork for a future model, not a render of an existing asset.
+
+INPUT ROLES:
+Image 1: the earlier Tide Oracle design; preserve its essential identity and ocean-priest motifs, but comprehensively simplify the entire design.
+Image 2: an existing Farmer character from the actual game; use its matte flat-shaded low-poly language, broad readable shapes, economical geometry and compact simple facial treatment as the strict complexity/style reference. Do not copy the Farmer's clothing, hat, face or pose.
+
+PRIMARY REQUEST:
+Redesign Tide Oracle at a much simpler, genuinely modelable game-asset level. Reduce the number of shapes and details substantially, rather than just drawing the original with flatter shading. One clearly ADULT young man, about 20–22, normal grown adult proportions around seven heads tall. Warm dark bronze/brown skin; a fit athletic adult body with broad shoulders, a tapered waist and muscular thighs, expressed with a few large clean planes and simple muscle groups. Friendly, cute and handsome adult face: soft angular jaw, simple small nose, simple almond eyes and a relaxed slight smile. Keep the face economical and physically coherent from different angles. No realistic skin folds or detailed eyelid anatomy, no huge baby eyes, no childlike proportions.
+
+SIMPLIFIED SHAPES:
+- Short charcoal hair as ONE cohesive low-poly hairstyle with about SIX broad solid swept sections and a simple side part. Subtle tousled silhouette, roots connected to scalp. No many thin spikes, individual strands, floating hair plates, layered leaf/banana bundles, or intricate hair texture. One small crescent hair pin.
+- An ivory shoulder mantle made as ONE simple short cape, with just two or three broad fabric planes. Collarless, open at the front. No folded hood, no upright ring collar, no multiple floating shoulder layers.
+- A single opaque straight ivory tabard descends from the upper chest, crosses the pelvis and finishes above the knees. Matching simple opaque rear cloth panel ends near the knees. Open sides show the athletic waist and legs. No trousers, no shorts. Fully opaque coverage of pelvis from front and back; no genital detail.
+- ONE plain muted-teal sash around the waist. No braided cords, dangling tassels, chains, buckles or extra belt rings.
+- ONE small teal diamond clasp at the cape front, with a simple muted-brass frame.
+- White markings limited to ONE short cheek stripe per side and ONE clean curved tide mark on each upper arm. No complicated spirals, dense tattoos or fabric embroidery.
+- Plain dark wrist wraps, no metallic cuff stacks.
+- Plain dark sandals with one broad toe strap and a heel strap; no ankle blocks, boots or jewelry.
+- Straight dark wooden staff, capped by ONE thick ivory crescent made from a few clean facets. No crooked multi-section shaft, suspended crystals, dangling rings or extra decorations. At most one simple brass band.
+
+STYLE:
+The same clarity and simplicity as the actual Farmer reference: broad matte color planes, low polygon-count appearance, very restrained shading, limited palette of brown skin, charcoal, ivory, muted teal and a little brass. Clean silhouettes and physical solid forms that can be modeled in the round. Muscles readable but understated; no fine striations or painted photographic anatomy. No complex textures or shiny surfaces. Attractive simplified adult game character, not a high-detail fantasy illustration.
+
+COMPOSITION:
+ONE full-body character only, relaxed standing in a slight three-quarter view, one hand holding the staff and the other resting at his hip. Whole hair, feet and staff tip visible, generous small margins. Plain warm light-gray studio backdrop, soft neutral even lighting, no atmospheric effects, no scenic background, no inset faces, no text or labels. Tall 1024x1536 composition.
+
+Avoid all decorative complexity not listed above. The result must visibly be a substantial simplification of image 1 and fit naturally beside image 2.

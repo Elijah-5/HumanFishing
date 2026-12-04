@@ -4,8 +4,10 @@ from pathlib import Path
 project=Path(unreal.Paths.project_dir()).resolve()
 registry=unreal.AssetRegistryHelpers.get_asset_registry();registry.search_all_assets(True)
 options=unreal.AssetRegistryDependencyOptions(include_soft_package_references=True,include_hard_package_references=True,include_searchable_names=False,include_soft_management_references=True,include_hard_management_references=True)
-roots={'/Game/HumanFishing/Maps/'+n for n in ['L_SaveMenu','L_ShorePrototype','L_DeepOcean','L_ScenicCove']}
+roots={'/Game/HumanFishing/Maps/'+n for n in ['L_SaveMenu','L_ShorePrototype','L_DeepOcean','L_ScenicCove','L_MoonlitRuins']}
 roots.add('/Game/HumanFishing/UI/Backpack/DA_HumanFishingCatalog')
+for folder in re.findall(r'DirectoriesToAlwaysCook=\(Path="([^"]+)"\)',(project/'Config/DefaultGame.ini').read_text()):
+    roots.update(str(a.package_name) for a in registry.get_assets_by_path(folder,recursive=True))
 for base in [project/'Plugins/HumanFishingGameplay/Source',project/'Config']:
     for p in base.rglob('*'):
         if p.suffix.lower() in ['.cpp','.h','.ini']:

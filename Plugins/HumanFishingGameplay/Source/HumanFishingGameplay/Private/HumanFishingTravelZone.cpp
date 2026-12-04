@@ -1,4 +1,5 @@
 #include "HumanFishingTravelZone.h"
+#include "HumanFishingAudio.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "Components/BoxComponent.h"
@@ -47,6 +48,9 @@ AHumanFishingTravelZone::AHumanFishingTravelZone()
     RangeHighlight->SetStaticMesh(nullptr);RangeHighlight->SetHiddenInGame(true);
     RangeHighlight->SetCollisionEnabled(ECollisionEnabled::NoCollision);RangeHighlight->SetCanEverAffectNavigation(false);
     RangeHighlight->SetVisibility(false);
+    DoorLeft=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("DoorLeft"));DoorLeft->SetupAttachment(RootComponent);
+    DoorRight=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("DoorRight"));DoorRight->SetupAttachment(RootComponent);
+    for(auto* Door:{DoorLeft.Get(),DoorRight.Get()}){Door->SetMobility(EComponentMobility::Movable);Door->SetCanEverAffectNavigation(false);}
 }
 
 void AHumanFishingTravelZone::OnConstruction(const FTransform& Transform)
@@ -61,6 +65,14 @@ void AHumanFishingTravelZone::OnConstruction(const FTransform& Transform)
 void AHumanFishingTravelZone::BeginPlay()
 {
     Super::BeginPlay();
+    if(const UStaticMesh* Leaf=DoorLeft->GetStaticMesh())
+    {
+        // FBX axis conversion can place a hinged leaf along either local axis.
+        // Its center points from the hinge toward the free edge; closed leaves
+        // must point +Y/-Y across this actor's opening, regardless of import axes.
+        const FVector Center=Leaf->GetBounds().Origin;
+        DoorClosedYaw=90.f-FMath::RadiansToDegrees(FMath::Atan2(Center.Y,Center.X));
+    }
     Beacon->SetStaticMesh(nullptr);Beacon->SetVisibility(false);Beacon->SetHiddenInGame(true);
     RangeHighlight->SetStaticMesh(nullptr);RangeHighlight->SetVisibility(false);RangeHighlight->SetHiddenInGame(true);
     if (auto* PC = UGameplayStatics::GetPlayerController(this, 0))
@@ -83,13 +95,21 @@ bool AHumanFishingTravelZone::IsLocked(const APawn* Fish) const
 {
     const auto* UI = Fish ? Fish->FindComponentByClass<UHumanFishingPlayerUI>() : nullptr;
     const auto* Inventory = UI ? UI->GetInventory() : nullptr;
-    return DestinationMap.GetAssetName() == TEXT("L_ScenicCove") && (!Inventory || !Inventory->HasCoveKey());
+    if(GetUnlockCost()==UHumanFishingInventory::MoonlitRuinsKeyCost)return !Inventory || !Inventory->HasMoonlitRuinsKey();
+    return GetUnlockCost()==UHumanFishingInventory::CoveKeyCost && (!Inventory || !Inventory->HasCoveKey());
+}
+
+int32 AHumanFishingTravelZone::GetUnlockCost() const
+{
+    if(RequiredKey==EHumanFishingTravelKey::MoonlitRuins)return UHumanFishingInventory::MoonlitRuinsKeyCost;
+    if(RequiredKey==EHumanFishingTravelKey::Cove || DestinationMap.GetAssetName()==TEXT("L_ScenicCove"))return UHumanFishingInventory::CoveKeyCost;
+    return 0;
 }
 
 FText AHumanFishingTravelZone::GetPrompt(const APawn* Fish) const
 {
     return IsLocked(Fish)
-        ? NSLOCTEXT("HumanFishingTravel", "CoveLockedV3", "Scenic Cove — Key required\nVisit the Seaweed Exchange")
+        ? FText::Format(NSLOCTEXT("HumanFishingTravel", "KeyRequired", "{0} — Key required\nVisit the Seaweed Exchange"),DestinationLabel)
         : FText::Format(NSLOCTEXT("HumanFishingTravel", "TravelPrompt", "E  Travel to {0}"), DestinationLabel);
 }
 
@@ -112,7 +132,15 @@ void AHumanFishingTravelZone::Tick(float DeltaSeconds)
     auto* Fish = UGameplayStatics::GetPlayerPawn(this, 0);
     auto* PC = UGameplayStatics::GetPlayerController(this, 0);
     const auto* UI = Fish ? Fish->FindComponentByClass<UHumanFishingPlayerUI>() : nullptr;
+    const bool bLocked=IsLocked(Fish);
+    DoorOpen=FMath::FInterpConstantTo(DoorOpen,bLocked?0.f:1.f,DeltaSeconds,1.f/.6f);
+    DoorLeft->SetRelativeRotation(FRotator(0,DoorClosedYaw-80.f*DoorOpen,0));
+    DoorRight->SetRelativeRotation(FRotator(0,DoorClosedYaw+180.f+80.f*DoorOpen,0));
+    for(auto* Door:{DoorLeft.Get(),DoorRight.Get()})Door->SetCollisionEnabled(DoorOpen<.95f?ECollisionEnabled::QueryAndPhysics:ECollisionEnabled::NoCollision);
     const bool bNearby = PC && FindNearby(Fish) == this && UI && !UI->IsBackpackOpen() && !UI->IsShopOpen();
+    // Interaction instructions have one screen-space owner. Nearby signage
+    // otherwise overlaps the gate and duplicates the HUD destination.
+    Sign->SetVisibility(!bNearby);
     if (bNearby != bInputEnabled && PC)
     {
         if (bNearby) EnableInput(PC); else DisableInput(PC);
@@ -132,7 +160,8 @@ void AHumanFishingTravelZone::Interact()
     auto* Fish = UGameplayStatics::GetPlayerPawn(this, 0);
     auto* UI = Fish ? Fish->FindComponentByClass<UHumanFishingPlayerUI>() : nullptr;
     if (bTravelling || !IsInRange(Fish) || !UI || UI->IsShopOpen() || UI->IsBackpackOpen()) return;
-    if (IsLocked(Fish)) { UI->ShowAlert(GetPrompt(Fish)); return; }
+    if (IsLocked(Fish)) { HumanFishingAudio::Play(this,EHumanFishingSFX::Locked);UI->ShowAlert(GetPrompt(Fish)); return; }
+    HumanFishingAudio::Play(this,EHumanFishingSFX::Travel);
     if (auto* Inventory = UI->GetInventory()) Inventory->FinishBaitUse(true);
     if (auto* Save = UI->GetSaveSubsystem())
     {
@@ -142,7 +171,8 @@ void AHumanFishingTravelZone::Interact()
     if (auto* PC = UGameplayStatics::GetPlayerController(this, 0))
         if (PC->PlayerCameraManager) PC->PlayerCameraManager->StartCameraFade(0, 1, .25f, FLinearColor::Black, false, true);
     FTimerHandle Handle;
-    GetWorldTimerManager().SetTimer(Handle, this, &AHumanFishingTravelZone::CompleteTravel, .25f, false);
+    GetWorldTimerManager().SetTimer(Handle, this, &AHumanFishingTravelZone::CompleteTravel,
+        (DoorLeft->GetStaticMesh() || DoorRight->GetStaticMesh())?.85f:.25f, false);
 }
 
 void AHumanFishingTravelZone::CompleteTravel()

@@ -1,4 +1,5 @@
 #include "HumanFishingJellyshock.h"
+#include "HumanFishingAudio.h"
 #include "HumanFishingShark.h"
 #include "HumanFishingPlayerUI.h"
 #include "Components/StaticMeshComponent.h"
@@ -91,11 +92,11 @@ void AHumanFishingJellyshock::Tick(float Delta)
         {
             if(bLethal)
             {
-                Shark->Destroy();
+                Shark->Defeat();
                 if(auto* UI=GetOwner()?GetOwner()->FindComponentByClass<UHumanFishingPlayerUI>():nullptr)
                     UI->ShowAlert(NSLOCTEXT("HFEquipment","VioletDefeat","Shark defeated!"),2.f);
             }
-            else Shark->ApplyStun(30.f);
+            else Shark->ApplyStun(180.f);
             AHumanFishingJellyshockBurst::Spawn(GetWorld(),Hit.ImpactPoint,-GetActorForwardVector(),true,bLethal);
             Destroy();return;
         }
@@ -131,11 +132,12 @@ AHumanFishingJellyshockBurst::AHumanFishingJellyshockBurst()
     Arcs=CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("RadialLightning"));Decoration(Arcs,RootComponent,ArcAsset.Object);
     Bubbles=CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("DischargeBubbles"));Decoration(Bubbles,RootComponent,BubbleAsset.Object);
     Flash=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("DischargeCore"));Decoration(Flash,RootComponent,BubbleAsset.Object);
-    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Gold(TEXT("/Game/HumanFishing/Equipment/Jellyshock/M_JellyGold.M_JellyGold"));
-    Flash->SetMaterial(0,Gold.Object);
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> GoldMaterial(TEXT("/Game/HumanFishing/Equipment/Jellyshock/M_JellyGold.M_JellyGold"));
+    Flash->SetMaterial(0,GoldMaterial.Object);
 }
 void AHumanFishingJellyshockBurst::Spawn(UWorld* World,const FVector& Position,const FVector& Normal,bool bHitShark,bool bViolet)
 {
+    HumanFishingAudio::Play(World,bHitShark?(bViolet?EHumanFishingSFX::VioletHit:EHumanFishingSFX::JellyHit):EHumanFishingSFX::Fizzle,Position);
     int32 Count=0;AHumanFishingJellyshockBurst* Oldest=nullptr;
     for(TActorIterator<AHumanFishingJellyshockBurst> It(World);It;++It)
     {++Count;if(!Oldest || It->GetGameTimeSinceCreation()>Oldest->GetGameTimeSinceCreation())Oldest=*It;}

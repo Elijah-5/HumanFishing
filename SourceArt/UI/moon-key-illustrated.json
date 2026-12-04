@@ -1,0 +1,6 @@
+{
+  "generator": "built-in image_gen",
+  "reference": "SourceArt/UI/T_UI_CoveKey.png",
+  "prompt": "Use case: stylized-concept\nAsset type: a single game inventory item illustration for Human Fishing, Moonlit Ruins Key.\nInput image: style reference only, the existing Scenic Cove key illustration. Match its crisp faceted low-poly painted planes, broad clean silhouette, dark navy outline, restrained glow, soft ocean fantasy UI style.\nSubject: one elegant antique moon key, with a large crescent-shaped silver head enclosing a small faceted violet-blue moonstone, muted gold rim details and a silver shaft with two clearly readable key teeth. The crescent motif should read immediately as a moonlit ruins gate key. Compose the whole key diagonally lower left to upper right, centered within a square with at least 10% safe margin on every side. Keep proportions plausible, thick enough to recognize at 48px. No letters, no text, no logos, no ground, no scene, no extra icons, no background. Truly transparent background. This is a 2D illustrated item portrait, not a screenshot or plain 3D render.",
+  "asset": "SourceArt/UI/T_UI_MoonKey-illustrated.png"
+}

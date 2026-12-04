@@ -1,0 +1,55 @@
+{
+  "tool": "Built-in image_gen",
+  "revision": 2,
+  "footprints_unchanged": true,
+  "portraits": {
+    "RelicSurveyor": {
+      "file": "T_RelicSurveyor_v1.png",
+      "footprint": [
+        2,
+        2
+      ],
+      "model_reference": "../Final/T_RelicSurveyor.png",
+      "style_references": [
+        "Style_Farmer.png",
+        "Style_BusinessMan.png"
+      ]
+    },
+    "MoonCurator": {
+      "file": "T_MoonCurator_v2.png",
+      "footprint": [
+        2,
+        3
+      ],
+      "model_reference": "../Final/T_MoonCurator.png",
+      "style_references": [
+        "Style_Farmer.png",
+        "Style_BusinessMan.png"
+      ]
+    },
+    "AstralNavigator": {
+      "file": "T_AstralNavigator_v2.png",
+      "footprint": [
+        3,
+        2
+      ],
+      "model_reference": "../Final/T_AstralNavigator.png",
+      "style_references": [
+        "Style_Farmer.png",
+        "Style_BusinessMan.png"
+      ]
+    },
+    "TideOracle": {
+      "file": "T_TideOracle_v2.png",
+      "footprint": [
+        3,
+        3
+      ],
+      "model_reference": "Model_TideOracle.png",
+      "style_references": [
+        "Style_Elijah.png",
+        "Style_BusinessMan.png"
+      ]
+    }
+  }
+}

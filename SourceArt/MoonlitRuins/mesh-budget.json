@@ -1,0 +1,16 @@
+{
+  "triangles": {
+    "SK_RelicSurveyor": 6886,
+    "SK_MoonCurator": 6880,
+    "SK_AstralNavigator": 6950,
+    "SK_TideOracle": 7138,
+    "SM_MoonDoor": 156,
+    "SM_MoonCrest": 148,
+    "SM_MoonDais": 216,
+    "SM_MoonKey": 184,
+    "SM_CoveUmbrella": 20,
+    "SM_CoveBench": 60
+  },
+  "palette_colors": 23,
+  "portrait_source": "Exact exported game mesh, same palette and accessories"
+}

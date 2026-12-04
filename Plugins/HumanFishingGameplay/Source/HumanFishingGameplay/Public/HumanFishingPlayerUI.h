@@ -13,6 +13,7 @@ class UHumanFishingInventory;
 class UHumanFishingSaveSubsystem;
 class ULocalPlayer;
 class UHumanFishingAbilities;
+class UHumanFishingTutorial;
 
 UINTERFACE(BlueprintType)
 class HUMANFISHINGGAMEPLAY_API UHumanFishingBackpackListener : public UInterface
@@ -58,6 +59,7 @@ public:
     void ShowAlert(const FText& Text, float Seconds = 3.f);
     FText GetAlert() const;
     void SetBackpackOpen(bool bOpen);
+    void OpenAudioSettings();
     void UpdateFishingCamera(bool bFishing);
     void ResetFishingCamera();
     FText GetTravelPrompt() const;
@@ -67,6 +69,9 @@ public:
     bool IsBackpackOpen() const { return bBackpackOpen; }
     void SetShopOpen(bool bOpen);
     bool IsShopOpen() const { return bShopOpen; }
+    bool IsGalleryOpen() const { return bGalleryOpen; }
+    bool IsTutorialOpen() const;
+    void SetGalleryOpen(bool bOpen);
     bool IsDeepOcean() const { return bDeepOcean; }
     UHumanFishingAbilities* GetAbilities() const { return Abilities; }
 
@@ -97,6 +102,7 @@ private:
     bool bEvacuating = false;
     bool bBackpackOpen = false;
     bool bShopOpen = false;
+    bool bGalleryOpen = false;
     FName ToastType;
     FName NewGuideType;
     double ToastUntil = 0;

@@ -8,6 +8,7 @@
 #include "Serialization/JsonWriter.h"
 #include "Modules/ModuleManager.h"
 #include "HumanFishingPlayerUI.h"
+#include "HumanFishingAudio.h"
 #include "K2Node_CallFunction.h"
 #include "K2Node_IfThenElse.h"
 #include "K2Node_Self.h"
@@ -17,11 +18,154 @@
 #include "Engine/SCS_Node.h"
 #include "Engine/SimpleConstructionScript.h"
 #include "Engine/SkeletalMesh.h"
+#include "Animation/AnimSequence.h"
+#include "Animation/Skeleton.h"
+#include "Rendering/SkeletalMeshModel.h"
+#include "Rendering/SkeletalMeshLODModel.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "WidgetBlueprint.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Widget.h"
+#include "Editor.h"
+#include "EditorBuildUtils.h"
 IMPLEMENT_MODULE(FDefaultModuleImpl, HumanFishingEditor)
+
+bool UHumanFishingEditorLibrary::RebuildBeachNavigation()
+{
+    return GEditor && FEditorBuildUtils::EditorBuild(GEditor->GetEditorWorldContext().World(),FBuildOptions::BuildAIPaths,false);
+}
+
+bool UHumanFishingEditorLibrary::RebindVisitorReferencePose(USkeletalMesh* Mesh,USkeletalMesh* Reference)
+{
+    if(!Mesh || !Reference || Mesh==Reference)return false;
+    const auto& Target=Reference->GetRefSkeleton();const auto& Existing=Mesh->GetRefSkeleton();
+    if(Target.GetRawBoneNum()!=Existing.GetRawBoneNum())return false;
+    for(int32 I=0;I<Target.GetRawBoneNum();++I)
+        if(Target.GetBoneName(I)!=Existing.GetBoneName(I) || Target.GetParentIndex(I)!=Existing.GetParentIndex(I))return false;
+    // Reuse the animation's joint axes, while retaining the mesh-specific
+    // joint positions. Cloning positions too makes a wide sculpted stance
+    // rotate around the old, narrow template's knees and feet.
+    TArray<FTransform> SourceWorld,AxesWorld,DesiredWorld;
+    for(int32 I=0;I<Target.GetRawBoneNum();++I)
+    {
+        const int32 Parent=Target.GetParentIndex(I);
+        SourceWorld.Add(Parent==INDEX_NONE?Existing.GetRefBonePose()[I]:Existing.GetRefBonePose()[I]*SourceWorld[Parent]);
+        AxesWorld.Add(Parent==INDEX_NONE?Target.GetRefBonePose()[I]:Target.GetRefBonePose()[I]*AxesWorld[Parent]);
+        FTransform Desired=AxesWorld[I];Desired.SetLocation(SourceWorld[I].GetLocation());DesiredWorld.Add(Desired);
+    }
+    FReferenceSkeleton Rebound=Target;
+    {
+        FReferenceSkeletonModifier Modifier(Rebound,Mesh->GetSkeleton());
+        for(int32 I=0;I<Target.GetRawBoneNum();++I)
+        {
+            const int32 Parent=Target.GetParentIndex(I);
+            Modifier.UpdateRefPoseTransform(I,Parent==INDEX_NONE?DesiredWorld[I]:DesiredWorld[I].GetRelativeTransform(DesiredWorld[Parent]));
+        }
+    }
+    Mesh->Modify();Mesh->SetRefSkeleton(Rebound);Mesh->SetRetargetBasePose(Rebound.GetRefBonePose());
+    if(auto* Skeleton=Mesh->GetSkeleton())
+    {
+        Skeleton->Modify();
+        for(const FName Name:{FName(TEXT("LowerLeg_L")),FName(TEXT("Foot_L")),FName(TEXT("LowerLeg_R")),FName(TEXT("Foot_R"))})
+        {
+            const int32 Index=Skeleton->GetReferenceSkeleton().FindBoneIndex(Name);
+            if(Index!=INDEX_NONE)Skeleton->SetBoneTranslationRetargetingMode(Index,EBoneTranslationRetargetingMode::AnimationRelative,false);
+        }
+        Skeleton->MarkPackageDirty();
+    }
+    Mesh->GetRefBasesInvMatrix().Reset();Mesh->CalculateInvRefMatrices();
+    Mesh->InvalidateDeriveDataCacheGUID();Mesh->PostEditChange();Mesh->MarkPackageDirty();
+    return true;
+}
+
+FString UHumanFishingEditorLibrary::DescribeVisitorSkeleton(USkeletalMesh* Mesh)
+{
+    FString Result;
+    if(Mesh){const auto& R=Mesh->GetRefSkeleton();for(int32 I=0;I<R.GetNum();++I)
+        Result+=FString::Printf(TEXT("%d %s %d %s\n"),I,*R.GetBoneName(I).ToString(),R.GetParentIndex(I),*R.GetRefBonePose()[I].ToString());}
+    return Result;
+}
+
+FString UHumanFishingEditorLibrary::DescribeVisitorPose(USkeletalMesh* Mesh,UAnimSequence* Animation,float Time)
+{
+    if(!Mesh || !GEditor)return TEXT("invalid");
+    auto* Component=NewObject<USkeletalMeshComponent>(GetTransientPackage());
+    Component->SetSkeletalMesh(Mesh);
+    Component->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+    Component->RegisterComponentWithWorld(GEditor->GetEditorWorldContext().World());
+    Component->SetAnimation(Animation);Component->SetPosition(Time,false);
+    Component->TickAnimation(0.f,false);Component->RefreshBoneTransforms();
+    const auto& Pose=Component->GetComponentSpaceTransforms();
+    FString Result=Mesh->GetPathName()+TEXT("\n");
+    for(int32 I=0;I<Pose.Num();++I)
+        Result+=FString::Printf(TEXT("%s %s\n"),*Mesh->GetRefSkeleton().GetBoneName(I).ToString(),*Pose[I].ToString());
+    if(auto* Model=Mesh->GetImportedModel();Model && Model->LODModels.Num())
+    {
+        FBox Rest(ForceInit),Animated(ForceInit);
+        for(const auto& Section:Model->LODModels[0].Sections)for(const auto& V:Section.SoftVertices)
+        {
+            Rest+=FVector(V.Position);FVector P(0);
+            for(int32 N=0;N<MAX_TOTAL_INFLUENCES;++N)if(V.InfluenceWeights[N])
+            {
+                const int32 B=Section.BoneMap[V.InfluenceBones[N]];
+                const FMatrix M=FMatrix(Mesh->GetRefBasesInvMatrix()[B])*Pose[B].ToMatrixWithScale();
+                P+=M.TransformPosition(FVector(V.Position))*(float(V.InfluenceWeights[N])/65535.f);
+            }
+            Animated+=P;
+        }
+        Result+=TEXT("Rest ")+Rest.ToString()+TEXT("\nAnimated ")+Animated.ToString()+TEXT("\n");
+        TArray<TPair<float,FString>> StretchedEdges;
+        const auto& LOD=Model->LODModels[0];
+        for(const auto& Section:LOD.Sections)
+        {
+            TArray<FVector> Skinned;
+            for(const auto& V:Section.SoftVertices)
+            {
+                FVector P(0);
+                for(int32 N=0;N<MAX_TOTAL_INFLUENCES;++N)if(V.InfluenceWeights[N])
+                {
+                    const int32 B=Section.BoneMap[V.InfluenceBones[N]];
+                    P+=(FMatrix(Mesh->GetRefBasesInvMatrix()[B])*Pose[B].ToMatrixWithScale()).TransformPosition(FVector(V.Position))*(float(V.InfluenceWeights[N])/65535.f);
+                }
+                Skinned.Add(P);
+            }
+            for(int32 T=0;T<Section.NumTriangles;++T)for(int32 E=0;E<3;++E)
+            {
+                const int32 A=LOD.IndexBuffer[Section.BaseIndex+T*3+E]-Section.BaseVertexIndex;
+                const int32 B=LOD.IndexBuffer[Section.BaseIndex+T*3+(E+1)%3]-Section.BaseVertexIndex;
+                if(!Skinned.IsValidIndex(A)||!Skinned.IsValidIndex(B))continue;
+                const float Before=FVector::Distance(FVector(Section.SoftVertices[A].Position),FVector(Section.SoftVertices[B].Position));
+                const float After=FVector::Distance(Skinned[A],Skinned[B]);
+                if(Before<.1f || After<Before*2.f || After<8.f)continue;
+                FString Info=FString::Printf(TEXT("Stretch %.2f %.2f->%.2f "),After/Before,Before,After);
+                for(int32 I:{A,B})
+                {
+                    const auto& V=Section.SoftVertices[I];Info+=FVector(V.Position).ToString()+TEXT("[");
+                    for(int32 N=0;N<MAX_TOTAL_INFLUENCES;++N)if(V.InfluenceWeights[N])
+                        Info+=FString::Printf(TEXT("%s=%.3f "),*Mesh->GetRefSkeleton().GetBoneName(Section.BoneMap[V.InfluenceBones[N]]).ToString(),float(V.InfluenceWeights[N])/65535.f);
+                    Info+=TEXT("] ");
+                }
+                StretchedEdges.Emplace(After/Before,Info);
+            }
+        }
+        StretchedEdges.Sort([](const auto& A,const auto& B){return A.Key>B.Key;});
+        for(int32 I=0;I<FMath::Min(12,StretchedEdges.Num());++I)Result+=StretchedEdges[I].Value+TEXT("\n");
+        for(const FVector3f Point:{FVector3f(-30,8,50),FVector3f(-30,4,15),FVector3f(-10,8,5),FVector3f(-10,-5,3),FVector3f(27,4,5)})
+        {
+            float Best=MAX_flt;FString Found;
+            for(const auto& Section:Model->LODModels[0].Sections)for(const auto& V:Section.SoftVertices)
+                if(const float Distance=(V.Position-Point).SizeSquared();Distance<Best)
+                {
+                    Best=Distance;Found=FVector(V.Position).ToString()+TEXT(" weights ");
+                    for(int32 N=0;N<MAX_TOTAL_INFLUENCES;++N)if(V.InfluenceWeights[N])
+                        Found+=FString::Printf(TEXT("%s=%.3f "),*Mesh->GetRefSkeleton().GetBoneName(Section.BoneMap[V.InfluenceBones[N]]).ToString(),float(V.InfluenceWeights[N])/65535.f);
+                }
+            Result+=TEXT("Probe ")+Found+TEXT("\n");
+        }
+
+    }
+    Component->DestroyComponent();return Result;
+}
 
 bool UHumanFishingEditorLibrary::HideLegacyHUD(UBlueprint* Blueprint)
 {
@@ -135,6 +279,22 @@ void Guard(UEdGraphPin* Output,UK2Node_CallFunction* Predicate,bool bImpure)
 }
 }
 
+bool UHumanFishingEditorLibrary::ExtendFishingCastRange(UBlueprint* Blueprint)
+{
+    if(!Blueprint)return false;
+    auto* Graph=NamedGraph(Blueprint,TEXT("UpdateAim"));if(!Graph)return false;
+    auto* Minimum=NamedNode(Graph,TEXT("K2Node_CallFunction_1011"));
+    auto* Surface=NamedNode(Graph,TEXT("K2Node_CallFunction_1014"));
+    if(!Minimum || !Surface)return false;
+    auto* A=Minimum->FindPin(TEXT("A"));auto* B=Surface->FindPin(TEXT("B"));
+    if(!A || !B || A->LinkedTo.Num() || B->LinkedTo.Num())return false;
+    Blueprint->Modify();
+    GetDefault<UEdGraphSchema_K2>()->TrySetDefaultValue(*A,TEXT("1800"));
+    GetDefault<UEdGraphSchema_K2>()->TrySetDefaultValue(*B,TEXT("1800"));
+    FBlueprintEditorUtils::MarkBlueprintAsModified(Blueprint);
+    FKismetEditorUtilities::CompileBlueprint(Blueprint);return true;
+}
+
 bool UHumanFishingEditorLibrary::PatchFishingBlueprint(UBlueprint* Blueprint)
 {
     if(!Blueprint) return false;
@@ -169,4 +329,58 @@ bool UHumanFishingEditorLibrary::PatchFishingBlueprint(UBlueprint* Blueprint)
     FCompilerResultsLog Results;
     FKismetEditorUtilities::CompileBlueprint(Blueprint,EBlueprintCompileOptions::None,&Results);
     return Results.NumErrors==0;
+}
+
+bool UHumanFishingEditorLibrary::PatchFishingAudio(UBlueprint* Blueprint)
+{
+    auto* Graph=Blueprint?NamedGraph(Blueprint,TEXT("EventGraph")):nullptr;
+    if(!Graph)return false;
+    bool bPatched=false;
+    for(const auto& N:Graph->Nodes)if(N->NodeComment==TEXT("HF audio state observer"))bPatched=true;
+    UEdGraphNode* Tick=nullptr;
+    for(const auto& N:Graph->Nodes)if(N->GetNodeTitle(ENodeTitleType::ListView).ToString()==TEXT("Event Tick")){Tick=N.Get();break;}
+    if(!Tick || !Tick->FindPin(UEdGraphSchema_K2::PN_Then))return false;
+    Blueprint->Modify();
+    if(!bPatched)
+    {
+    auto* Call=NewObject<UK2Node_CallFunction>(Graph);Graph->AddNode(Call,false,false);Call->CreateNewGuid();
+    Call->FunctionReference.SetExternalMember(TEXT("UpdateFishingAudio"),UHumanFishingAudioLibrary::StaticClass());
+    Call->AllocateDefaultPins();Call->NodePosX=Tick->NodePosX+240;Call->NodePosY=Tick->NodePosY-180;
+    Call->NodeComment=TEXT("HF audio state observer");
+    auto* Self=NewObject<UK2Node_Self>(Graph);Graph->AddNode(Self,false,false);Self->CreateNewGuid();Self->AllocateDefaultPins();
+    Wire(Self->FindPin(UEdGraphSchema_K2::PN_Self),Call->FindPin(TEXT("WorldContextObject")));
+    After(Tick->FindPin(UEdGraphSchema_K2::PN_Then),Call);
+    }
+    auto* Durability=NamedGraph(Blueprint,TEXT("UpdateDurability"));
+    if(!Durability)return false;
+    bool bDurabilityPatched=false;
+    for(const auto& N:Durability->Nodes)if(N->NodeComment==TEXT("HF audio durability observer"))bDurabilityPatched=true;
+    if(!bDurabilityPatched)
+    {
+        UEdGraphNode* Setter=nullptr;
+        for(const auto& N:Durability->Nodes)if(N->GetNodeTitle(ENodeTitleType::ListView).ToString()==TEXT("Set LineDurability")){Setter=N.Get();break;}
+        if(!Setter)return false;
+        auto* Call=NewObject<UK2Node_CallFunction>(Durability);Durability->AddNode(Call,false,false);Call->CreateNewGuid();
+        Call->FunctionReference.SetExternalMember(TEXT("UpdateFishingAudio"),UHumanFishingAudioLibrary::StaticClass());Call->AllocateDefaultPins();
+        Call->NodePosX=Setter->NodePosX+240;Call->NodePosY=Setter->NodePosY-180;Call->NodeComment=TEXT("HF audio durability observer");
+        auto* Self=NewObject<UK2Node_Self>(Durability);Durability->AddNode(Self,false,false);Self->CreateNewGuid();Self->AllocateDefaultPins();
+        Wire(Self->FindPin(UEdGraphSchema_K2::PN_Self),Call->FindPin(TEXT("WorldContextObject")));
+        After(Setter->FindPin(UEdGraphSchema_K2::PN_Then),Call);
+    }
+    FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(Blueprint);FKismetEditorUtilities::CompileBlueprint(Blueprint);
+    return Blueprint->Status!=BS_Error;
+}
+
+bool UHumanFishingEditorLibrary::PatchFishingScroll(UBlueprint* Blueprint)
+{
+    auto* Events=Blueprint?NamedGraph(Blueprint,TEXT("EventGraph")):nullptr;if(!Events)return false;
+    Blueprint->Modify();
+    for(const auto& N:Events->Nodes)
+    {
+        const FString Title=N->GetNodeTitle(ENodeTitleType::ListView).ToString();
+        if(Title==TEXT("Retriggerable Delay") || Title==TEXT("Mouse Wheel Down") || Title==TEXT("Mouse Wheel Up"))
+            for(auto* Pin:N->Pins)if(Pin->Direction==EGPD_Output && Pin->PinType.PinCategory==UEdGraphSchema_K2::PC_Exec)Pin->BreakAllPinLinks();
+    }
+    FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(Blueprint);FKismetEditorUtilities::CompileBlueprint(Blueprint);
+    return Blueprint->Status!=BS_Error;
 }

@@ -1,14 +1,15 @@
 #include "HumanFishingInventory.h"
+#include "HumanFishingTutorial.h"
 #include "Engine/GameInstance.h"
 #include "HumanFishingSave.h"
 
 namespace
 {
-bool CanPlaceCatch(const TArray<FHumanFishingCatch>& Catches, FIntPoint Cell, FIntPoint Size, int32 IgnoreId, int32 Columns)
+bool CanPlaceCatch(const TArray<FHumanFishingCatch>& Catches, FIntPoint Cell, FIntPoint Size, int32 IgnoreId, int32 Columns,int32 Rows)
 {
-    if (Size.X < 1 || Size.X > Columns || Size.Y < 1 || Size.Y > UHumanFishingInventory::Rows ||
+    if (Size.X < 1 || Size.X > Columns || Size.Y < 1 || Size.Y > Rows ||
         Cell.X < 0 || Cell.X > Columns - Size.X ||
-        Cell.Y < 0 || Cell.Y > UHumanFishingInventory::Rows - Size.Y)
+        Cell.Y < 0 || Cell.Y > Rows - Size.Y)
     {
         return false;
     }
@@ -22,16 +23,30 @@ bool CanPlaceCatch(const TArray<FHumanFishingCatch>& Catches, FIntPoint Cell, FI
 }
 }
 
-int32 FHumanFishingProgress::GetColumns() const
+FIntPoint UHumanFishingInventory::GridForTier(int32 Tier)
 {
-    return bHasBackpackUpgrade ? UHumanFishingInventory::UpgradedColumns : UHumanFishingInventory::Columns;
+    static const FIntPoint Sizes[]={{4,4},{5,4},{5,5},{6,5},{6,6}};
+    return Sizes[FMath::Clamp(Tier,0,MaxBackpackTier)];
 }
+int32 FHumanFishingProgress::GetBackpackTier() const
+{return BackpackTier==0 && bHasBackpackUpgrade?1:BackpackTier;}
+int32 FHumanFishingProgress::GetLineTier() const
+{return LineTier==0 && bHasBraidedLine?1:LineTier;}
+int32 UHumanFishingInventory::LineCapacityForTier(int32 Tier)
+{
+    static const int32 Capacities[]={60,75,90,110,135,165,185,210};
+    return Capacities[FMath::Clamp(Tier,0,MaxLineTier)];
+}
+int32 FHumanFishingProgress::GetColumns() const {return UHumanFishingInventory::GridForTier(GetBackpackTier()).X;}
+int32 FHumanFishingProgress::GetRows() const {return UHumanFishingInventory::GridForTier(GetBackpackTier()).Y;}
 
 bool FHumanFishingProgress::IsValid() const
 {
     if (NextId < 0 || Seaweed < 0 || FlashBaitCount < 0 || HundredDollarBillCount < 0 || JellyshockCount < 0 || VioletJellyshockCount < 0 || !FMath::IsFinite(Health) || Health < 0 || Health > UHumanFishingInventory::MaxHealth ||
         CaughtTypes.Contains(NAME_None) || CaughtTypes.Num() > NextId ||
-        Catches.Num() > UHumanFishingInventory::Rows * GetColumns())
+        !OceanThreat.IsValid() || BackpackTier<0 || BackpackTier>UHumanFishingInventory::MaxBackpackTier ||
+        LineTier<0 || LineTier>UHumanFishingInventory::MaxLineTier || Catches.Num() > GetRows() * GetColumns() ||
+        ExhibitCapacity<0 || ExhibitCapacity>UHumanFishingInventory::MaxExhibitCapacity || Exhibits.Num()>ExhibitCapacity)
     {
         return false;
     }
@@ -41,15 +56,24 @@ bool FHumanFishingProgress::IsValid() const
     for (const FHumanFishingCatch& Item : Catches)
     {
         if (Item.Id < 0 || Item.Id >= NextId || Ids.Contains(Item.Id) || !CaughtTypes.Contains(Item.Type) ||
-            !CanPlaceCatch(Empty, Item.Cell, Item.Size, INDEX_NONE, GetColumns()))
+            !CanPlaceCatch(Empty, Item.Cell, Item.Size, INDEX_NONE, GetColumns(),GetRows()))
         {
             return false;
         }
         Ids.Add(Item.Id);
     }
+    TSet<int32> Slots;
+    for(const auto& E:Exhibits)
+    {
+        const auto& C=E.Catch;
+        if(E.Slot<0 || E.Slot>=ExhibitCapacity || Slots.Contains(E.Slot) || Ids.Contains(C.Id) ||
+           C.Id<0 || C.Id>=NextId || !CaughtTypes.Contains(C.Type) || C.Size.X<1 || C.Size.Y<1 ||
+           C.Size.X>UHumanFishingInventory::MaxColumns || C.Size.Y>UHumanFishingInventory::MaxRows)return false;
+        Slots.Add(E.Slot);Ids.Add(C.Id);
+    }
     return !Catches.ContainsByPredicate([this](const FHumanFishingCatch& Item)
     {
-        return !CanPlaceCatch(Catches, Item.Cell, Item.Size, Item.Id, GetColumns());
+        return !CanPlaceCatch(Catches, Item.Cell, Item.Size, Item.Id, GetColumns(),GetRows());
     });
 }
 
@@ -72,12 +96,12 @@ FHumanFishingBaitDefinition UHumanFishingCatalog::GetBaitDefinition(EHumanFishin
 const FHumanFishingRarityRules& UHumanFishingCatalog::GetRarityRules(EHumanFishingRarity Rarity)
 {
     static const FHumanFishingRarityRules Rules[] = {
-        {52, {45, 60}, 1, FLinearColor(.39f, .44f, .49f)},
-        {21, {36, 48}, 2, FLinearColor(.08f, .34f, .18f)},
-        {12, {28, 38}, 3, FLinearColor(.08f, .26f, .53f)},
-        {8, {22, 30}, 5, FLinearColor(.30f, .14f, .45f)},
-        {5, {14, 22}, 8, FLinearColor(.55f, .35f, .07f)},
-        {0, {9, 15}, 13, FLinearColor(.51f, .11f, .13f)},
+        {52, {90, 120}, 2, FLinearColor(.39f, .44f, .49f)},
+        {21, {80, 105}, 3, FLinearColor(.08f, .34f, .18f)},
+        {12, {70, 95}, 5, FLinearColor(.08f, .26f, .53f)},
+        {8, {60, 85}, 8, FLinearColor(.30f, .14f, .45f)},
+        {5, {50, 75}, 15, FLinearColor(.55f, .35f, .07f)},
+        {0, {45, 60}, 40, FLinearColor(.51f, .11f, .13f)},
     };
     static_assert(UE_ARRAY_COUNT(Rules) == static_cast<int32>(EHumanFishingRarity::Count));
     const int32 Index = static_cast<int32>(Rarity);
@@ -88,12 +112,13 @@ int32 UHumanFishingCatalog::GetCatchSeaweedValue(const FHumanFishingCatch& Item)
 {
     const FHumanFishingCatchType* Profile = Types.Find(Item.Type);
     if (!Profile || Item.Size.X < 1 || Item.Size.Y < 1 ||
-        Item.Size.X > UHumanFishingInventory::UpgradedColumns || Item.Size.Y > UHumanFishingInventory::Rows)
+        Item.Size.X > UHumanFishingInventory::MaxColumns || Item.Size.Y > UHumanFishingInventory::MaxRows)
     {
         return 0;
     }
-    constexpr int32 BaseCatchValue = 2;
-    return BaseCatchValue + Item.Size.X * Item.Size.Y * GetRarityRules(Profile->Rarity).SeaweedPerCell;
+    const int32 PerCell = Profile->SeaweedPerCellOverride > 0 ? Profile->SeaweedPerCellOverride
+        : GetRarityRules(Profile->Rarity).SeaweedPerCell;
+    return Item.Size.X * Item.Size.Y * PerCell;
 }
 
 const FHumanFishingCatch* UHumanFishingInventory::FindCatch(int32 Id) const
@@ -103,18 +128,18 @@ const FHumanFishingCatch* UHumanFishingInventory::FindCatch(int32 Id) const
 
 bool UHumanFishingInventory::CanPlace(FIntPoint Cell, FIntPoint Size, int32 IgnoreId) const
 {
-    return CanPlaceCatch(Progress.Catches, Cell, Size, IgnoreId, GetColumns());
+    return CanPlaceCatch(Progress.Catches, Cell, Size, IgnoreId, GetColumns(),GetRows());
 }
 
 bool UHumanFishingInventory::TryAddCatch(FName Type, FIntPoint Size)
 {
-    if (Type.IsNone() || Size.X < 1 || Size.X > GetColumns() || Size.Y < 1 || Size.Y > Rows ||
+    if (Type.IsNone() || Size.X < 1 || Size.X > GetColumns() || Size.Y < 1 || Size.Y > GetRows() ||
         Progress.NextId == MAX_int32)
     {
         return false;
     }
 
-    for (int32 Row = 0; Row <= Rows - Size.Y; ++Row)
+    for (int32 Row = 0; Row <= GetRows() - Size.Y; ++Row)
     {
         for (int32 Column = 0; Column <= GetColumns() - Size.X; ++Column)
         {
@@ -215,7 +240,7 @@ float UHumanFishingInventory::GetLoadFraction() const
     {
         Used += Catch.Size.X * Catch.Size.Y;
     }
-    return FMath::Clamp(static_cast<float>(Used) / (GetColumns() * Rows), 0.f, 1.f);
+    return FMath::Clamp(static_cast<float>(Used) / GetCapacity(), 0.f, 1.f);
 }
 
 bool UHumanFishingInventory::StealMostValuableCatch(const UHumanFishingCatalog* Catalog, FHumanFishingCatch& OutStolen)
@@ -249,6 +274,7 @@ int32 UHumanFishingInventory::RedeemCatches(const UHumanFishingCatalog* Catalog)
     Progress.Catches.Reset();
     Progress.Seaweed += Value;
     NotifyChange();
+    UHumanFishingTutorial::Notify(this,TEXT("Sold"));
     return Value;
 }
 
@@ -258,7 +284,7 @@ int32 UHumanFishingInventory::RedeemCatch(const UHumanFishingCatalog* Catalog,in
     const int32 Value=Catch && Catalog?Catalog->GetCatchSeaweedValue(*Catch):0;
     if(Value<=0 || Progress.Seaweed>MAX_int32-Value)return 0;
     Progress.Catches.RemoveAll([CatchId](const FHumanFishingCatch& C){return C.Id==CatchId;});
-    Progress.Seaweed+=Value;NotifyChange();return Value;
+    Progress.Seaweed+=Value;NotifyChange();UHumanFishingTutorial::Notify(this,TEXT("Sold"));return Value;
 }
 
 void UHumanFishingInventory::ToggleBait()
@@ -300,7 +326,7 @@ bool UHumanFishingInventory::BuyBait(EHumanFishingBait Bait, int32 Quantity)
     Progress.Seaweed -= Price * Quantity;
     Count += Quantity;
     NotifyChange();
-    return true;
+    UHumanFishingTutorial::Notify(this,TEXT("Purchased"));UHumanFishingTutorial::Notify(this,TEXT("Bait"));return true;
 }
 
 bool UHumanFishingInventory::ReserveSelectedBait()
@@ -331,12 +357,25 @@ void UHumanFishingInventory::FinishBaitUse(bool bRetrieveBeforeHook)
 
 bool UHumanFishingInventory::BuyCoveKey()
 {
-    return BuyUpgrade(CoveKeyCost, Progress.bHasCoveKey);
+    if(!BuyUpgrade(CoveKeyCost, Progress.bHasCoveKey))return false;UHumanFishingTutorial::Notify(this,TEXT("KeyCove"));return true;
+}
+
+bool UHumanFishingInventory::BuyMoonlitRuinsKey()
+{
+    if(!BuyUpgrade(MoonlitRuinsKeyCost, Progress.bHasMoonlitRuinsKey))return false;UHumanFishingTutorial::Notify(this,TEXT("KeyMoon"));return true;
 }
 
 bool UHumanFishingInventory::BuyBackpackUpgrade()
 {
-    return BuyUpgrade(BackpackUpgradeCost, Progress.bHasBackpackUpgrade);
+    const int32 Cost=GetBackpackUpgradeCost();
+    if(Cost<=0 || Progress.Seaweed<Cost)return false;
+    Progress.Seaweed-=Cost;Progress.BackpackTier=GetBackpackTier()+1;
+    Progress.bHasBackpackUpgrade=true;NotifyChange();UHumanFishingTutorial::Notify(this,TEXT("Purchased"));return true;
+}
+int32 UHumanFishingInventory::GetBackpackUpgradeCost() const
+{
+    static constexpr int32 Costs[]={50,80,120,180};
+    return IsBackpackMaxed()?0:Costs[GetBackpackTier()];
 }
 
 bool UHumanFishingInventory::BuyJellyshock(int32 Quantity)
@@ -346,7 +385,7 @@ bool UHumanFishingInventory::BuyJellyshock(int32 Quantity)
     Progress.Seaweed -= Quantity * JellyshockCost;
     Progress.JellyshockCount += Quantity;
     NotifyChange();
-    return true;
+    UHumanFishingTutorial::Notify(this,TEXT("Purchased"));UHumanFishingTutorial::Notify(this,TEXT("Blue"));return true;
 }
 
 bool UHumanFishingInventory::ConsumeJellyshock()
@@ -360,7 +399,7 @@ bool UHumanFishingInventory::ConsumeJellyshock()
 bool UHumanFishingInventory::BuyVioletJellyshock(int32 Quantity)
 {
     if(Quantity<=0 || Quantity>Progress.Seaweed/VioletJellyshockCost || Progress.VioletJellyshockCount>MAX_int32-Quantity)return false;
-    Progress.Seaweed-=Quantity*VioletJellyshockCost;Progress.VioletJellyshockCount+=Quantity;NotifyChange();return true;
+    Progress.Seaweed-=Quantity*VioletJellyshockCost;Progress.VioletJellyshockCount+=Quantity;NotifyChange();UHumanFishingTutorial::Notify(this,TEXT("Purchased"));UHumanFishingTutorial::Notify(this,TEXT("Violet"));return true;
 }
 bool UHumanFishingInventory::ConsumeVioletJellyshock()
 {
@@ -370,7 +409,7 @@ bool UHumanFishingInventory::ConsumeVioletJellyshock()
 
 bool UHumanFishingInventory::BuyTidalFins()
 {
-    return BuyUpgrade(TidalFinsCost, Progress.bHasTidalFins);
+    if(!BuyUpgrade(TidalFinsCost, Progress.bHasTidalFins))return false;UHumanFishingTutorial::Notify(this,TEXT("Fins"));return true;
 }
 
 bool UHumanFishingInventory::BuyMudskipper()
@@ -380,7 +419,17 @@ bool UHumanFishingInventory::BuyMudskipper()
 
 bool UHumanFishingInventory::BuyBraidedLine()
 {
-    return BuyUpgrade(BraidedLineCost, Progress.bHasBraidedLine);
+    const int32 Cost=GetLineUpgradeCost();
+    if(Cost<=0 || Progress.Seaweed<Cost)return false;
+    Progress.Seaweed-=Cost;Progress.LineTier=GetLineTier()+1;
+    Progress.bHasBraidedLine=true;NotifyChange();UHumanFishingTutorial::Notify(this,TEXT("Purchased"));return true;
+}
+
+int32 UHumanFishingInventory::GetLineUpgradeCost() const
+{
+    static const int32 Prices[]={BraidedLineCost,30,60,100,160,240,360};
+    const int32 Tier=GetLineTier();
+    return Tier>=0 && Tier<MaxLineTier?Prices[Tier]:0;
 }
 
 bool UHumanFishingInventory::BuyHundredDollarBill()
@@ -397,5 +446,12 @@ bool UHumanFishingInventory::BuyUpgrade(int32 Cost, bool& bOwned)
     Progress.Seaweed -= Cost;
     bOwned = true;
     NotifyChange();
-    return true;
+    UHumanFishingTutorial::Notify(this,TEXT("Purchased"));return true;
 }
+
+void UHumanFishingInventory::SetTutorialEnabled(bool Enabled,bool Reset)
+{Progress.bTutorialEnabled=Enabled;if(Reset){Progress.TutorialSeen.Reset();Progress.TutorialSteps.Reset();}NotifyChange();}
+void UHumanFishingInventory::MarkTutorialTip(FName Id)
+{if(!Id.IsNone() && !Progress.TutorialSeen.Contains(Id)){Progress.TutorialSeen.Add(Id);NotifyChange();}}
+void UHumanFishingInventory::MarkTutorialStep(FName Id)
+{if(!Id.IsNone() && !Progress.TutorialSteps.Contains(Id)){Progress.TutorialSteps.Add(Id);NotifyChange();}}

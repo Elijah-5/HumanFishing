@@ -9,13 +9,35 @@
 #include "EngineUtils.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
+#include "Components/StaticMeshComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Pawn.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformFileManager.h"
 #include "HumanFishingInventory.h"
+#include "HumanFishingOceanThreat.h"
+#include "GameFramework/PlayerInput.h"
+#include "GameFramework/HUD.h"
+#include "Components/TextRenderComponent.h"
+#include "HumanFishingAudio.h"
+#include "HumanFishingBeachCrowd.h"
+#include "AIController.h"
+#include "NavigationSystem.h"
+#include "NavigationPath.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "HumanFishingUIAction.h"
+#include "AudioDevice.h"
+#include "UObject/UnrealType.h"
+#include "Misc/ConfigCacheIni.h"
 #include "HumanFishingAbilities.h"
 #include "HumanFishingSharkAnimation.h"
+#include "HumanFishingVisitorAnimation.h"
+#include "Animation/AnimSequence.h"
 #include "HumanFishingPlayerUI.h"
 #include "HumanFishingSave.h"
 #include "HumanFishingShopMenu.h"
@@ -23,6 +45,8 @@
 #include "HumanFishingJellyshock.h"
 #include "Components/BoxComponent.h"
 #include "HumanFishingTravelZone.h"
+#include "HumanFishingGallery.h"
+#include "HumanFishingTutorial.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
@@ -31,6 +55,10 @@
 #include "ShaderCompiler.h"
 #include "Framework/Application/SlateApplication.h"
 #include "InputCoreTypes.h"
+#include "Widgets/SWindow.h"
+#include "Widgets/SViewport.h"
+#include "Widgets/Text/STextBlock.h"
+#include "Widgets/Layout/SScrollBox.h"
 
 namespace
 {
@@ -40,6 +68,41 @@ struct FStandaloneValidation
     double Next=FPlatformTime::Seconds()+3, Started=FPlatformTime::Seconds();
     bool bFailed=false;
     bool bQuick=FParse::Param(FCommandLine::Get(),TEXT("HFQuickSmoke"));
+    bool bMoon=FParse::Param(FCommandLine::Get(),TEXT("HFMoonSmoke"));
+    bool bDrag=FParse::Param(FCommandLine::Get(),TEXT("HFDragSmoke"));
+    bool bLine=FParse::Param(FCommandLine::Get(),TEXT("HFLineSmoke"));
+    bool bUpdate=FParse::Param(FCommandLine::Get(),TEXT("HFGameplayUpdate"));
+    bool bGallery=FParse::Param(FCommandLine::Get(),TEXT("HFGallerySmoke"));
+    bool bOnboarding=FParse::Param(FCommandLine::Get(),TEXT("HFOnboardingSmoke"));
+    FString TutorialClip;
+    double TutorialClipAt=0., TutorialMovieAt=0., PointerAt=0.;
+    bool bPointerTween=false;
+    FVector2D PointerStart;
+    int32 ArrivalSounds=0;
+    TWeakObjectPtr<AActor> SpawnBlocker;
+    bool bGalleryCloseView=false;
+    bool bSendGalleryWheel=false;
+    double NextGalleryWheel=0.,GalleryReelStarted=0.,GalleryClock=0.;
+    int32 GalleryCaptureBase=0;
+    TWeakObjectPtr<ACharacter> QTEOracle;
+    TWeakObjectPtr<AHumanFishingBeachCrowd> QTECrowd;
+    FGuid PersistentShark;
+    double OceanClockBefore=0.,StunDeadline=0.;
+    bool bAutoQTEClick=false;
+    bool bRecordedQTE=false;
+    double NextValidationClick=0.;
+    bool bMotion=FParse::Param(FCommandLine::Get(),TEXT("HFMotionSmoke"));
+    TArray<TWeakObjectPtr<ACharacter>> MotionVisitors;
+    bool bRecordMotion=FParse::Param(FCommandLine::Get(),TEXT("HFRecordMotion"));
+    TWeakObjectPtr<ACharacter> RecordingOracle;
+    int32 DragId=INDEX_NONE,DragBalance=0,DragValue=0,SaleSounds=0;
+    FVector2D DragPosition,DragDestination;
+    TArray<double> MoonFrameMs;
+    TWeakObjectPtr<UWorld> ShaderWarmWorld;
+    bool bPausedBeforeWarm=false;
+    double DelayBeforeWarm=0;
+    TWeakObjectPtr<ACharacter> MoonOracle;
+    TWeakObjectPtr<ACameraActor> MoonCamera;
     bool bReadmeCapture=FParse::Param(FCommandLine::Get(),TEXT("HFReadmeCapture"));
     double NextFrame=0;
     int32 DemoFrame=0;
@@ -77,9 +140,57 @@ struct FStandaloneValidation
         if (GEngine->GameViewport && GEngine->GameViewport->Viewport)
         { auto Size=GEngine->GameViewport->Viewport->GetSizeXY(); UE_LOG(LogTemp,Display,TEXT("HF_CAPTURE %s %dx%d"),*PendingScreenshot,Size.X,Size.Y); }
         PendingScreenshot.Reset();
+        if(bUpdate || bGallery)NextFrame=FPlatformTime::Seconds()+.5;
     }
     void CaptureDemo(double Now)
     {
+        if(!TutorialClip.IsEmpty() && Now-TutorialClipAt<3. && Now>=NextFrame && GEngine->GameViewport->Viewport->GetSizeXY().X<=1920)
+        {
+            const FString Dir=FPaths::ProjectSavedDir()/TEXT("Validation/TutorialFrames")/TutorialClip;
+            IFileManager::Get().MakeDirectory(*Dir,true);
+            const FString Frame=FString::Printf(TEXT("%05d"),DemoFrame++);
+            FScreenshotRequest::RequestScreenshot(Dir/(Frame+TEXT(".png")),true,false);
+            if(TutorialClip==TEXT("Gallery"))if(auto Viewport=GEngine->GameViewport->GetGameViewportWidget())
+            {const auto& G=Viewport->GetCachedGeometry();const auto P=G.AbsoluteToLocal(FSlateApplication::Get().GetCursorPos())/G.GetLocalSize()*FVector2D(GEngine->GameViewport->Viewport->GetSizeXY());
+             FFileHelper::SaveStringToFile(FString::Printf(TEXT("{\"x\":%.2f,\"y\":%.2f}"),P.X,P.Y),*(Dir/(Frame+TEXT(".json"))));}
+            NextFrame=Now+.125;return;
+        }
+        if(bGallery && Step>=3 && Step<=8 && GEngine->GameViewport->Viewport->GetSizeXY().X<=1920)
+        {
+            if(Step==3 && !bGalleryCloseView && Now>=Next-2.)
+            {
+                if(auto* W=World())for(TActorIterator<AHumanFishingGallery> It(W);It;++It)
+                {auto* PC=W->GetFirstPlayerController();auto* Camera=PC?Cast<ACameraActor>(PC->GetViewTarget()):nullptr;
+                 if(Camera){Camera->SetActorLocation(It->GetActorTransform().TransformPosition(FVector(332.5f,65,215)));
+                     Camera->SetActorRotation((It->GetActorTransform().TransformPosition(FVector(332.5f,-290,210))-Camera->GetActorLocation()).Rotation());
+                     Screenshot(TEXT("GalleryOracle1280"),.2);}break;}
+                bGalleryCloseView=true;
+            }
+            if(Now<NextFrame)return;
+            const FString Dir=FPaths::ProjectSavedDir()/TEXT("Validation/ReadmeFrames/pearl-conservatory");
+            IFileManager::Get().MakeDirectory(*Dir,true);
+            FScreenshotRequest::RequestScreenshot(Dir/FString::Printf(TEXT("%05d.png"),DemoFrame++),true,false);
+            NextFrame=Now+.2;return;
+        }
+        if(bUpdate && Step>=7 && Step<=10)
+        {
+            if(GEngine->GameViewport->Viewport->GetSizeXY().X>1920)return;
+            if(Now<NextFrame)return;
+            const FString Dir=FPaths::ProjectSavedDir()/TEXT("Validation/ReadmeFrames/click-qte");
+            IFileManager::Get().MakeDirectory(*Dir,true);
+            FScreenshotRequest::RequestScreenshot(Dir/FString::Printf(TEXT("%05d-ClickQTE.png"),DemoFrame++),false,false);
+            NextFrame=Now+.16;return;
+        }
+
+        if(bRecordMotion && bMotion && Step>=7 && Step<=10 && RecordingOracle.IsValid())
+        {
+            if(Now<NextFrame)return;
+            const TCHAR* Stage=Step==7?TEXT("Walking"):Step==8?TEXT("Idle"):Step==9?TEXT("Struggling"):TEXT("InWater");
+            const FString Dir=FPaths::ProjectSavedDir()/TEXT("Validation/OracleMotionFrames");
+            IFileManager::Get().MakeDirectory(*Dir,true);
+            FScreenshotRequest::RequestScreenshot(Dir/FString::Printf(TEXT("%05d-%s.png"),DemoFrame++,Stage),false,false);
+            NextFrame=Now+.10;return;
+        }
         if(!bReadmeCapture || !bQuick || Now<NextFrame)return;
         const TCHAR* Clip=Step==2 || Step==3?TEXT("shop-expansion"):
             Step==6 || Step==7?TEXT("jellyshock-stun"):
@@ -104,17 +215,127 @@ struct FStandaloneValidation
         Check(!UHumanFishingBlueprintLibrary::CanUseFishingInput(Fish),TEXT("Entrance blocks fishing input"));
         if (bTravel) Z->Interact();
     }
-    bool Tick(float)
+    TSharedPtr<SWidget> FindWidget(TSharedRef<SWidget> Root,const FString& Type,const FString& Text=FString())
+    {
+        if(!Root->GetVisibility().IsVisible())return nullptr;
+        if(Root->GetTypeAsString()==Type && (Text.IsEmpty() || StaticCastSharedRef<STextBlock>(Root)->GetText().ToString()==Text))return Root;
+        FChildren* Children=Root->GetChildren();
+        for(int32 N=0;N<Children->Num();++N)if(auto Found=FindWidget(Children->GetChildAt(N),Type,Text))return Found;
+        return nullptr;
+    }
+    TSharedPtr<SWidget> FindWidget(const FString& Type,const FString& Text=FString())
+    {auto Window=GEngine->GameViewport->GetWindow();return Window.IsValid()?FindWidget(Window->GetContent(),Type,Text):nullptr;}
+    void Mouse(FVector2D At,bool bDown,bool bUp=false)
+    {
+        auto& Slate=FSlateApplication::Get();TSet<FKey> Buttons;if(bDown)Buttons.Add(EKeys::LeftMouseButton);
+        FPointerEvent Event(0,At,DragPosition,Buttons,(bUp || bDown)?EKeys::LeftMouseButton:EKeys::Invalid,0,FModifierKeysState());
+        Slate.SetCursorPos(At);
+        if(bUp)Slate.ProcessMouseButtonUpEvent(Event);
+        else Slate.ProcessMouseMoveEvent(Event,false);
+        DragPosition=At;
+    }
+    void PointerDrag(FVector2D From,FVector2D To)
+    {
+        DragPosition=From;Mouse(From,false);auto& Slate=FSlateApplication::Get();TSet<FKey> Pressed;Pressed.Add(EKeys::LeftMouseButton);
+        FPointerEvent Down(0,From,From,Pressed,EKeys::LeftMouseButton,0,FModifierKeysState());
+        Slate.ProcessMouseButtonDownEvent(GEngine->GameViewport->GetWindow()->GetNativeWindow(),Down);Mouse(From+FVector2D(15,0),true);
+        Check(Slate.IsDragDropping(),TEXT("Gallery real pointer drag starts"));PointerStart=From;DragDestination=To;PointerAt=FPlatformTime::Seconds();bPointerTween=true;
+    }
+    FVector2D BerthCenter(const TCHAR* Number)
+    {auto W=FindWidget(TEXT("STextBlock"),Number);while(W && W->GetTypeAsString()!=TEXT("SGalleryBerth"))W=W->GetParentWidget();
+     Check(W.IsValid(),TEXT("Real berth geometry is available"));return W?W->GetCachedGeometry().LocalToAbsolute(W->GetCachedGeometry().GetLocalSize()*.5):FVector2D::ZeroVector;}
+    void StartTutorialClip(const TCHAR* Clip,double Now)
+    {TutorialClip=Clip;TutorialClipAt=Now;NextFrame=Now;DemoFrame=0;}
+    void BeginDrag(UHumanFishingInventory* I,int32 Side,bool bShop,bool bAbove=false,bool bOutside=false)
+    {
+        auto Grid=FindWidget(TEXT("SBackpackGrid"));Check(Grid.IsValid() && !I->GetCatches().IsEmpty(),TEXT("Visible backpack grid accepts real pointer input"));if(!Grid || I->GetCatches().IsEmpty())return;
+        const auto& Catch=I->GetCatches()[0];DragId=Catch.Id;const auto G=Grid->GetCachedGeometry();const auto S=G.GetLocalSize();
+        const FVector2D Cell(S.X/I->GetColumns(),S.Y/I->GetRows());
+        DragPosition=G.LocalToAbsolute(FVector2D((Catch.Cell.X+.5)*Cell.X,(Catch.Cell.Y+.5)*Cell.Y));
+        auto& Slate=FSlateApplication::Get();Slate.SetCursorPos(DragPosition);
+        TSet<FKey> Pressed;Pressed.Add(EKeys::LeftMouseButton);
+        FPointerEvent Down(0,DragPosition,DragPosition,Pressed,EKeys::LeftMouseButton,0,FModifierKeysState());
+        Slate.ProcessMouseButtonDownEvent(GEngine->GameViewport->GetWindow()->GetNativeWindow(),Down);
+        Mouse(DragPosition+FVector2D(15,0),true);
+        DragDestination=bAbove?G.LocalToAbsolute(FVector2D(S.X/2,-20)):
+            G.LocalToAbsolute(FVector2D(Side<0?-(bShop?36:94):S.X+(bShop?36:94),S.Y/2));
+        if(bOutside)DragDestination=GEngine->GameViewport->GetWindow()->GetPositionInScreen()-FVector2D(20,20);
+        Mouse(DragDestination,true);
+        Check(Slate.IsDragDropping(),TEXT("Real Slate drag operation started"));
+    }
+    bool ClickText(const TCHAR* Text)
+    {
+        auto Label=FindWidget(TEXT("STextBlock"),Text);if(!Label)return false;
+        const auto G=Label->GetCachedGeometry();const auto At=G.LocalToAbsolute(G.GetLocalSize()/2);
+        Mouse(At,false); // Route the hover transition before pressing the button.
+        auto& Slate=FSlateApplication::Get();TSet<FKey> Pressed;Pressed.Add(EKeys::LeftMouseButton);
+        FPointerEvent Down(0,At,At,Pressed,EKeys::LeftMouseButton,0,FModifierKeysState());
+        Slate.ProcessMouseButtonDownEvent(GEngine->GameViewport->GetWindow()->GetNativeWindow(),Down);Mouse(At,false,true);return true;
+    }
+    AActor* Fishing(UWorld* W)
+    {for(TActorIterator<AActor> It(W);It;++It)if(It->FindFunction(TEXT("StartReeling")) && FindFProperty<FStructProperty>(It->GetClass(),TEXT("FishingWaterMin")))return *It;return nullptr;}
+    double Number(AActor* A,const TCHAR* Name)
+    {if(!A)return 0.;auto* P=FindFProperty<FNumericProperty>(A->GetClass(),Name);if(!P)return 0.;auto* Data=P->ContainerPtrToValuePtr<void>(A);return P->IsInteger()?double(P->GetSignedIntPropertyValue(Data)):P->GetFloatingPointPropertyValue(Data);}
+    void SetNumber(AActor* A,const TCHAR* Name,double Value)
+    {if(auto* P=FindFProperty<FNumericProperty>(A->GetClass(),Name)){auto* Data=P->ContainerPtrToValuePtr<void>(A);if(P->IsInteger())P->SetIntPropertyValue(Data,int64(Value));else P->SetFloatingPointPropertyValue(Data,Value);}}
+    void ProbeShore(UWorld* W,APawn* Fish,APlayerController* PC)
+    {
+        auto* A=Fishing(W);Check(A!=nullptr,TEXT("Fishing Blueprint is present"));if(!A)return;
+        auto VectorField=[&](const TCHAR* Name){auto* P=FindFProperty<FStructProperty>(A->GetClass(),Name);return P?*P->ContainerPtrToValuePtr<FVector>(A):FVector::ZeroVector;};
+        const auto Min=VectorField(TEXT("FishingWaterMin")),Max=VectorField(TEXT("FishingWaterMax"));
+        Check(Min.Y<=-2999 && Max.Y>=2999,TEXT("Fishing bounds cover the expanded 6000-unit coast"));
+        for(float Y:{-2400.f,0.f,2400.f})
+        {
+            const auto* Route=UNavigationSystemV1::FindPathToLocationSynchronously(W,FVector(1450,Y,60),FVector(120,Y,0));
+            Check(Route && Route->IsValid() && !Route->IsPartial(),TEXT("Expanded coastal lane has a complete navigation path"));
+            Fish->SetActorLocation(FVector(-500,Y,-10));PC->SetControlRotation(FRotator(-20,0,0));
+            if(auto* Character=Cast<ACharacter>(Fish))Character->GetCharacterMovement()->SetMovementMode(MOVE_Flying);
+            if(auto* F=A->FindFunction(TEXT("BeginFishingAim")))A->ProcessEvent(F,nullptr);
+            if(auto* F=A->FindFunction(TEXT("UpdateAim")))A->ProcessEvent(F,nullptr);
+            const auto End=VectorField(TEXT("CastEnd"));
+            Check(Number(A,TEXT("Phase"))==1 && FMath::Abs(End.Y-Y)<200 && End.X>0,TEXT("Aim reaches sand at each expanded coastal section"));
+            if(auto* F=A->FindFunction(TEXT("ResetFishing")))A->ProcessEvent(F,nullptr);
+        }
+    }
+    void SelectFirstBackpack(UHumanFishingInventory* Inventory)
+    {
+        auto Grid=FindWidget(TEXT("SBackpackGrid"));Check(Grid.IsValid() && !Inventory->GetCatches().IsEmpty(),TEXT("Gallery exposes a usable backpack"));if(!Grid || Inventory->GetCatches().IsEmpty())return;
+        const auto& Catch=Inventory->GetCatches()[0];const auto G=Grid->GetCachedGeometry();
+        const FVector2D Cell(G.GetLocalSize().X/Inventory->GetColumns(),G.GetLocalSize().Y/Inventory->GetRows());
+        const auto At=G.LocalToAbsolute(FVector2D((Catch.Cell.X+.5)*Cell.X,(Catch.Cell.Y+.5)*Cell.Y));
+        Mouse(At,false);TSet<FKey> Buttons;Buttons.Add(EKeys::LeftMouseButton);FPointerEvent Down(0,At,At,Buttons,EKeys::LeftMouseButton,0,FModifierKeysState());
+        FSlateApplication::Get().ProcessMouseButtonDownEvent(GEngine->GameViewport->GetWindow()->GetNativeWindow(),Down);Mouse(At,false,true);
+    }
+    bool Tick(float Delta)
     {
         const double Now=FPlatformTime::Seconds();
+        if(bMoon && Step==6 && Delta>0 && Delta<.25f)MoonFrameMs.Add(Delta*1000.);
         if (Now-Started>600) { Check(false,TEXT("Fixture timed out")); Finish(); return false; }
         if(GShaderCompilingManager)
         {
             // Uncooked -game sessions do not have the editor's shader finalize tick.
             GShaderCompilingManager->ProcessAsyncResults(true,false);
+            if(GShaderCompilingManager->IsCompiling())
+            {
+                if(!ShaderWarmWorld.IsValid())if(auto* Warm=World())
+                {ShaderWarmWorld=Warm;bPausedBeforeWarm=Warm->IsPaused();DelayBeforeWarm=FMath::Max(0.,Next-Now);UGameplayStatics::SetGamePaused(Warm,true);}
+                return true;
+            }
+            if(ShaderWarmWorld.IsValid())
+            {UGameplayStatics::SetGamePaused(ShaderWarmWorld.Get(),bPausedBeforeWarm);ShaderWarmWorld.Reset();Next=Now+DelayBeforeWarm;}
         }
         if(!PendingScreenshot.IsEmpty() && Now>=ScreenshotAt)CapturePending();
+        if(bPointerTween)Mouse(FMath::Lerp(PointerStart,DragDestination,FMath::Clamp((Now-PointerAt)/1.2,0.,1.)),true);
         CaptureDemo(Now);
+        if(bGallery && bAutoQTEClick && QTECrowd.IsValid() && QTECrowd->GetActiveClickQTE() && !bRecordedQTE)
+        {StartTutorialClip(TEXT("QTE"),Now);bRecordedQTE=true;}
+        if((bUpdate || bGallery) && bAutoQTEClick && QTECrowd.IsValid())
+            if(const auto* Q=QTECrowd->GetActiveClickQTE();Q && Q->Phase==EHumanFishingQTEPhase::Active && Now>=NextValidationClick)
+                if(auto* PC=World()?World()->GetFirstPlayerController():nullptr)
+                {PC->InputKey(FInputKeyParams(EKeys::LeftMouseButton,IE_Pressed,1.));PC->InputKey(FInputKeyParams(EKeys::LeftMouseButton,IE_Released,0.));NextValidationClick=Now+.22;}
+        if(bGallery && bSendGalleryWheel && Now>=NextGalleryWheel)
+            if(auto* Controller=World()?World()->GetFirstPlayerController():nullptr)
+            {Controller->InputKey(FInputKeyParams(EKeys::MouseScrollUp,IE_Pressed,1.));Controller->InputKey(FInputKeyParams(EKeys::MouseWheelAxis,1.,Delta,1));Controller->InputKey(FInputKeyParams(EKeys::MouseScrollUp,IE_Released,0.));NextGalleryWheel=Now+.32;}
         if (Now<Next) return true;
         UWorld* W=World(); if (!W || !W->GetGameInstance()) return true;
         auto* PC=UGameplayStatics::GetPlayerController(W,0);
@@ -124,9 +345,560 @@ struct FStandaloneValidation
         auto* Save=W->GetGameInstance()->GetSubsystem<UHumanFishingSaveSubsystem>();
         const FName Level(*UGameplayStatics::GetCurrentLevelName(W));
         if (!PC || !I || !Save) return true;
+        if(bOnboarding)
+        {
+            if(Step>0 && !UI)return true;
+            if(Step>=1 && Step<=7 && Level!=Save->ShoreLevel)return true;
+            if(Step>=8 && Level!=Save->OceanLevel)return true;
+            auto* T=UHumanFishingTutorial::Get(UI);auto* Threat=W->GetGameInstance()->GetSubsystem<UHumanFishingOceanThreatSubsystem>();
+            UE_LOG(LogTemp,Display,TEXT("HF_ONBOARDING_STEP %d"),Step);
+            switch(Step)
+            {
+            case 0:Check(Save->StartSlot(W,0,true),TEXT("Create isolated onboarding slot"));break;
+            case 1:
+                Check(T && T->IsEnabled(),TEXT("New game enables contextual tutorials"));
+                Fish->SetActorLocation(FVector(-500,0,-10));PC->SetControlRotation(FRotator(-20,0,0));
+                if(auto* C=Cast<ACharacter>(Fish)){C->GetCharacterMovement()->StopMovementImmediately();C->GetCharacterMovement()->SetMovementMode(MOVE_Flying);}break;
+            case 2:
+                Check(T && T->Active() && T->Active()->Id==TEXT("Cast") && UGameplayStatics::IsGamePaused(W),TEXT("First shoreline encounter pauses for cast tutorial"));
+                if(T){TutorialMovieAt=T->MovieTime();Check(T->GetAtlas()!=nullptr,TEXT("Cast teaching atlas loads"));}Screenshot(TEXT("TutorialCast1280"));break;
+            case 3:
+                Check(T && T->MovieTime()>TutorialMovieAt+1.,TEXT("Teaching animation advances while gameplay is paused"));
+                if(T){T->Dismiss();T->Request(TEXT("Cast"));}Check(!UGameplayStatics::IsGamePaused(W),TEXT("Continue restores gameplay"));break;
+            case 4:
+                Check(T && !T->Active() && I->GetProgress().TutorialSeen.Contains(TEXT("Cast")),TEXT("Completed contextual tutorial does not repeat"));
+                if(T)T->SetEnabled(false);
+                if(auto* A=Fishing(W)){if(auto* F=A->FindFunction(TEXT("BeginFishingAim")))A->ProcessEvent(F,nullptr);if(auto* F=A->FindFunction(TEXT("UpdateAim")))A->ProcessEvent(F,nullptr);}
+                StartTutorialClip(TEXT("Cast"),Now);break;
+            case 5:
+                if(auto* A=Fishing(W)){Check(Number(A,TEXT("Phase"))==1,TEXT("Cast demonstration begins with actual aim"));if(auto* F=A->FindFunction(TEXT("TryCastBait")))A->ProcessEvent(F,nullptr);}break;
+            case 6:
+                Check(Number(Fishing(W),TEXT("Phase"))>=2,TEXT("Teaching demonstration launches real bait"));TutorialClip.Reset();
+                if(auto* A=Fishing(W))if(auto* F=A->FindFunction(TEXT("ResetFishing")))A->ProcessEvent(F,nullptr);
+                if(T){T->SetEnabled(true);T->Preview(TEXT("QTE"));}Screenshot(TEXT("TutorialQTE1280"));break;
+            case 7:
+                Check(T && T->IsModalOpen() && T->GetAtlas(),TEXT("QTE tutorial can be replayed from help"));
+                if(T){T->Dismiss();T->SetEnabled(false);}Save->Flush();UGameplayStatics::OpenLevel(W,Save->OceanLevel);break;
+            case 8:
+                I->SetSeaweed(100);Check(I->BuyExhibitSlot(),TEXT("Purchase a real first gallery berth"));
+                Check(I->TryAddCatch(TEXT("Farmer"),UI->GetCatalog()->Types[TEXT("Farmer")].Size),TEXT("Prepare first display tutorial catch"));
+                if(T)T->SetEnabled(true);
+                for(TActorIterator<AHumanFishingGallery> It(W);It;++It){Fish->SetActorLocation(It->ConsoleLocation());It->OpenGallery();break;}break;
+            case 9:
+                Check(T && T->Active() && T->Active()->Id==TEXT("Gallery") && UI->IsGalleryOpen() && UGameplayStatics::IsGamePaused(W),TEXT("Contextual gallery movie appears inside the paused management menu"));
+                if(T)Check(T->GetAtlas()!=nullptr,TEXT("Gallery teaching atlas loads"));Screenshot(TEXT("TutorialGallery1280"));break;
+            case 10:
+                {auto Grid=FindWidget(TEXT("SBackpackGrid"));if(Grid && !I->GetCatches().IsEmpty())
+                 {const auto G=Grid->GetCachedGeometry();const auto& C=I->GetCatches()[0];PointerDrag(G.LocalToAbsolute(FVector2D((C.Cell.X+.5)*G.GetLocalSize().X/I->GetColumns(),(C.Cell.Y+.5)*G.GetLocalSize().Y/I->GetRows())),BerthCenter(TEXT("01")));bPointerTween=false;Mouse(DragDestination,true);Mouse(DragDestination,false,true);}
+                 Check(I->GetCatches().IsEmpty() && I->GetExhibits().Num()==1 && T && !T->Active(),TEXT("Successful real deposit completes and dismisses gallery coaching"));}
+                if(T)T->SetEnabled(false);Check(ClickText(TEXT("Close (Esc)")),TEXT("Close tutorial gallery restores normal game input"));
+                Fish->SetActorLocation(FVector(0,1600,-900));if(Threat)Threat->AdvanceValidationClock(60.);break;
+            case 11:
+                if(I->GetProgress().OceanThreat.Sharks.IsEmpty() && Now-Started<90.){Next=Now+.25;return true;}
+                {FVector P;float Left=0.;Check(Threat && Threat->GetArrivalCue(P,Left) && Left>0,TEXT("An arrival cue refers to a successfully spawned shark"));
+                 Check(Threat && Threat->GetSwimBounds().IsInside(P),TEXT("Arrival is inside the playable ocean"));
+                 for(TActorIterator<AHumanFishingShark> It(W);It;++It)if(It->ManagedId.IsValid()){PC->SetControlRotation((It->GetActorLocation()-Fish->GetActorLocation()).Rotation());Check(PC->LineOfSightTo(*It),TEXT("Spawned shark has a clear approach route"));}
+                 if(auto* Audio=UHumanFishingAudioSubsystem::Get(UI))ArrivalSounds=Audio->GetPlayedCount(EHumanFishingSFX::SharkArrival);
+                 Check(ArrivalSounds==1,TEXT("Exactly one alert follows a real arrival"));Screenshot(TEXT("SharkArrival1280"));}break;
+            case 12:
+                if(Threat)Threat->AdvanceValidationClock(12.);
+                for(TActorIterator<AHumanFishingShark> It(W);It;++It)if(It->ManagedId.IsValid()){Threat->Defeat(It->ManagedId);It->Destroy();}
+                {auto* A=W->SpawnActor<AActor>();auto* Box=NewObject<UBoxComponent>(A);A->SetRootComponent(Box);Box->SetBoxExtent(FVector(10000));Box->SetCollisionProfileName(TEXT("BlockAll"));Box->RegisterComponent();SpawnBlocker=A;}
+                if(Threat)Threat->AdvanceValidationClock(400.);break;
+            case 13:
+                {FVector P;float Left=0;Check(I->GetProgress().OceanThreat.Sharks.IsEmpty() && !Threat->GetArrivalCue(P,Left),TEXT("Failed spawn produces no ghost record or directional alert"));
+                 if(auto* Audio=UHumanFishingAudioSubsystem::Get(UI))Check(Audio->GetPlayedCount(EHumanFishingSFX::SharkArrival)==ArrivalSounds,TEXT("Failed retries stay silent"));}
+                if(SpawnBlocker.IsValid())SpawnBlocker->Destroy();Finish();return false;
+            }
+            ++Step;Next=Now+(Step==5?1.:Step==6?2.5:(Step==2 || Step==9)?3.:2.);return true;
+        }
+        if(bGallery)
+        {
+            if(Step>0 && Step!=8 && !UI)return true;
+            if((Step==1 && Level!=Save->ShoreLevel) || (Step>=2 && Step<=7 && Level!=Save->OceanLevel) ||
+               (Step==8 && Level!=Save->MenuLevel) || (Step==10 && Level!=Save->CoveLevel) || (Step>=11 && Level!=Save->MoonlitRuinsLevel))return true;
+            UE_LOG(LogTemp,Display,TEXT("HF_GALLERY_STEP %d"),Step);
+            auto FindGallery=[&]()->AHumanFishingGallery*{for(TActorIterator<AHumanFishingGallery> It(W);It;++It)return *It;return nullptr;};
+            switch(Step)
+            {
+            case 0:Check(Save->StartSlot(W,0,true),TEXT("Create isolated gallery slot"));break;
+            case 1:
+                I->SetSeaweed(6000);while(!I->IsLineMaxed())Check(I->BuyBraidedLine(),TEXT("Purchase each line tier normally"));
+                Check(I->GetLineCapacity()==210,TEXT("Two new line levels reach 210"));
+                for(int32 N=0;N<4;++N)Check(I->BuyExhibitSlot(),TEXT("Buy one exhibit berth at a time"));
+                {int32 Slot=0;for(const FName Type:{FName(TEXT("TideOracle")),FName(TEXT("AstralNavigator")),FName(TEXT("MoonCurator")),FName(TEXT("Farmer")),FName(TEXT("BeachTourist"))})
+                 {const auto& Profile=UI->GetCatalog()->Types[Type];Check(I->TryAddCatch(Type,Profile.Size),TEXT("Prepare a real catalog catch"));const int32 Id=I->GetCatches().Last().Id;if(Slot<4)Check(I->DepositExhibit(Id,Slot),TEXT("Move the original catch into a berth"));++Slot;}}
+                Save->Flush();UGameplayStatics::OpenLevel(W,Save->OceanLevel);break;
+            case 2:
+                if(auto* Gallery=FindGallery())
+                {Check(Gallery->GetDisplayComponentCount()==4,TEXT("Four stored people render with actual game meshes"));
+                 auto* Camera=W->SpawnActor<ACameraActor>();Camera->SetActorLocation(Gallery->GetActorTransform().TransformPosition(FVector(-650,0,260)));
+                 Camera->SetActorRotation((Gallery->GetActorTransform().TransformPosition(FVector(650,0,190))-Camera->GetActorLocation()).Rotation());Camera->GetCameraComponent()->SetFieldOfView(65);PC->SetViewTarget(Camera);Fish->SetActorHiddenInGame(true);}
+                else Check(false,TEXT("Persistent gallery exists in Deep Ocean"));
+                Screenshot(TEXT("GalleryOverview1280"));break;
+            case 3:
+                if(auto* Gallery=FindGallery()){Fish->SetActorLocation(Gallery->ConsoleLocation());Gallery->OpenGallery();}
+                break;
+            case 4:
+                Check(UGameplayStatics::IsGamePaused(W),TEXT("Gallery management pauses the world"));GalleryClock=I->GetProgress().OceanThreat.Clock;
+                Check(ClickText(TEXT("Add berth 5")),TEXT("Actual upgrade button accepts pointer input"));
+                Check(I->GetExhibitCapacity()==5,TEXT("Management purchase adds exactly one berth"));Screenshot(TEXT("GalleryMenu1280"));break;
+            case 5:
+                {auto Grid=FindWidget(TEXT("SBackpackGrid"));const auto G=Grid->GetCachedGeometry();const auto& C=I->GetCatches()[0];
+                 PointerDrag(G.LocalToAbsolute(FVector2D((C.Cell.X+.5)*G.GetLocalSize().X/I->GetColumns(),(C.Cell.Y+.5)*G.GetLocalSize().Y/I->GetRows())),BerthCenter(TEXT("05")));StartTutorialClip(TEXT("Gallery"),Now);}break;
+            case 6:
+                bPointerTween=false;Mouse(DragDestination,false,true);
+                Check(I->GetExhibits().Num()==5 && I->GetCatches().IsEmpty(),TEXT("Deposit frees backpack without cloning"));
+                {auto Grid=FindWidget(TEXT("SBackpackGrid"));const auto G=Grid->GetCachedGeometry();PointerDrag(BerthCenter(TEXT("01")),G.LocalToAbsolute(FVector2D(1.55*G.GetLocalSize().X/I->GetColumns(),1.55*G.GetLocalSize().Y/I->GetRows())));}break;
+            case 7:
+                bPointerTween=false;Mouse(DragDestination,false,true);TutorialClip.Reset();
+                Check(I->GetExhibits().Num()==4 && I->GetCatches().Num()==1 && I->GetCatches()[0].Type==TEXT("TideOracle"),TEXT("Original person returns to the backpack"));
+                {PointerDrag(BerthCenter(TEXT("02")),BerthCenter(TEXT("03")));bPointerTween=false;Mouse(DragDestination,true);Mouse(DragDestination,false,true);
+                 const auto E=I->GetExhibits();Check(E.ContainsByPredicate([](const auto& V){return V.Slot==2 && V.Catch.Type==TEXT("AstralNavigator");}),TEXT("Real pointer swaps occupied berths"));}
+                Check(FMath::Abs(I->GetProgress().OceanThreat.Clock-GalleryClock)<.05,TEXT("Shark clock freezes while the gallery is open"));
+                Check(ClickText(TEXT("Close (Esc)")) && !UGameplayStatics::IsGamePaused(W),TEXT("Close restores gameplay"));
+                Check(Save->Flush() && Save->ReturnToMenu(W),TEXT("Save v9 display collection and return to menu"));break;
+            case 8:Check(Save->StartSlot(W,0,false),TEXT("Continue the v9 display save"));break;
+            case 9:
+                if(Level!=Save->OceanLevel){Next=Now+.2;return true;}
+                Check(I->GetExhibitCapacity()==5 && I->GetExhibits().Num()==4 && I->GetLineCapacity()==210,TEXT("Continue preserves displays and new line levels"));
+                UGameplayStatics::OpenLevel(W,Save->CoveLevel);break;
+            case 10:ProbeShore(W,Fish,PC);UGameplayStatics::OpenLevel(W,Save->MoonlitRuinsLevel);break;
+            case 11:
+                ProbeShore(W,Fish,PC);Save->EnterDeveloperMode(W);I->RedeemCatches(UI->GetCatalog());PC->ConsoleCommand(TEXT("hf.dev spawn Worker"),true);
+                for(TActorIterator<AHumanFishingBeachCrowd> It(W);It;++It)QTECrowd=*It;
+                for(TActorIterator<ACharacter> It(W);It;++It)if(QTECrowd.IsValid() && QTECrowd->GetCatchType(*It)==TEXT("Worker")){QTEOracle=*It;break;}
+                if(auto* Crowd=QTECrowd.Get();Crowd && QTEOracle.IsValid())
+                {
+                    auto* A=Fishing(W);Check(A!=nullptr,TEXT("Actual fishing Blueprint available for scroll regression"));if(!A)break;
+                    PC->ConsoleCommand(TEXT("Log LogTemp Verbose"));
+                    const float Y=Fish->GetActorLocation().Y;
+                    FNavLocation Goal,Start;auto* Nav=FNavigationSystem::GetCurrent<UNavigationSystemV1>(W);
+                    Check(Nav && Nav->ProjectPointToNavigation(FVector(120,Y,0),Goal,FVector(100,100,150)),TEXT("Expanded coast has a reachable shoreline landing"));
+                    Check(Nav && Nav->ProjectPointToNavigation(FVector(1450,Y,0),Start,FVector(400,400,150)),TEXT("Hook fixture starts on clear sand rather than inside a tree"));
+                    QTEOracle->SetActorLocation(Start.Location+FVector(0,0,QTEOracle->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+2.));Crowd->BeginReelSession(QTEOracle.Get(),Cast<ACharacter>(Fish),Goal.Location);QTEOracle->GetCharacterMovement()->MaxWalkSpeed=220.f;
+                    const auto* Route=UNavigationSystemV1::FindPathToLocationSynchronously(W,QTEOracle->GetActorLocation(),Goal.Location,QTEOracle.Get());
+                    Check(Route && Route->IsValid() && !Route->IsPartial(),TEXT("Expanded edge links the visitor to the shoreline"));
+                    if(auto* P=FindFProperty<FObjectPropertyBase>(A->GetClass(),TEXT("ShoreHuman")))P->SetObjectPropertyValue_InContainer(A,QTEOracle.Get());
+                    SetNumber(A,TEXT("Phase"),6);SetNumber(A,TEXT("Interest"),100);SetNumber(A,TEXT("LineCapacity"),210);SetNumber(A,TEXT("LineDurability"),210);
+                    GalleryCaptureBase=I->GetLifetimeCatchCount();GalleryReelStarted=Now;bSendGalleryWheel=true;bAutoQTEClick=true;
+                }
+                else Check(false,TEXT("Worker encounter is present"));break;
+            case 12:
+                Check(Number(Fishing(W),TEXT("Phase"))==7 && Number(Fishing(W),TEXT("LineDurability"))>0,TEXT("Sparse .32-second touchpad pulses keep the real reel session"));
+                Check(QTEOracle.IsValid() && QTEOracle->GetActorLocation().X<1300,TEXT("Sparse pulses actually move the hooked visitor"));
+                bSendGalleryWheel=false;break;
+            case 13:
+                Check(Number(Fishing(W),TEXT("Phase"))==7 && Number(Fishing(W),TEXT("LineDurability"))>0,TEXT("Stopping scroll pauses without an unexplained escape"));
+                bSendGalleryWheel=true;break;
+            case 14:
+                if(I->GetLifetimeCatchCount()==GalleryCaptureBase && Now-GalleryReelStarted<40.)
+                {UE_LOG(LogTemp,Display,TEXT("HF_REEL_DIAGNOSTIC phase=%.0f line=%.1f target=%s qte=%d prompt=%s"),Number(Fishing(W),TEXT("Phase")),Number(Fishing(W),TEXT("LineDurability")),QTEOracle.IsValid()?*QTEOracle->GetActorLocation().ToString():TEXT("gone"),QTECrowd.IsValid()&&QTECrowd->GetActiveClickQTE()?1:0,QTECrowd.IsValid()?*QTECrowd->GetReelPrompt(QTEOracle.Get(),TEXT("Pulling")):TEXT("none"));Next=Now+.5;return true;}
+                Check(I->GetLifetimeCatchCount()==GalleryCaptureBase+1,TEXT("Resume and click QTEs finish one successful capture"));
+                if(auto* Audio=UHumanFishingAudioSubsystem::Get(UI))Check(Audio->GetPlayedCount(EHumanFishingSFX::QTESuccess)>0,TEXT("Continuous scroll resumes after successful click QTE"));
+                bSendGalleryWheel=false;bAutoQTEClick=false;Screenshot(TEXT("TouchpadCatch1280"));break;
+            case 15:Finish();return false;
+            }
+            ++Step;Next=Now+(Step==12?3.:Step==3?4.:2.);return true;
+        }
+        if(bUpdate)
+        {
+            if(Step>0 && !UI)return true;
+            if((Step==1 && Level!=Save->ShoreLevel) || (Step>=2 && Step<=4 && Level!=Save->OceanLevel) ||
+                (Step>=5 && Step<=12 && Level!=Save->MoonlitRuinsLevel) || (Step==13 && Level!=Save->OceanLevel))return true;
+            UE_LOG(LogTemp,Display,TEXT("HF_STANDALONE_UPDATE_STEP %d"),Step);
+            auto* Threat=W->GetGameInstance()->GetSubsystem<UHumanFishingOceanThreatSubsystem>();
+            switch(Step)
+            {
+            case 0:Check(Save->StartSlot(W,0,true),TEXT("Create isolated update slot"));break;
+            case 1:
+                I->SetSeaweed(1000);Check(I->BuyMoonlitRuinsKey(),TEXT("Purchase moon key normally"));Save->Flush();
+                UGameplayStatics::OpenLevel(W,Save->OceanLevel);break;
+            case 2:
+                Check(Threat!=nullptr,TEXT("Persistent ocean director exists"));
+                if(Threat)Threat->AdvanceValidationClock(60.);
+                Fish->SetActorLocation(FVector(0,2050,-850));PC->SetControlRotation(FRotator(0,90,0));break;
+            case 3:
+                if(I->GetProgress().OceanThreat.Sharks.IsEmpty()){Next=Now+.5;return true;}
+                Check(I->GetProgress().OceanThreat.Sharks.Num()==1,TEXT("Only one distant arrival after elapsed time"));
+                for(TActorIterator<AHumanFishingShark> It(W);It;++It)if(It->ManagedId.IsValid())
+                {PersistentShark=It->ManagedId;It->ApplyStun(180.f);Check(It->GetStunTimeRemaining()>179.f,TEXT("Blue capsule duration supports three minutes"));break;}
+                OceanClockBefore=I->GetProgress().OceanThreat.Clock;
+                StunDeadline=I->GetProgress().OceanThreat.Sharks[0].StunnedUntil;Save->Flush();
+                for(float Z:{-700.f,-850.f,-1050.f})
+                {
+                    Fish->SetActorLocation(FVector(0,2050,Z));FHitResult Hit;
+                    Fish->SetActorLocation(FVector(0,2600,Z),true,&Hit);
+                    if(Hit.bBlockingHit)UE_LOG(LogTemp,Error,TEXT("HF_GATE_BLOCK %s component=%s at=%s"),Hit.GetActor()?*Hit.GetActor()->GetPathName():TEXT("none"),Hit.GetComponent()?*Hit.GetComponent()->GetPathName():TEXT("none"),*Hit.ImpactPoint.ToString());
+                    Check(!Hit.bBlockingHit && Fish->GetActorLocation().Y>2550,TEXT("Fish reaches moon gate directly from the front"));
+                }
+                Fish->SetActorLocation(FVector(0,2400,-850));Screenshot(TEXT("MoonGateFront1280"));break;
+            case 4:
+                Check(!UI->GetTravelPrompt().IsEmpty(),TEXT("Screen-space entrance instruction is present"));
+                if(auto* Z=Zone(W,Save->MoonlitRuinsLevel))
+                {TArray<UTextRenderComponent*> Texts;Z->GetComponents(Texts);
+                 for(auto* C:Texts){Check(!C->IsVisible(),TEXT("Nearby world label does not overlap the HUD instruction"));}
+                 Z->Interact();}break;
+            case 5:
+                Check(I->GetProgress().OceanThreat.Clock>OceanClockBefore,TEXT("Ocean clock advances on the beach"));
+                Check(I->GetProgress().OceanThreat.Sharks.Num()==1 && I->GetProgress().OceanThreat.Sharks[0].Id==PersistentShark,TEXT("Travel retains the same shark"));
+                Check(FMath::Abs(I->GetProgress().OceanThreat.Sharks[0].StunnedUntil-StunDeadline)<.1,TEXT("Travel retains stun deadline"));
+                Save->EnterDeveloperMode(W);PC->ConsoleCommand(TEXT("hf.dev spawn TideOracle"),true);
+                for(TActorIterator<AHumanFishingBeachCrowd> It(W);It;++It)QTECrowd=*It;
+                for(TActorIterator<ACharacter> It(W);It;++It)if(It->GetMesh()->GetSkeletalMeshAsset()==UI->GetCatalog()->Types[TEXT("TideOracle")].BeachMesh){QTEOracle=*It;break;}
+                Check(QTECrowd.IsValid() && QTEOracle.IsValid(),TEXT("Oracle QTE encounter is ready"));
+                if(QTECrowd.IsValid() && QTEOracle.IsValid())
+                {
+                    if(auto* AI=Cast<AAIController>(QTEOracle->GetController()))AI->StopMovement();
+                    QTEOracle->GetCharacterMovement()->DisableMovement();
+                    QTEOracle->SetActorRotation(FRotator::ZeroRotator);
+                    const FVector Here=QTEOracle->GetActorLocation();
+                    if(auto* HUD=PC->GetHUD())HUD->bShowHUD=false;
+                    QTECrowd->BeginReelSession(QTEOracle.Get(),Cast<ACharacter>(Fish),FVector(50,Here.Y,-10));QTECrowd->SetReelInput(QTEOracle.Get(),true);
+                    auto* Camera=W->SpawnActor<ACameraActor>(Here+FVector(600,220,230),FRotator::ZeroRotator);
+                    Camera->SetActorRotation((Here+FVector(0,0,5)-Camera->GetActorLocation()).Rotation());Camera->GetCameraComponent()->SetFieldOfView(49);PC->SetViewTarget(Camera);
+                    Fish->SetActorHiddenInGame(true);
+                }break;
+            case 6:
+                if(!QTECrowd.IsValid() || !QTECrowd->GetActiveClickQTE()){Next=Now+.1;return true;}
+                Check(QTECrowd->GetActiveClickQTE()->Required==6,TEXT("Moon QTE requests six clicks"));
+                bAutoQTEClick=true;Screenshot(TEXT("ClickQTE1280"),.8);break;
+            case 7:
+                bAutoQTEClick=false;
+                if(auto* Audio=UHumanFishingAudioSubsystem::Get(UI))Check(Audio->GetPlayedCount(EHumanFishingSFX::QTESuccess)==1,TEXT("Actual left mouse presses complete one QTE"));
+                if(QTECrowd.IsValid())QTECrowd->SetReelInput(QTEOracle.Get(),true);break;
+            case 8:
+                if(!QTECrowd.IsValid() || !QTECrowd->GetActiveClickQTE()){Next=Now+.1;return true;}
+                Check(QTECrowd->FilterReelWheel(),TEXT("QTE consumes scroll inertia"));
+                if(QTECrowd.IsValid())
+                {double Progress=0.;Check(QTECrowd->AdvanceSpecialReel(QTEOracle.Get(),Cast<ACharacter>(Fish),Progress)==0,TEXT("Auto-paused QTE does not cancel the fishing route"));}
+                break;
+            case 9:
+                if(auto* Audio=UHumanFishingAudioSubsystem::Get(UI))Check(Audio->GetPlayedCount(EHumanFishingSFX::QTEFail)==1,TEXT("Timeout produces exactly one failure cue"));
+                if(QTECrowd.IsValid())QTECrowd->ReleaseTarget(QTEOracle.Get());
+                HumanFishingAudio::Play(UI,EHumanFishingSFX::CatchGold);break;
+            case 10:HumanFishingAudio::Play(UI,EHumanFishingSFX::CatchRed);Screenshot(TEXT("OracleAnimatedArms1280"));break;
+            case 11:Check(Save->LeaveDeveloperMode(W),TEXT("Restore checkpoint after isolated encounter"));break;
+            case 12:Enter(W,Fish,Save->OceanLevel,true);break;
+            case 13:
+                Check(I->GetProgress().OceanThreat.Sharks.Num()==1,TEXT("Returning does not add another shark"));
+                for(TActorIterator<AHumanFishingShark> It(W);It;++It)if(It->ManagedId==PersistentShark)
+                {Check(It->GetStunTimeRemaining()>100.f,TEXT("Restored shark remains stunned"));
+                 It->Defeat();Check(I->GetProgress().OceanThreat.Sharks.IsEmpty(),TEXT("Violet removes the persistent individual"));break;}
+                Check(I->GetProgress().OceanThreat.NextArrival-I->GetProgress().OceanThreat.Clock>359.,TEXT("Violet delays all reinforcements by six minutes"));
+                Save->Flush();
+                if(auto* Class=LoadClass<UHumanFishingShopMenu>(nullptr,TEXT("/Game/HumanFishing/UI/WBP_Shop.WBP_Shop_C")))
+                {Shop=CreateWidget<UHumanFishingShopMenu>(PC,Class);Shop->AddToViewport();}break;
+            case 14:
+                if(auto Scroll=FindWidget(TEXT("SScrollBox")))StaticCastSharedPtr<SScrollBox>(Scroll)->ScrollToEnd();
+                Screenshot(TEXT("MoonKeyShop1280"),1.);break;
+            case 15:if(Shop.IsValid())Shop->RemoveFromParent();Finish();return false;
+            }
+            ++Step;Next=Now+((Step==7 || Step==9 || Step==11)?4.5:2.);return true;
+        }
+        if(bMotion)
+        {
+            if(Step>0 && (Level!=Save->ShoreLevel || !UI))return true;
+            UE_LOG(LogTemp,Display,TEXT("HF_STANDALONE_MOTION_STEP %d"),Step);
+            switch(Step)
+            {
+            case 0:Check(Save->StartSlot(W,0,true),TEXT("Create isolated motion-check slot"));break;
+            case 1:
+                {
+                    Fish->SetActorLocation(FVector(-400,0,-20));
+                    auto* Class=LoadClass<AActor>(nullptr,TEXT("/Game/HumanFishing/Fishing/BP_ShoreFishing.BP_ShoreFishing_C"));
+                    AActor* Fishing=nullptr;for(TActorIterator<AActor> A(W,Class);A;++A){Fishing=*A;break;}
+                    auto* End=Fishing?FindFProperty<FStructProperty>(Class,TEXT("CastEnd")):nullptr;
+                    auto* Aim=Fishing?Fishing->FindFunction(TEXT("UpdateAim")):nullptr;
+                    Check(End && Aim,TEXT("Actual fishing actor exposes aim target"));
+                    if(End && Aim)
+                    {
+                        PC->SetControlRotation(FRotator(25,0,0));Fishing->ProcessEvent(Aim,nullptr);
+                        const double Far=FVector::Dist2D(Fish->GetActorLocation(),*End->ContainerPtrToValuePtr<FVector>(Fishing));
+                        Check(FMath::IsNearlyEqual(Far,1800.,2.),TEXT("Live aim reaches 18 metres"));
+                        PC->SetControlRotation(FRotator(-55,0,0));Fishing->ProcessEvent(Aim,nullptr);
+                        const double Near=FVector::Dist2D(Fish->GetActorLocation(),*End->ContainerPtrToValuePtr<FVector>(Fishing));
+                        Check(FMath::IsNearlyEqual(Near,150.,2.),TEXT("Near aim remains controllable at 1.5 metres"));
+                    }
+                    if(Fishing)if(auto* Hide=Fishing->FindFunction(TEXT("HideAim")))Fishing->ProcessEvent(Hide,nullptr);
+                    PC->SetControlRotation(FRotator::ZeroRotator);PC->ConsoleCommand(TEXT("hf.dev on"));
+                    for(TActorIterator<AHumanFishingBeachCrowd> C(W);C;++C)
+                        for(TActorIterator<ACharacter> P(W,C->PedestrianClass);P;++P)P->Destroy();
+                    int32 N=0;for(const TCHAR* Id:{TEXT("Worker"),TEXT("RelicSurveyor"),TEXT("MoonCurator"),TEXT("AstralNavigator"),TEXT("TideOracle")})
+                    {Fish->SetActorLocation(FVector(-50,-500+N++*250,-80));PC->ConsoleCommand(FString(TEXT("hf.dev spawn "))+Id);}
+                }break;
+            case 2:
+                {
+                    int32 N=0;
+                    for(TActorIterator<AHumanFishingBeachCrowd> C(W);C;++C)
+                    {
+                        C->SetActorTickEnabled(false);
+                        for(TActorIterator<ACharacter> P(W,C->PedestrianClass);P;++P)
+                        {
+                            if(auto* AI=Cast<AAIController>(P->GetController()))AI->StopMovement();
+                            P->GetCharacterMovement()->DisableMovement();
+                            P->SetActorLocationAndRotation(FVector(400,-500+N++*250,88),FRotator(0,180,0));
+                            P->GetMesh()->PlayAnimation(LoadObject<UAnimSequence>(nullptr,TEXT("/Game/HumanFishing/Fishing/Art/SK_BeachHuman_Anim_CharacterArmature_Walk")),false);
+                            P->GetMesh()->SetPlayRate(0);P->GetMesh()->SetPosition(.25,false);MotionVisitors.Add(*P);
+                        }
+                    }
+                    Check(N==5,TEXT("Old visitor and all four new meshes are present"));
+                    auto* Camera=W->SpawnActor<ACameraActor>(FVector(-1050,-100,360),FRotator::ZeroRotator);
+                    Camera->SetActorRotation((FVector(400,0,110)-Camera->GetActorLocation()).Rotation());PC->SetViewTarget(Camera);
+                    Screenshot(TEXT("VisitorWalk0251280"));
+                }break;
+            case 3:
+                for(auto P:MotionVisitors)if(P.IsValid())P->GetMesh()->SetPosition(.65,false);
+                Screenshot(TEXT("VisitorWalk0651280"));break;
+            case 4:
+                for(auto P:MotionVisitors)if(P.IsValid())
+                {P->GetMesh()->PlayAnimation(LoadObject<UAnimSequence>(nullptr,TEXT("/Game/HumanFishing/Fishing/Art/VisitorAnimation/A_WorkerStruggle")),false);P->GetMesh()->SetPlayRate(0);P->GetMesh()->SetPosition(.35,false);}
+                Screenshot(TEXT("VisitorStruggle1280"));break;
+            case 5:
+                for(auto P:MotionVisitors)if(P.IsValid())
+                {P->GetMesh()->PlayAnimation(LoadObject<UAnimSequence>(nullptr,TEXT("/Game/HumanFishing/Fishing/Art/VisitorAnimation/A_DiverWaterEntry")),false);P->GetMesh()->SetPlayRate(0);P->GetMesh()->SetPosition(.35,false);}
+                Screenshot(TEXT("VisitorWaterEntry1280"));break;
+            case 6:
+                if(!bRecordMotion){Finish();return false;}
+                for(auto P:MotionVisitors)if(P.IsValid() && P->GetMesh()->GetSkeletalMeshAsset()==UI->GetCatalog()->Types[TEXT("TideOracle")].BeachMesh)
+                {RecordingOracle=P;
+                 P->GetMesh()->SetAnimInstanceClass(LoadClass<UHumanFishingVisitorAnimation>(nullptr,TEXT("/Game/HumanFishing/Fishing/ABP_BeachHuman.ABP_BeachHuman_C")));
+                 if(auto* Anim=Cast<UHumanFishingVisitorAnimation>(P->GetMesh()->GetAnimInstance()))
+                 {Anim->Configure(&UI->GetCatalog()->Types[TEXT("TideOracle")]);Anim->ClearFishingAction();Anim->SetPreviewWalkSpeed(160);}}
+                Check(RecordingOracle.IsValid(),TEXT("Record the exact shipped Oracle mesh"));
+                Fish->SetActorHiddenInGame(true);
+                if(auto* HUD=PC->GetHUD())HUD->bShowHUD=false;
+                if(RecordingOracle.IsValid())
+                {
+                    TArray<UActorComponent*> All;RecordingOracle->GetComponents(All);
+                    for(auto* Part:All)UE_LOG(LogTemp,Display,TEXT("HF_ORACLE_COMPONENT %s %s"),*Part->GetClass()->GetName(),*Part->GetPathName());
+                    TArray<UStaticMeshComponent*> Parts;RecordingOracle->GetComponents(Parts);
+                    for(auto* Part:Parts)UE_LOG(LogTemp,Display,TEXT("HF_ORACLE_PART %s %s"),*Part->GetPathName(),Part->GetStaticMesh()?*Part->GetStaticMesh()->GetPathName():TEXT("none"));
+                }
+                if(RecordingOracle.IsValid())if(auto* Camera=Cast<ACameraActor>(PC->GetViewTarget()))
+                {
+                    for(auto Other:MotionVisitors)if(Other.IsValid() && Other!=RecordingOracle)Other->SetActorHiddenInGame(true);
+                    RecordingOracle->SetActorLocationAndRotation(FVector(100,0,88),FRotator::ZeroRotator);
+                    const FVector Here=RecordingOracle->GetActorLocation();
+                    Camera->SetActorLocation(Here+FVector(520,140,130));
+                    Camera->SetActorRotation((Here+FVector(0,0,12)-Camera->GetActorLocation()).Rotation());
+                    Camera->GetCameraComponent()->SetFieldOfView(44);
+                }
+                break;
+            case 7:
+            case 8:
+            case 9:
+                if(RecordingOracle.IsValid())
+                {
+                    const auto& Profile=UI->GetCatalog()->Types[TEXT("TideOracle")];
+                    if(auto* Anim=Cast<UHumanFishingVisitorAnimation>(RecordingOracle->GetMesh()->GetAnimInstance()))
+                    {
+                        Anim->SetPreviewWalkSpeed(0);
+                        if(Step==7){Anim->Configure(&Profile);Anim->ClearFishingAction();}
+                        else
+                        {
+                            FHumanFishingCatchType Preview=Profile;
+                            auto* Clip=Step==8?Profile.StruggleAnimation.Get():LoadObject<UAnimSequence>(nullptr,TEXT("/Game/HumanFishing/Fishing/Art/A_BeachHuman_Restrained"));
+                            Preview.WaterEntryAnimation=Clip;Preview.WaterReelAnimation=Clip;
+                            Anim->Configure(&Preview);Anim->BeginWaterEntry();
+                        }
+                    }
+                }break;
+            case 10:Finish();return false;
+            }
+            ++Step;Next=Now+(bRecordMotion && Step>=7?4.:2.);return true;
+        }
+        if(bLine)
+        {
+            if((Step==1 && Level!=Save->ShoreLevel) || ((Step>=2 && Step<=5 || Step==7) && Level!=Save->OceanLevel) || (Step==6 && Level!=Save->MenuLevel))return true;
+            if(Step!=0 && Step!=6 && !UI)return true;
+            UE_LOG(LogTemp,Display,TEXT("HF_STANDALONE_LINE_STEP %d"),Step);
+            auto Upgrade=[&](int32 Capacity)
+            {Check(I->BuyBraidedLine(),TEXT("Buy next line tier"));Check(UHumanFishingBlueprintLibrary::GetLineCapacity(Fish,60)==Capacity,TEXT("Fishing Blueprint capacity follows the purchased tier"));};
+            auto RevealLine=[&](const TCHAR* Label)
+            {
+                auto Text=FindWidget(TEXT("STextBlock"),Label);auto Scroll=FindWidget(TEXT("SScrollBox"));
+                Check(Text.IsValid() && Scroll.IsValid(),TEXT("Shop shows the dynamic line row"));
+                if(Text && Scroll)StaticCastSharedPtr<SScrollBox>(Scroll)->ScrollDescendantIntoView(Text.ToSharedRef(),false,EDescendantScrollDestination::Center);
+            };
+            switch(Step)
+            {
+            case 0:Check(Save->StartSlot(W,0,true),TEXT("Create isolated line-upgrade slot"));break;
+            case 1:I->SetSeaweed(5000);Check(I->BuyMoonlitRuinsKey(),TEXT("Prepare unrelated permanent unlock"));Enter(W,Fish,Save->OceanLevel,true);break;
+            case 2:
+                Check(UHumanFishingBlueprintLibrary::GetLineCapacity(Fish,60)==60,TEXT("Unupgraded fishing line is 60"));
+                Upgrade(75);Upgrade(90);
+                if(auto* Class=LoadClass<UHumanFishingShopMenu>(nullptr,TEXT("/Game/HumanFishing/UI/WBP_Shop.WBP_Shop_C")))
+                {Shop=CreateWidget<UHumanFishingShopMenu>(PC,Class);Shop->AddToViewport(100);PC->SetShowMouseCursor(true);PC->SetInputMode(FInputModeUIOnly());}break;
+            case 3:RevealLine(TEXT("Braided Line 90 → 110"));Check(I->GetLineUpgradeCost()==60,TEXT("Next line price updates"));Screenshot(TEXT("LineNext1280"));break;
+            case 4:
+                Upgrade(110);Upgrade(135);Upgrade(165);Upgrade(185);Upgrade(210);Check(I->IsLineMaxed(),TEXT("Line maximum reached"));
+                {const int32 Balance=I->GetSeaweed();Check(!I->BuyBraidedLine() && I->GetSeaweed()==Balance,TEXT("Maximum line cannot charge again"));}
+                RevealLine(TEXT("Braided Line (210)"));Check(FindWidget(TEXT("STextBlock"),TEXT("Max 210")).IsValid(),TEXT("Shop displays the maximum state"));Screenshot(TEXT("LineMax1280"));break;
+            case 5:if(Shop.IsValid())Shop->CloseShop();Check(Save->Flush() && Save->ReturnToMenu(W),TEXT("Save v9 line upgrade"));break;
+            case 6:Check(Save->StartSlot(W,0,false),TEXT("Continue v9 slot"));break;
+            case 7:
+                Check(I->GetLineTier()==7 && UHumanFishingBlueprintLibrary::GetLineCapacity(Fish,60)==210,TEXT("Continue restores line capacity"));
+                Check(I->HasMoonlitRuinsKey() && I->GetSeaweed()==3858,TEXT("Continue keeps unlock and exact balance"));Finish();return false;
+            }
+            ++Step;Next=Now+2.;return true;
+        }
+        if(bDrag)
+        {
+            if((Step==1 && Level!=Save->ShoreLevel) || (Step>=2 && Level!=Save->OceanLevel) || (Step>=2 && !UI))return true;
+            auto* Audio=W->GetGameInstance()->GetSubsystem<UHumanFishingAudioSubsystem>();
+            UE_LOG(LogTemp,Display,TEXT("HF_STANDALONE_DRAG_STEP %d"),Step);
+            switch(Step)
+            {
+            case 0:Check(Save->StartSlot(W,0,true),TEXT("Create isolated drag-validation slot"));break;
+            case 1:I->SetSeaweed(1000);Enter(W,Fish,Save->OceanLevel,true);break;
+            case 2:
+                UI->TryStoreCatch(TEXT("BeachTourist"));UI->TryStoreCatch(TEXT("Farmer"));
+                if(auto* Class=LoadClass<UHumanFishingShopMenu>(nullptr,TEXT("/Game/HumanFishing/UI/WBP_Shop.WBP_Shop_C")))
+                {Shop=CreateWidget<UHumanFishingShopMenu>(PC,Class);Shop->AddToViewport(100);PC->SetShowMouseCursor(true);PC->SetInputMode(FInputModeUIOnly());}break;
+            case 3:
+                DragBalance=I->GetSeaweed();DragValue=UI->GetCatalog()->GetCatchSeaweedValue(I->GetCatches()[0]);SaleSounds=Audio->GetPlayedCount(EHumanFishingSFX::Sell);
+                BeginDrag(I,-1,true);Screenshot(TEXT("DragSell1280"),.2);break;
+            case 4:
+                Mouse(DragDestination,false,true);
+                Check(!I->FindCatch(DragId) && I->GetSeaweed()==DragBalance+DragValue,TEXT("Left-side drag sells exactly the selected ID once"));
+                Check(Audio->GetPlayedCount(EHumanFishingSFX::Sell)==SaleSounds+1,TEXT("Drag sale emits one coin result"));break;
+            case 5:
+                DragBalance=I->GetSeaweed();DragValue=UI->GetCatalog()->GetCatchSeaweedValue(I->GetCatches()[0]);BeginDrag(I,1,true);break;
+            case 6:
+                Mouse(DragDestination,false,true);Check(I->GetCatches().IsEmpty() && I->GetSeaweed()==DragBalance+DragValue,TEXT("Right-side shop drag also sells"));
+                for(int32 N=0;N<4;++N)I->BuyBackpackUpgrade();UI->TryStoreCatch(TEXT("Farmer"));
+                for(const TCHAR* Type:{TEXT("RelicSurveyor"),TEXT("MoonCurator"),TEXT("AstralNavigator"),TEXT("TideOracle")})
+                    Check(UI->TryStoreCatch(Type),TEXT("New illustrated portrait fits its unchanged footprint"));
+                if(Shop.IsValid())Shop->CloseShop();UI->SetBackpackOpen(true);break;
+            case 7:BeginDrag(I,-1,false);Screenshot(TEXT("DragDiscard1280"),.2);break;
+            case 8:
+                Mouse(DragDestination,false,true);Check(I->FindCatch(DragId) && FindWidget(TEXT("STextBlock"),TEXT("Confirm discard")).IsValid(),TEXT("Side drop requests confirmation without deleting"));break;
+            case 9:
+                Check(ClickText(TEXT("Keep")),TEXT("Keep confirmation button is clickable"));Check(I->FindCatch(DragId)!=nullptr,TEXT("Keep preserves the catch"));BeginDrag(I,1,false,true);break;
+            case 10:
+                Mouse(DragDestination,false,true);Check(I->FindCatch(DragId) && !FindWidget(TEXT("STextBlock"),TEXT("Confirm discard")),TEXT("Vertical drop cancels"));BeginDrag(I,1,false,false,true);break;
+            case 11:
+                Mouse(DragDestination,false,true);Check(I->FindCatch(DragId) && !FindWidget(TEXT("STextBlock"),TEXT("Confirm discard")),TEXT("Outside-window drop cancels"));BeginDrag(I,1,false);break;
+            case 12:
+                FSlateApplication::Get().ProcessKeyDownEvent(FKeyEvent(EKeys::Escape,FModifierKeysState(),0,false,0,0));
+                Check(I->FindCatch(DragId) && !FSlateApplication::Get().IsDragDropping(),TEXT("Esc cancels the drag without losing the catch"));Mouse(DragPosition,false,true);UI->SetBackpackOpen(true);break;
+            case 13:BeginDrag(I,1,false);break;
+            case 14:Mouse(DragDestination,false,true);break;
+            case 15:
+                Check(ClickText(TEXT("Confirm discard")),TEXT("Confirm discard button is clickable"));Check(!I->FindCatch(DragId),TEXT("Confirmed side drop discards exactly once"));
+                UI->SetBackpackOpen(false);Check(Save->Flush(),TEXT("Drag outcomes persist to isolated slot"));Finish();return false;
+            }
+            ++Step;Next=Now+.9;return true;
+        }
+        if (bMoon)
+        {
+            if ((Step==1 && Level!=Save->ShoreLevel) || (Step>=2 && Step<=4 && Level!=Save->OceanLevel) ||
+                (Step>=5 && Step<=11 && Level!=Save->MoonlitRuinsLevel) || (Step==12 && Level!=Save->OceanLevel) ||
+                ((Step==13 || Step==14) && Level!=Save->CoveLevel) || (Step==15 && Level!=Save->OceanLevel) ||
+                (Step==16 && Level!=Save->MenuLevel) || (Step==17 && Level!=Save->OceanLevel)) return true;
+            if(Step!=0 && Step!=16 && !UI)return true;
+            double Delay=2.;
+            UE_LOG(LogTemp,Display,TEXT("HF_STANDALONE_MOON_STEP %d %s"),Step,*Level.ToString());
+            switch(Step)
+            {
+            case 0:Check(Save->StartSlot(W,0,true),TEXT("Create isolated v6 slot"));break;
+            case 1:
+                I->SetSeaweed(1500);for(int32 T=0;T<4;++T)Check(I->BuyBackpackUpgrade(),TEXT("Prepare maximum backpack"));
+                Check(I->BuyCoveKey(),TEXT("Cove key remains available"));Enter(W,Fish,Save->OceanLevel,true);break;
+            case 2:
+                if(auto* Z=Zone(W,Save->MoonlitRuinsLevel))
+                {Check(Z->IsLocked(Fish) && Z->GetUnlockCost()==180,TEXT("Northern gate requires the 180-seaweed key"));
+                 Fish->SetActorLocation(FVector(0,2050,-850));PC->SetControlRotation(FRotator(0,90,0));}
+                else Check(false,TEXT("Northern moon entrance exists"));
+                Screenshot(TEXT("MoonGateLocked1280"));break;
+            case 3:
+                Check(I->BuyMoonlitRuinsKey(),TEXT("Moon key purchase succeeds"));
+                Check(!I->BuyMoonlitRuinsKey(),TEXT("Moon key cannot be bought twice"));Screenshot(TEXT("MoonGateOpen1280"),1.);break;
+            case 4:Enter(W,Fish,Save->MoonlitRuinsLevel,true);Delay=8.;break;
+            case 5:
+                for(TActorIterator<AHumanFishingBeachCrowd> C(W);C;++C)
+                {
+                    Check(C->MaxPedestrians==12 && C->bIgnoreCatchRequirements && C->bAllowUniqueVisitorRecapture,TEXT("Moon population policy is configured"));
+                    const auto Bounds=C->Beach->GetComponentsBoundingBox().GetSize();
+                    Check(FMath::IsNearlyEqual(Bounds.X,3600.,1.) && FMath::IsNearlyEqual(Bounds.Y,6000.,1.),TEXT("Moon beach is 3600 by 6000"));
+                    int32 Count=0;for(TActorIterator<ACharacter> P(W,C->PedestrianClass);P;++P)++Count;
+                    Check(Count>=6 && Count<=12,TEXT("Initial population arrives within the crowd cap"));
+                }
+                Check(I->GetLifetimeCatchCount()==0,TEXT("All moon rarities are available before any capture"));
+                Fish->SetActorLocation(FVector(-320,-450,-80));PC->SetControlRotation(FRotator(0,25,0));Screenshot(TEXT("MoonOverview1280"));Delay=6.;break;
+            case 6:
+                if(!MoonFrameMs.IsEmpty())
+                {
+                    MoonFrameMs.Sort();double Total=0;for(double Ms:MoonFrameMs)Total+=Ms;
+                    const FString Report=FString::Printf(TEXT("{\"samples\":%d,\"mean_frame_ms\":%.3f,\"p95_frame_ms\":%.3f,\"note\":\"Short Standalone natural-crowd sample; excludes >250ms loading frames\"}"),MoonFrameMs.Num(),Total/MoonFrameMs.Num(),MoonFrameMs[FMath::Min(MoonFrameMs.Num()-1,FMath::FloorToInt(MoonFrameMs.Num()*.95))]);
+                    FFileHelper::SaveStringToFile(Report,*(FPaths::ProjectSavedDir()/TEXT("Validation/MoonPerformance.json")));UE_LOG(LogTemp,Display,TEXT("HF_MOON_PERFORMANCE %s"),*Report);
+                }
+                PC->ConsoleCommand(TEXT("hf.dev on"));
+                for(TActorIterator<AHumanFishingBeachCrowd> C(W);C;++C)
+                    for(TActorIterator<ACharacter> P(W,C->PedestrianClass);P;++P)P->Destroy();
+                {
+                    int32 N=0;for(const TCHAR* Id:{TEXT("RelicSurveyor"),TEXT("MoonCurator"),TEXT("AstralNavigator"),TEXT("TideOracle")})
+                    {Fish->SetActorLocation(FVector(-50,-450+N++*300,-80));PC->ConsoleCommand(FString(TEXT("hf.dev spawn "))+Id);}
+                }
+                break;
+            case 7:
+                {
+                    int32 Count=0;
+                    for(TActorIterator<AHumanFishingBeachCrowd> C(W);C;++C)for(TActorIterator<ACharacter> P(W,C->PedestrianClass);P;++P)
+                    {
+                        const FName Type=C->GetCatchType(*P);
+                        if(Type==TEXT("TideOracle"))MoonOracle=*P;
+                        if(auto* AI=Cast<AAIController>(P->GetController()))AI->StopMovement();
+                        P->GetCharacterMovement()->DisableMovement();P->SetActorRotation(FRotator(0,180,0));
+                        ++Count;
+                        const auto* Profile=UI->GetCatalog()->Types.Find(Type);
+                        Check(Profile && P->GetMesh()->GetSkeletalMeshAsset()==Profile->BeachMesh,TEXT("Exclusive uses the portrait's exact authored mesh"));
+                    }
+                    Check(Count==4 && MoonOracle.IsValid(),TEXT("All four exclusive visitors spawn on the rebuilt NavMesh"));
+                    auto* Camera=W->SpawnActor<ACameraActor>(FVector(-1050,-800,500),FRotator::ZeroRotator);
+                    MoonCamera=Camera;Camera->SetActorRotation((FVector(350,0,130)-Camera->GetActorLocation()).Rotation());PC->SetViewTarget(Camera);
+                    Screenshot(TEXT("MoonExclusiveModels1280"));
+                }
+                break;
+            case 8:
+                for(const TCHAR* Id:{TEXT("RelicSurveyor"),TEXT("MoonCurator"),TEXT("AstralNavigator"),TEXT("TideOracle")})
+                    Check(UI->TryStoreCatch(FName(Id)),TEXT("Exclusive has a valid footprint, portrait and rarity cue"));
+                UI->SetBackpackOpen(true);Screenshot(TEXT("MoonExclusivePortraits1280"));break;
+            case 9:
+                UI->SetBackpackOpen(false);
+                for(TActorIterator<AHumanFishingBeachCrowd> C(W);C && MoonOracle.IsValid();++C)
+                {C->BeginReelSession(MoonOracle.Get(),Cast<ACharacter>(Fish),FVector(50,MoonOracle->GetActorLocation().Y,-10));C->SetReelInput(MoonOracle.Get(),true);}
+                Delay=3.2;break;
+            case 10:
+                for(TActorIterator<AHumanFishingBeachCrowd> C(W);C && MoonOracle.IsValid();++C)
+                {
+                    const double A=C->SampleLineWear(MoonOracle.Get()),B=C->SampleLineWear(MoonOracle.Get());
+                    Check(A>0 && FMath::Abs(A-B)<.01,TEXT("Repeated wear samples do not settle the QTE twice"));
+                    const auto* QTE=C->GetActiveClickQTE();
+                    Check(QTE && QTE->Required==6,TEXT("Moon encounter displays a six-click window"));
+                    C->SetReelInput(MoonOracle.Get(),false);C->ReleaseTarget(MoonOracle.Get());
+                }
+                Check(Save->LeaveDeveloperMode(W),TEXT("Restore checkpoint after presentation probe"));break;
+            case 11:Enter(W,Fish,Save->OceanLevel,true);break;
+            case 12:Enter(W,Fish,Save->CoveLevel,true);break;
+            case 13:
+                for(TActorIterator<AHumanFishingBeachCrowd> C(W);C;++C)
+                {const auto Size=C->Beach->GetComponentsBoundingBox().GetSize();Check(FMath::IsNearlyEqual(Size.X,1800.,1.) && FMath::IsNearlyEqual(Size.Y,6000.,1.),TEXT("Cove area doubled along the shoreline"));}
+                Fish->SetActorLocation(FVector(-350,600,-80));PC->SetControlRotation(FRotator(0,25,0));Screenshot(TEXT("CoveExpanded1280"));break;
+            case 14:Enter(W,Fish,Save->OceanLevel,true);break;
+            case 15:Check(Save->ReturnToMenu(W),TEXT("Save expanded areas and return to menu"));break;
+            case 16:Check(Save->StartSlot(W,0,false),TEXT("Continue v6 slot"));break;
+            case 17:
+                Check(I->HasMoonlitRuinsKey() && I->HasCoveKey() && I->GetBackpackTier()==4,TEXT("Continue preserves both keys and maximum backpack"));
+                Check(!AHumanFishingTravelZone::FindNearby(Fish),TEXT("Return spawn is outside every travel trigger"));Finish();return false;
+            }
+            ++Step;Next=Now+Delay;return true;
+        }
         if (bQuick)
         {
             if (!UI) return true;
+            double StepDelay=3.;
             switch (Step)
             {
             case 0:
@@ -135,11 +907,59 @@ struct FStandaloneValidation
                 Fish->SetActorLocation(FVector(740,0,-850));PC->SetControlRotation(FRotator(0,180,0));
                 if (auto* Class=LoadClass<UHumanFishingShopMenu>(nullptr,TEXT("/Game/HumanFishing/UI/WBP_Shop.WBP_Shop_C")))
                 { Shop=CreateWidget<UHumanFishingShopMenu>(PC,Class);Shop->AddToViewport(100);PC->SetShowMouseCursor(true); }
-                Check(Shop.IsValid(),TEXT("Shop opens for smoke check"));break;
+                Check(Shop.IsValid(),TEXT("Shop opens for smoke check"));
+                if(FParse::Param(FCommandLine::Get(),TEXT("HFAudio")))Screenshot(TEXT("ShopSmoke1280"));break;
             case 1:
                 Check(UI->IsShopOpen(),TEXT("Shop owns input"));
-                Screenshot(TEXT("ShopSmoke1280"));break;
+                if(FParse::Param(FCommandLine::Get(),TEXT("HFAudio")))
+                {
+                    auto* Audio=UHumanFishingAudioSubsystem::Get(UI);
+                    Check(Audio && Audio->HasCompleteCatalog(),TEXT("All audio event assets resolve in the cooked app"));
+                    Check(W->GetAudioDevice().IsValid(),TEXT("Audio output device is active"));
+                    if(Audio)
+                    {
+                        Check(Audio->GetActiveLoopCount()==1,TEXT("Exactly one ocean ambience loop is active"));
+                        Check(Audio->Play(EHumanFishingSFX::Locked) && !Audio->Play(EHumanFishingSFX::Locked),TEXT("Duplicate feedback is throttled"));
+                        int32 Clicks=0;const int32 PurchaseBefore=Audio->GetPlayedCount(EHumanFishingSFX::Purchase);
+                        HumanFishingUI::Action(UI,EHumanFishingSFX::UIExpand,[&](){++Clicks;return FReply::Handled();});
+                        HumanFishingUI::ResultAction(UI,EHumanFishingSFX::UIConfirm,[&](){++Clicks;return true;});
+                        HumanFishingUI::ResultAction(UI,EHumanFishingSFX::Purchase,[&](){++Clicks;return false;});
+                        Check(Clicks==3 && Audio->GetPlayedCount(EHumanFishingSFX::UIExpand)==1 && Audio->GetPlayedCount(EHumanFishingSFX::UIConfirm)==1 &&
+                            Audio->GetPlayedCount(EHumanFishingSFX::Purchase)==PurchaseBefore && Audio->GetPlayedCount(EHumanFishingSFX::Denied)==1,
+                            TEXT("Button wrappers emit one categorized result per click"));
+                        Audio->SetLoop(EHumanFishingSFX::Reel,true);
+                        Check(Audio->GetActiveLoopCount()==2,TEXT("Reel loop starts beside ambience"));
+                        Audio->SetLoop(EHumanFishingSFX::Reel,false);
+                        Check(Audio->GetActiveLoopCount()==1,TEXT("Stopped reel leaves only ambience"));
+                        auto* Class=LoadClass<AActor>(nullptr,TEXT("/Game/HumanFishing/Fishing/BP_ShoreFishing.BP_ShoreFishing_C"));
+                        auto* Probe=Class?W->SpawnActorDeferred<AActor>(Class,FTransform::Identity,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn):nullptr;
+                        auto* Phase=Probe?FindFProperty<FIntProperty>(Class,TEXT("Phase")):nullptr;
+                        auto* Line=Probe?FindFProperty<FNumericProperty>(Class,TEXT("LineDurability")):nullptr;
+                        Check(Probe && Phase && Line,TEXT("Fishing observer matches the actual Blueprint schema"));
+                        if(Probe && Phase && Line)
+                        {
+                            auto Observe=[&](int32 Value,double Durability)
+                            {Phase->SetPropertyValue_InContainer(Probe,Value);Line->SetFloatingPointPropertyValue(Line->ContainerPtrToValuePtr<void>(Probe),Durability);Audio->TrackFishing(Probe);};
+                            Observe(0,0);Observe(2,0);Observe(3,0);Observe(5,0);Observe(6,60);Observe(7,14);Observe(7,0);Observe(0,0);
+                            Check(Audio->GetPlayedCount(EHumanFishingSFX::BaitLandSand)==1 && Audio->GetPlayedCount(EHumanFishingSFX::Splash)==0 && Audio->GetPlayedCount(EHumanFishingSFX::HookReady)==1 &&
+                                Audio->GetPlayedCount(EHumanFishingSFX::LowLine)==1 && Audio->GetPlayedCount(EHumanFishingSFX::LineBreak)==1,
+                                TEXT("Sand landing stays distinct from water; hook, low-line and break play once"));
+                            Observe(6,60);Observe(0,0);
+                            Check(Audio->GetPlayedCount(EHumanFishingSFX::LineBreak)==1,TEXT("Voluntary cancellation does not emit a line break"));
+                        }
+                        if(Probe)Probe->Destroy();
+                    }
+                }
+                if(FParse::Param(FCommandLine::Get(),TEXT("HFAudio")))
+                {if(Shop.IsValid())Shop->CloseShop();UI->SetBackpackOpen(true);Screenshot(TEXT("Backpack16_1280"));}
+                else Screenshot(TEXT("ShopSmoke1280"));break;
             case 2:
+                if(UI->IsBackpackOpen())
+                {
+                    UI->SetBackpackOpen(false);
+                    if(auto* Class=LoadClass<UHumanFishingShopMenu>(nullptr,TEXT("/Game/HumanFishing/UI/WBP_Shop.WBP_Shop_C")))
+                    {Shop=CreateWidget<UHumanFishingShopMenu>(PC,Class);Shop->AddToViewport(100);}
+                }
                 Check(I->BuyBackpackUpgrade() && I->GetColumns()==5,TEXT("Backpack expansion applies while shop is open"));
                 Screenshot(TEXT("ShopExpanded1280"));break;
             case 3:
@@ -179,6 +999,8 @@ struct FStandaloneValidation
                 Screenshot(TEXT("JellyshockBurst1280"),.3);break;
             case 7:
                 Check(EquipmentShark.IsValid() && EquipmentShark->GetStunTimeRemaining()>20.f,TEXT("Projectile collision stuns shark"));
+                if(FParse::Param(FCommandLine::Get(),TEXT("HFAudio")))if(auto* Audio=UHumanFishingAudioSubsystem::Get(UI))
+                    Check(Audio->GetPlayedCount(EHumanFishingSFX::JellyFire)==1 && Audio->GetPlayedCount(EHumanFishingSFX::JellyHit)==1,TEXT("Normal launch and hit each emit one sound"));
                 if(EquipmentShark.IsValid())
                 {
                     Check(EquipmentShark->GetActorLocation().Equals(ShotTargetPosition,2.f),TEXT("Stunned shark stays in place"));
@@ -215,6 +1037,8 @@ struct FStandaloneValidation
                 Screenshot(TEXT("VioletJellyshockBurst1280"),.4);break;
             case 10:
                 Check(!EquipmentShark.IsValid() || EquipmentShark->IsActorBeingDestroyed(),TEXT("Violet hit defeats shark"));
+                if(FParse::Param(FCommandLine::Get(),TEXT("HFAudio")))if(auto* Audio=UHumanFishingAudioSubsystem::Get(UI))
+                    Check(Audio->GetPlayedCount(EHumanFishingSFX::VioletFire)==1 && Audio->GetPlayedCount(EHumanFishingSFX::VioletHit)==1,TEXT("Violet launch and hit each emit one sound"));
                 {
                     FVector View;FRotator Facing;PC->GetPlayerViewPoint(View,Facing);
                     DisplayJelly=W->SpawnActor<AHumanFishingJellyshock>(View+Facing.Vector()*420.f+FRotationMatrix(Facing).GetUnitAxis(EAxis::Y)*100.f,FRotator(0,Facing.Yaw,0));
@@ -222,9 +1046,55 @@ struct FStandaloneValidation
                 }break;
             case 11:
                 if(DisplayJelly.IsValid())DisplayJelly->Destroy();
+                if(FParse::Param(FCommandLine::Get(),TEXT("HFAudio")))if(auto* Audio=UHumanFishingAudioSubsystem::Get(UI))
+                {
+                    const float Original=Audio->GetVolume(EHumanFishingAudioBus::Master);
+                    Audio->SetVolume(EHumanFishingAudioBus::Master,0.f);Audio->SaveVolumes();
+                    float Saved=-1;GConfig->GetFloat(TEXT("HumanFishing.Audio"),TEXT("Master"),Saved,GGameUserSettingsIni);
+                    Check(Saved==0.f,TEXT("Audio preferences persist independently of progress saves"));
+                    Audio->SetVolume(EHumanFishingAudioBus::Master,Original);Audio->SaveVolumes();
+                    Audio->StopWorldAudio();Check(Audio->GetActiveLoopCount()==0,TEXT("Scene cleanup stops all loops"));
+                    UI->OpenAudioSettings();Screenshot(TEXT("AudioSettings1280"));break;
+                }
+                Finish();return false;
+            case 12:
+                UI->SetBackpackOpen(false);I->SetSeaweed(1000);UI->SetBackpackOpen(true);
+                Screenshot(TEXT("Backpack20_1280"));StepDelay=1.25;break;
+            case 13:case 14:case 15:
+                Check(I->BuyBackpackUpgrade(),TEXT("Purchase next backpack tier while open"));
+                Check(I->GetCapacity()==(Step==13?25:Step==14?30:36),TEXT("Expanded row/column count updates immediately"));
+                if(auto* Audio=UHumanFishingAudioSubsystem::Get(UI))Audio->Play(EHumanFishingSFX::UIUpgrade);
+                Screenshot(*FString::Printf(TEXT("Backpack%d_1280"),I->GetCapacity()));StepDelay=1.25;break;
+            case 16:
+                UI->SetBackpackOpen(false);
+                if(auto* Class=LoadClass<UHumanFishingShopMenu>(nullptr,TEXT("/Game/HumanFishing/UI/WBP_Shop.WBP_Shop_C")))
+                {Shop=CreateWidget<UHumanFishingShopMenu>(PC,Class);Shop->AddToViewport(100);}
+                Check(I->IsBackpackMaxed() && !I->BuyBackpackUpgrade(),TEXT("36-cell backpack rejects further purchases"));
+                Screenshot(TEXT("ShopMax36_1280"));StepDelay=1.25;break;
+            case 17:case 18:case 19:case 20:case 21:case 22:
+                {
+                    if(Shop.IsValid() && Shop->IsInViewport())Shop->CloseShop();
+                    const auto Rarity=static_cast<EHumanFishingRarity>(Step-17);
+                    FName Type;for(const auto& Pair:UI->GetCatalog()->Types)if(Pair.Value.Rarity==Rarity){Type=Pair.Key;break;}
+                    auto* Audio=UHumanFishingAudioSubsystem::Get(UI);const auto Event=UHumanFishingAudioSubsystem::CatchEvent(Rarity);
+                    const int32 Before=Audio?Audio->GetPlayedCount(Event):0;
+                    Check(!Type.IsNone() && UI->TryStoreCatch(Type),TEXT("Capture a visitor from each rarity"));
+                    Check(Audio && Audio->GetPlayedCount(Event)==Before+1,TEXT("Successful catch emits its own rarity feedback exactly once"));
+                    if(!I->GetCatches().IsEmpty())I->TryDiscardCatch(I->GetCatches().Last().Id);
+                    StepDelay=Rarity==EHumanFishingRarity::Gold?2.2:Rarity==EHumanFishingRarity::Red?4.2:1.;
+                }break;
+            case 23:
+                {
+                    TArray<int32> Ids;for(const auto& Catch:I->GetCatches())Ids.Add(Catch.Id);for(int32 Id:Ids)I->TryDiscardCatch(Id);
+                    Check(I->TryAddCatch(TEXT("FullProbe"),FIntPoint(6,6)),TEXT("Fill the 36-cell grid"));
+                    auto* Audio=UHumanFishingAudioSubsystem::Get(UI);const int32 Before=Audio?Audio->GetPlayedCount(EHumanFishingSFX::CatchRed):0;
+                    Check(!UI->TryStoreCatch(TEXT("Elijah")),TEXT("Full backpack rejects another capture"));
+                    Check(Audio && Audio->GetPlayedCount(EHumanFishingSFX::CatchRed)==Before,TEXT("Failed capture does not celebrate"));
+                    if(Audio){Audio->StopWorldAudio();Check(Audio->GetActiveLoopCount()==0,TEXT("Final cleanup stops ambience and celebrations"));}
+                }
                 Finish();return false;
             }
-            ++Step;Next=Now+3.;return true;
+            ++Step;Next=Now+StepDelay;return true;
         }
         if (Step>1 && Step<16 && !UI) return true;
         if ((Step==2 && Level!=Save->ShoreLevel) || (Step==6 && Level!=Save->OceanLevel) ||
@@ -318,7 +1188,7 @@ FAutoConsoleCommand ValidateCommand(TEXT("hf.validate"),TEXT("Run isolated end-t
         if(Validation.IsValid())return;
         Validation=MakeShared<FStandaloneValidation>();
         FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float DT){return Validation->Tick(DT);}),
-            Validation->bReadmeCapture?.01f:.25f);
+            (Validation->bReadmeCapture || Validation->bGallery || Validation->bOnboarding)?.01f:.25f);
     }));
 }
 #endif

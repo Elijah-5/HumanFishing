@@ -1,4 +1,11 @@
 #include "HumanFishingHUD.h"
+#include "HumanFishingTutorial.h"
+#include "HumanFishingCatchDrag.h"
+#include "HumanFishingGallery.h"
+#include "HumanFishingBeachCrowd.h"
+#include "EngineUtils.h"
+#include "HumanFishingAudio.h"
+#include "HumanFishingUIAction.h"
 #include "HumanFishingUIStyle.h"
 #include "HumanFishingUIArt.h"
 
@@ -19,6 +26,7 @@
 #include "Styling/CoreStyle.h"
 #include "Styling/SlateTypes.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SSlider.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -33,6 +41,22 @@
 
 #define LOCTEXT_NAMESPACE "HumanFishingHUD"
 
+namespace
+{
+const FHumanFishingClickQTE* ActiveReelQTE(const UHumanFishingPlayerUI* UI)
+{
+    if(!UI || UI->IsBackpackOpen() || UI->IsShopOpen())return nullptr;
+    for(TActorIterator<AHumanFishingBeachCrowd> It(UI->GetWorld());It;++It)
+        if(const auto* Q=It->GetActiveClickQTE())return Q;
+    return nullptr;
+}
+FLinearColor ReelQTEColor(const UHumanFishingPlayerUI* UI)
+{
+    const auto* Q=ActiveReelQTE(UI);
+    if(Q && Q->Phase==EHumanFishingQTEPhase::Feedback)return Q->bSucceeded?FLinearColor(.25f,.95f,.66f):FLinearColor(1.f,.52f,.30f);
+    return Q && Q->Phase==EHumanFishingQTEPhase::Prepare?FLinearColor(1.f,.78f,.35f):FLinearColor(.35f,.95f,1.f);
+}
+}
 namespace
 {
 constexpr float CellSize = 92.f;
@@ -94,24 +118,6 @@ private:
     TWeakObjectPtr<UHumanFishingPlayerUI> UI;
 };
 
-class FCatchDrag : public FDragDropOperation
-{
-public:
-    DRAG_DROP_OPERATOR_TYPE(FCatchDrag, FDragDropOperation)
-
-    static TSharedRef<FCatchDrag> New(int32 CatchId, FVector2D PickupOffset)
-    {
-        TSharedRef<FCatchDrag> Drag = MakeShared<FCatchDrag>();
-        Drag->Id = CatchId;
-        Drag->Offset = PickupOffset;
-        Drag->Construct();
-        return Drag;
-    }
-
-    int32 Id = INDEX_NONE;
-    FVector2D Offset;
-};
-
 class SBackpackGrid : public SLeafWidget
 {
 public:
@@ -140,6 +146,7 @@ public:
     void ClearPreview()
     {
         PreviewId = INDEX_NONE;
+        ExternalPreview.Reset();
         PressedId = INDEX_NONE;
         Invalidate(EInvalidateWidgetReason::Paint);
     }
@@ -163,15 +170,15 @@ public:
 
     virtual FVector2D ComputeDesiredSize(float) const override
     {
-        return FVector2D(CellSize * ColumnCount(), CellSize * UHumanFishingInventory::Rows);
+        return FVector2D(CellSize * ColumnCount(), CellSize * RowCount());
     }
 
     virtual void Tick(const FGeometry& Geometry, double Time, float DeltaTime) override
     {
         SLeafWidget::Tick(Geometry, Time, DeltaTime);
-        if (CachedColumns != ColumnCount())
+        if (CachedSize != FIntPoint(ColumnCount(),RowCount()))
         {
-            CachedColumns = ColumnCount();
+            CachedSize = FIntPoint(ColumnCount(),RowCount());
             Invalidate(EInvalidateWidgetReason::Layout);
         }
     }
@@ -186,7 +193,7 @@ public:
                 Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(At)), Brush, ESlateDrawEffect::None, Color);
         };
 
-        for (int32 Row = 0; Row < UHumanFishingInventory::Rows; ++Row)
+        for (int32 Row = 0; Row < RowCount(); ++Row)
         {
             for (int32 Col = 0; Col < ColumnCount(); ++Col)
             {
@@ -230,16 +237,16 @@ public:
             }
         }
 
-        if (const FHumanFishingCatch* Item = Data->FindCatch(PreviewId))
+        if (const FHumanFishingCatch* Item = ExternalPreview.IsSet()?&ExternalPreview.GetValue():Data->FindCatch(PreviewId))
         {
-            const bool bFits = Data->CanPlace(PreviewCell, Item->Size, Item->Id);
+            const bool bFits = Data->CanPlace(PreviewCell, Item->Size, ExternalPreview.IsSet()?INDEX_NONE:Item->Id);
             const FLinearColor Color = bFits ? FLinearColor(.25f, .88f, .60f, .42f) : FLinearColor(.98f, .22f, .16f, .42f);
             for (int32 Row = 0; Row < Item->Size.Y; ++Row)
             {
                 for (int32 Col = 0; Col < Item->Size.X; ++Col)
                 {
                     const FIntPoint At = PreviewCell + FIntPoint(Col, Row);
-                    if (At.X >= 0 && At.X < ColumnCount() && At.Y >= 0 && At.Y < UHumanFishingInventory::Rows)
+                    if (At.X >= 0 && At.X < ColumnCount() && At.Y >= 0 && At.Y < RowCount())
                     {
                         Draw(4, FVector2D(Cell.X * At.X, Cell.Y * At.Y) + FVector2D(2),
                             Cell - FVector2D(4), WhiteBrush(), Color);
@@ -269,6 +276,7 @@ public:
                 if (Relative.X >= 0 && Relative.X < Item.Size.X && Relative.Y >= 0 && Relative.Y < Item.Size.Y)
                 {
                     PressedId = Item.Id;
+                    HumanFishingAudio::Play(PlayerUI.Get(),EHumanFishingSFX::Select);
                     Select(Item.Id);
                     PickupOffset = Cursor - FVector2D(Cell.X * Item.Cell.X, Cell.Y * Item.Cell.Y);
                     return FReply::Handled().DetectDrag(SharedThis(this), EKeys::LeftMouseButton);
@@ -286,7 +294,7 @@ public:
             return FReply::Unhandled();
         }
         OnSelectionChanged.ExecuteIfBound();
-        TSharedRef<FCatchDrag> Drag = FCatchDrag::New(PressedId, PickupOffset);
+        TSharedRef<FCatchDrag> Drag = FCatchDrag::New(PressedId, PickupOffset,GetCachedGeometry(),PlayerUI.Get());
         return FReply::Handled().BeginDragDrop(Drag);
     }
 
@@ -297,6 +305,8 @@ public:
         {
             return FReply::Unhandled();
         }
+        if(Drag->PlayerUI!=PlayerUI || Drag->bSettled)return FReply::Unhandled();
+        ExternalPreview=Drag->SourceSlot!=INDEX_NONE?Drag->GetCatch():TOptional<FHumanFishingCatch>();
         PreviewId = Drag->Id;
         PreviewCell = DropCell(Geometry, Event, *Drag);
         Invalidate(EInvalidateWidgetReason::Paint);
@@ -312,12 +322,16 @@ public:
     {
         const TSharedPtr<FCatchDrag> Drag = Event.GetOperationAs<FCatchDrag>();
         UHumanFishingInventory* Data = Inventory();
-        if (!Drag || !Data)
+        if (!Drag || Drag->bSettled || !Data || Drag->PlayerUI.Get()!=PlayerUI.Get())
         {
             return FReply::Unhandled();
         }
 
-        Data->TryMoveCatch(Drag->Id, DropCell(Geometry, Event, *Drag));
+        Drag->bSettled=true;
+        const bool Done=Drag->GetCatch().IsSet() && (Drag->SourceSlot==INDEX_NONE?Data->TryMoveCatch(Drag->Id,DropCell(Geometry,Event,*Drag)):
+            Data->WithdrawExhibitToCell(Drag->SourceSlot,DropCell(Geometry,Event,*Drag)));
+        HumanFishingAudio::Play(PlayerUI.Get(),Done?EHumanFishingSFX::Select:EHumanFishingSFX::Denied);
+        if(Done && Drag->bGallery)if(auto* G=AHumanFishingGallery::FindNearby(Cast<APawn>(PlayerUI->GetOwner())))G->RefreshDisplays();
         ClearPreview();
         return FReply::Handled();
     }
@@ -337,8 +351,9 @@ private:
     FVector2D Unit(const FGeometry& Geometry) const
     {
         const FVector2D Size = Geometry.GetLocalSize();
-        return FVector2D(Size.X / ColumnCount(), Size.Y / UHumanFishingInventory::Rows);
+        return FVector2D(Size.X / ColumnCount(), Size.Y / RowCount());
     }
+    int32 RowCount() const {const auto* Data=Inventory();return Data?Data->GetRows():UHumanFishingInventory::Rows;}
 
     static FIntPoint AtCell(FVector2D Cursor, FVector2D Cell)
     {
@@ -347,18 +362,57 @@ private:
 
     FIntPoint DropCell(const FGeometry& Geometry, const FDragDropEvent& Event, const FCatchDrag& Drag) const
     {
-        return AtCell(Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition()) - Drag.Offset, Unit(Geometry));
+        const auto Cell=Unit(Geometry);FVector2D Offset=Drag.Offset;
+        if(Drag.SourceSlot!=INDEX_NONE)if(auto Catch=Drag.GetCatch();Catch.IsSet())Offset=FVector2D(Catch->Size.X*Cell.X,Catch->Size.Y*Cell.Y)*.5;
+        return AtCell(Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition())-Offset,Cell);
     }
 
     TWeakObjectPtr<UHumanFishingPlayerUI> PlayerUI;
-    int32 CachedColumns = 0;
+    FIntPoint CachedSize=FIntPoint::ZeroValue;
     TMap<FName, FSlateBrush> Portraits;
     FSimpleDelegate OnSelectionChanged;
     int32 SelectedId = INDEX_NONE;
     int32 PressedId = INDEX_NONE;
     int32 PreviewId = INDEX_NONE;
     FIntPoint PreviewCell;
+    TOptional<FHumanFishingCatch> ExternalPreview;
     FVector2D PickupOffset;
+};
+
+/** Render the existing frame in UV sections: fixed corners/buckles, extendable rails. */
+class SBackpackFrame : public SLeafWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SBackpackFrame){} SLATE_END_ARGS()
+    void Construct(const FArguments&,const FSlateBrush* InFrame){Texture=*InFrame;Texture.DrawAs=ESlateBrushDrawType::Image;}
+    virtual FVector2D ComputeDesiredSize(float) const override{return FVector2D(1);}
+    virtual int32 OnPaint(const FPaintArgs&,const FGeometry& G,const FSlateRect&,FSlateWindowElementList& Out,
+        int32 Layer,const FWidgetStyle& Style,bool) const override
+    {
+        const FVector2D Size=G.GetLocalSize();constexpr float Corner=77.f,Buckle=67.375f;
+        auto Piece=[&](FVector2D At,FVector2D Extent,FVector2f UV0,FVector2f UV1)
+        {
+            FSlateBrush Brush=Texture;Brush.SetUVRegion(FBox2f(UV0,UV1));
+            FSlateDrawElement::MakeBox(Out,Layer,G.ToPaintGeometry(Extent,FSlateLayoutTransform(At)),&Brush,
+                ESlateDrawEffect::None,Style.GetColorAndOpacityTint());
+        };
+        Piece({0,0},{Corner,Corner},{0,0},{.16f,.16f});
+        Piece({Size.X-Corner,0},{Corner,Corner},{.84f,0},{1,.16f});
+        Piece({0,Size.Y-Corner},{Corner,Corner},{0,.84f},{.16f,1});
+        Piece(Size-FVector2D(Corner),{Corner,Corner},{.84f,.84f},{1,1});
+        Piece({Corner,0},{Size.X-2*Corner,Corner},{.16f,0},{.84f,.16f});
+        Piece({Corner,Size.Y-Corner},{Size.X-2*Corner,Corner},{.16f,.84f},{.84f,1});
+        const float Middle=(Size.Y-Buckle)*.5f;
+        for(int32 Side=0;Side<2;++Side)
+        {
+            const float X=Side?Size.X-Corner:0, U=Side?.84f:0;
+            Piece({X,Corner},{Corner,Middle-Corner},{U,.16f},{U+.16f,.43f});
+            Piece({X,Middle},{Corner,Buckle},{U,.43f},{U+.16f,.57f});
+            Piece({X,Middle+Buckle},{Corner,Size.Y-Corner-Middle-Buckle},{U,.57f},{U+.16f,.84f});
+        }
+        return Layer+1;
+    }
+private:FSlateBrush Texture;
 };
 
 class SBackpackPanel : public SCompoundWidget
@@ -386,12 +440,14 @@ public:
                     SNew(SVerticalBox)
                     + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 12)
                     [
-                        SNew(STextBlock).Text(LOCTEXT("Backpack", "BACKPACK"))
+                        SNew(STextBlock).Text_Lambda([this](){const auto* I=PlayerUI.IsValid()?PlayerUI->GetInventory():nullptr;
+                            return FText::Format(LOCTEXT("BackpackCapacity","BACKPACK   {0}"),I?I->GetCapacity():16);})
                         .Font(FCoreStyle::GetDefaultFontStyle("Bold", 24)).ColorAndOpacity(Teal)
                     ]
                     + SVerticalBox::Slot().AutoHeight()
                     [
-                        SNew(SBox).WidthOverride(484).HeightOverride(484)
+                        SNew(SBox).WidthOverride_Lambda([this](){return FOptionalSize(Grid->ComputeDesiredSize(1).X+116);})
+                        .HeightOverride_Lambda([this](){return FOptionalSize(Grid->ComputeDesiredSize(1).Y+116);})
                         [
                             SNew(SOverlay)
                             + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
@@ -400,12 +456,12 @@ public:
                                 [ Grid.ToSharedRef() ]
                             ]
                             + SOverlay::Slot()
-                            [ SNew(SImage).Image(&Frame).Visibility(EVisibility::HitTestInvisible) ]
+                            [ SNew(SBackpackFrame,&Frame).Visibility(EVisibility::HitTestInvisible) ]
                         ]
                     ]
                     + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 10, 0, 0)
                     [
-                        SNew(SBox).WidthOverride(460).HeightOverride(110)
+                        SNew(SBox).WidthOverride_Lambda([this](){return FOptionalSize(Grid->ComputeDesiredSize(1).X+116);}).HeightOverride(110)
                         [
                             SNew(SBorder).Padding(FMargin(12, 8)).BorderImage(WhiteBrush()).BorderBackgroundColor(Ink)
                             [
@@ -439,7 +495,7 @@ public:
                                         SNew(SButton).ButtonStyle(&HumanFishingUI::Button()).Text(LOCTEXT("KeepCatch", "Keep"))
                                         .ContentPadding(FMargin(12, 5))
                                         .Visibility_Lambda([this]() { return IsConfirmingDiscard() ? EVisibility::Visible : EVisibility::Collapsed; })
-                                        .OnClicked_Lambda([this]() { CancelDiscard(); return FReply::Handled(); })
+                                        .OnClicked_Lambda([this]() { return HumanFishingUI::Action(PlayerUI.Get(),EHumanFishingSFX::UICancel,[this](){CancelDiscard();return FReply::Handled();}); })
                                     ]
                                 ]
                             ]
@@ -463,6 +519,17 @@ public:
         Grid->Select(INDEX_NONE);
         CancelDiscard();
     }
+
+    FReply HandleOutsideDrop(const FGeometry& Geometry,const FDragDropEvent& Event)
+    {
+        return HandleHumanFishingOutsideDrop(PlayerUI.Get(),Geometry,Event,[this](int32 Id)
+        {Grid->Select(Id);Grid->ClearPreview();DiscardId=Id;HumanFishingAudio::Play(PlayerUI.Get(),EHumanFishingSFX::UIDanger);});
+    }
+    virtual FReply OnDrop(const FGeometry& Geometry,const FDragDropEvent& Event) override
+    {return HandleOutsideDrop(Geometry,Event);}
+    virtual int32 OnPaint(const FPaintArgs& Args,const FGeometry& Geometry,const FSlateRect& Cull,
+        FSlateWindowElementList& Out,int32 Layer,const FWidgetStyle& Style,bool Enabled) const override
+    {return PaintHumanFishingDropTargets(PlayerUI.Get(),Geometry,Out,SCompoundWidget::OnPaint(Args,Geometry,Cull,Out,Layer,Style,Enabled)+1);}
 
 private:
     FText CatchDetails() const
@@ -499,13 +566,12 @@ private:
         {
             if (IsConfirmingDiscard())
             {
-                Inventory->TryDiscardCatch(DiscardId);
-                Grid->Select(INDEX_NONE);
-                Grid->ClearPreview();
+                return HumanFishingUI::ResultAction(PlayerUI.Get(),EHumanFishingSFX::UIDanger,[this,Inventory]()
+                {const bool bDiscarded=Inventory->TryDiscardCatch(DiscardId);Grid->Select(INDEX_NONE);Grid->ClearPreview();return bDiscarded;});
             }
             else
             {
-                DiscardId = Item->Id;
+                return HumanFishingUI::Action(PlayerUI.Get(),EHumanFishingSFX::UIDanger,[this,Item](){DiscardId=Item->Id;return FReply::Handled();});
             }
         }
         return FReply::Handled();
@@ -515,6 +581,40 @@ private:
     TSharedPtr<SBackpackGrid> Grid;
     FSlateBrush Frame;
     int32 DiscardId = INDEX_NONE;
+};
+
+class SAudioSettings : public SCompoundWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SAudioSettings){} SLATE_END_ARGS()
+    void Construct(const FArguments&,UHumanFishingPlayerUI* UI)
+    {
+        const TWeakObjectPtr<UHumanFishingPlayerUI> Weak(UI);
+        auto Rows=SNew(SVerticalBox);
+        Rows->AddSlot().AutoHeight().Padding(0,0,0,28)
+            [SNew(STextBlock).Text(LOCTEXT("AudioHeading","AUDIO")).Font(HumanFishingUI::Font(24,true)).ColorAndOpacity(HumanFishingUI::Gold())];
+        for(auto Bus:{EHumanFishingAudioBus::Master,EHumanFishingAudioBus::Effects,EHumanFishingAudioBus::Ambience})
+        {
+            auto Read=[Weak,Bus](){const auto* A=UHumanFishingAudioSubsystem::Get(Weak.Get());return A?A->GetVolume(Bus):0.f;};
+            const FText Name=Bus==EHumanFishingAudioBus::Master?LOCTEXT("MasterVolume","Master"):
+                Bus==EHumanFishingAudioBus::Effects?LOCTEXT("EffectsVolume","Effects"):LOCTEXT("AmbienceVolume","Ambience");
+            Rows->AddSlot().AutoHeight().Padding(0,0,0,24)
+            [SNew(SVerticalBox)
+                +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,10)
+                [SNew(SHorizontalBox)
+                    +SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Text(Name).Font(HumanFishingUI::Font(21,true)).ColorAndOpacity(HumanFishingUI::Cream())]
+                    +SHorizontalBox::Slot().AutoWidth()[SNew(STextBlock).Text_Lambda([Read](){return FText::AsPercent(Read());})
+                        .Font(HumanFishingUI::Font(19)).ColorAndOpacity(HumanFishingUI::Teal())]]
+                +SVerticalBox::Slot().AutoHeight()
+                [SNew(SSlider).Value_Lambda(Read).StepSize(.01f).SliderBarColor(HumanFishingUI::Teal()).SliderHandleColor(HumanFishingUI::Cream())
+                    .OnValueChanged_Lambda([Weak,Bus](float Value){if(auto* A=UHumanFishingAudioSubsystem::Get(Weak.Get()))A->SetVolume(Bus,Value);})
+                    .OnMouseCaptureEnd_Lambda([Weak](){if(auto* A=UHumanFishingAudioSubsystem::Get(Weak.Get())){A->SaveVolumes();A->Play(EHumanFishingSFX::Select);}})]];
+        }
+        Rows->AddSlot().AutoHeight()[SNew(STextBlock).Text(LOCTEXT("AudioSaveNote","Changes apply immediately and are saved on this device."))
+            .Font(HumanFishingUI::Font(15)).ColorAndOpacity(HumanFishingUI::Muted()).AutoWrapText(true)];
+        ChildSlot[SNew(SBox).WidthOverride(640).HeightOverride(434)
+            [SNew(SBorder).BorderImage(WhiteBrush()).BorderBackgroundColor(Ink).Padding(30)[Rows]]];
+    }
 };
 
 class SFishingPausePanel : public SCompoundWidget
@@ -542,6 +642,10 @@ public:
                         [ Tab(LOCTEXT("BackpackTab", "Backpack"), 0) ]
                         + SHorizontalBox::Slot().AutoWidth()
                         [ Tab(LOCTEXT("GuideTab", "Field Guide"), 1) ]
+                        + SHorizontalBox::Slot().AutoWidth().Padding(6,0,0,0)
+                        [ Tab(LOCTEXT("AudioTab", "Audio"), 2) ]
+                        + SHorizontalBox::Slot().AutoWidth().Padding(6,0,0,0)
+                        [ Tab(LOCTEXT("HelpTab", "Help"), 3) ]
                         + SHorizontalBox::Slot().FillWidth(1)
                         [ SNew(SSpacer) ]
                         + SHorizontalBox::Slot().AutoWidth()
@@ -555,6 +659,8 @@ public:
                         SAssignNew(Pages, SWidgetSwitcher)
                         + SWidgetSwitcher::Slot()[Backpack.ToSharedRef()]
                         + SWidgetSwitcher::Slot()[MakeHumanFishingGuide(UI)]
+                        + SWidgetSwitcher::Slot()[SNew(SAudioSettings,UI)]
+                        + SWidgetSwitcher::Slot()[MakeHumanFishingTutorialSettings(UI)]
                     ]
                     + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
                     [
@@ -576,11 +682,8 @@ public:
                             .Visibility(this, &SFishingPausePanel::SaveErrorVisibility)
                             .OnClicked_Lambda([this]()
                             {
-                                if (auto* Save = SaveSubsystem())
-                                {
-                                    Save->Flush();
-                                }
-                                return FReply::Handled();
+                                return HumanFishingUI::ResultAction(PlayerUI.Get(),EHumanFishingSFX::UIConfirm,[this]()
+                                {auto* Save=SaveSubsystem();return Save && Save->Flush();});
                             })
                         ]
                         + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
@@ -600,6 +703,12 @@ public:
         Backpack->ResetSelection();
         Pages->SetActiveWidgetIndex(0);
     }
+    void ShowAudio(){Backpack->ResetSelection();Pages->SetActiveWidgetIndex(2);}
+
+    // Side bands extend beyond the centered backpack's own allocation. Route
+    // their drops from the full pause surface, using the same grid geometry.
+    virtual FReply OnDrop(const FGeometry& Geometry,const FDragDropEvent& Event) override
+    {return Pages->GetActiveWidgetIndex()==0?Backpack->HandleOutsideDrop(Geometry,Event):FReply::Unhandled();}
 
     virtual bool SupportsKeyboardFocus() const override { return true; }
 
@@ -633,9 +742,8 @@ private:
             })
             .OnClicked_Lambda([this, Index]()
             {
-                Backpack->ResetSelection();
-                Pages->SetActiveWidgetIndex(Index);
-                return FReply::Handled();
+                return HumanFishingUI::Action(PlayerUI.Get(),EHumanFishingSFX::Select,[this,Index]()
+                {Backpack->ResetSelection();Pages->SetActiveWidgetIndex(Index);return FReply::Handled();});
             });
     }
 
@@ -651,11 +759,8 @@ private:
 
     FReply ReturnToMenu()
     {
-        if (auto* Save = SaveSubsystem())
-        {
-            Save->ReturnToMenu(PlayerUI->GetWorld());
-        }
-        return FReply::Handled();
+        return HumanFishingUI::ResultAction(PlayerUI.Get(),EHumanFishingSFX::UIConfirm,[this]()
+        {auto* Save=SaveSubsystem();return Save && Save->ReturnToMenu(PlayerUI->GetWorld());});
     }
 
     TWeakObjectPtr<UHumanFishingPlayerUI> PlayerUI;
@@ -786,6 +891,49 @@ private:
 };
 }
 
+FReply HandleHumanFishingOutsideDrop(UHumanFishingPlayerUI* UI,const FGeometry& Geometry,
+    const FDragDropEvent& Event,TFunction<void(int32)> RequestDiscard)
+{
+    const auto Drag=Event.GetOperationAs<FCatchDrag>();
+    if(!Drag || Drag->bGallery || Drag->bSettled || !UI || Drag->PlayerUI.Get()!=UI || Drag->bShop!=UI->IsShopOpen())return FReply::Unhandled();
+    const FVector2D P=Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition()),S=Geometry.GetLocalSize();
+    if(P.X<0 || P.Y<0 || P.X>=S.X || P.Y>=S.Y || !Drag->IsSide(Event.GetScreenSpacePosition()))return FReply::Unhandled();
+    Drag->bSettled=true;
+    auto* I=UI->GetInventory();
+    if(!I || !I->FindCatch(Drag->Id))return FReply::Handled();
+    if(Drag->bShop)
+        return HumanFishingUI::ResultAction(UI,EHumanFishingSFX::Sell,[&](){return I->RedeemCatch(UI->GetCatalog(),Drag->Id)>0;});
+    RequestDiscard(Drag->Id);return FReply::Handled();
+}
+
+int32 PaintHumanFishingDropTargets(UHumanFishingPlayerUI* UI,const FGeometry& Geometry,FSlateWindowElementList& Out,int32 Layer)
+{
+    const auto Base=FSlateApplication::Get().GetDragDroppingContent();
+    if(!Base.IsValid() || !Base->IsOfType<FCatchDrag>())return Layer;
+    const auto Drag=StaticCastSharedPtr<FCatchDrag>(Base);
+    if(Drag->bGallery || Drag->PlayerUI.Get()!=UI || Drag->bSettled || !UI || UI->IsShopOpen()!=Drag->bShop)return Layer;
+    const FVector2D S=Drag->GridGeometry.GetLocalSize();
+    const auto* I=UI->GetInventory();const auto* C=I?I->FindCatch(Drag->Id):nullptr;
+    if(!C)return Layer;
+    const FVector2D Cursor=Drag->GridGeometry.AbsoluteToLocal(FSlateApplication::Get().GetCursorPos());
+    for(int32 Side:{-1,1})
+    {
+        const FSlateRect Target=Drag->SideRect(Side);
+        const double X=Target.Left;
+        const FVector2D A=Geometry.AbsoluteToLocal(Drag->GridGeometry.LocalToAbsolute(FVector2D(X,0)));
+        const FVector2D B=Geometry.AbsoluteToLocal(Drag->GridGeometry.LocalToAbsolute(FVector2D(X+72,S.Y)));
+        const bool Hover=Target.ContainsPoint(Cursor);
+        FLinearColor Color=Drag->bShop?FLinearColor(.12f,.62f,.42f):FLinearColor(.7f,.25f,.22f);Color.A=Hover?.9f:.48f;
+        FSlateDrawElement::MakeBox(Out,Layer,Geometry.ToPaintGeometry(B-A,FSlateLayoutTransform(A)),WhiteBrush(),ESlateDrawEffect::None,Color);
+        const FString Label=Drag->bShop?FString::Printf(TEXT("Sell\n%d"),UI->GetCatalog()->GetCatchSeaweedValue(*C)):TEXT("Discard");
+        FSlateDrawElement::MakeText(Out,Layer+1,Geometry.ToPaintGeometry(B-A,FSlateLayoutTransform(A+FVector2D(5,12))),
+            Label,HumanFishingUI::Font(14,true),ESlateDrawEffect::None,HumanFishingUI::Cream());
+        if(Drag->bShop)
+            FSlateDrawElement::MakeBox(Out,Layer+1,Geometry.ToPaintGeometry(FVector2D(18),FSlateLayoutTransform(A+FVector2D(45,34))),HumanFishingUI::Art(EHumanFishingUIArt::Seaweed));
+    }
+    return Layer+2;
+}
+
 TSharedRef<SWidget> MakeHumanFishingBackpack(UHumanFishingPlayerUI* UI,TFunction<void(int32)> OnSelected)
 {
     auto Grid=SNew(SBackpackGrid,UI);
@@ -824,6 +972,7 @@ void SHumanFishingHUD::Construct(const FArguments&, UHumanFishingPlayerUI* InPla
     const TSharedRef<SFishingPausePanel> Panel = SNew(SFishingPausePanel, InPlayerUI);
     PausePanel = Panel;
     ResetPage = FSimpleDelegate::CreateSP(Panel, &SFishingPausePanel::Reset);
+    AudioPage = FSimpleDelegate::CreateSP(Panel, &SFishingPausePanel::ShowAudio);
     Panel->SetVisibility(TAttribute<EVisibility>::CreateLambda([Weak]()
     {
         return Weak.IsValid() && Weak->IsBackpackOpen() ? EVisibility::Visible : EVisibility::Collapsed;
@@ -837,6 +986,7 @@ void SHumanFishingHUD::Construct(const FArguments&, UHumanFishingPlayerUI* InPla
     ChildSlot
     [
         SNew(SOverlay)
+        +SOverlay::Slot()[MakeHumanFishingNavigationCue(InPlayerUI)]
         +SOverlay::Slot()[SNew(SJellyshockReticle,InPlayerUI).Visibility(EVisibility::HitTestInvisible)]
         +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(24,24,0,0)
         [SNew(SBorder).BorderImage(WhiteBrush()).BorderBackgroundColor(Ink).Padding(FMargin(12,8))
@@ -917,6 +1067,22 @@ void SHumanFishingHUD::Construct(const FArguments&, UHumanFishingPlayerUI* InPla
                         +SVerticalBox::Slot().AutoHeight()
                         [SNew(SBox).HeightOverride(7)[SNew(SProgressBar).FillColorAndOpacity(Teal)
                             .Percent_Lambda([Weak](){const auto* A=Weak.IsValid()?Weak->GetAbilities():nullptr;return TOptional<float>(A?A->GetSprintFraction():0.f);})]]]]]]
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(20,0,20,155)
+        [SNew(SBox).WidthOverride(570)
+            .Visibility_Lambda([Weak](){return ActiveReelQTE(Weak.Get())?EVisibility::HitTestInvisible:EVisibility::Collapsed;})
+            [SNew(SBorder).BorderImage(WhiteBrush()).BorderBackgroundColor(FLinearColor(.015f,.04f,.065f,.97f)).Padding(22)
+                [SNew(SVerticalBox)
+                    +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+                    [SNew(STextBlock).Font(HumanFishingUI::Font(28,true)).Justification(ETextJustify::Center)
+                        .ColorAndOpacity_Lambda([Weak](){return ReelQTEColor(Weak.Get());})
+                        .Text_Lambda([Weak](){const auto* Q=ActiveReelQTE(Weak.Get());return Q?Q->Label():FText::GetEmpty();})]
+                    +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,10,0,12)
+                    [SNew(STextBlock).Font(HumanFishingUI::Font(18)).ColorAndOpacity(HumanFishingUI::Cream())
+                        .Text(LOCTEXT("QTEAnywhere","LEFT CLICK — anywhere"))]
+                    +SVerticalBox::Slot().AutoHeight()
+                    [SNew(SBox).HeightOverride(12)[SNew(SProgressBar)
+                        .FillColorAndOpacity_Lambda([Weak](){return ReelQTEColor(Weak.Get());})
+                        .Percent_Lambda([Weak](){const auto* Q=ActiveReelQTE(Weak.Get());return TOptional<float>(!Q?0.f:Q->Phase==EHumanFishingQTEPhase::Prepare?1.f:Q->Phase==EHumanFishingQTEPhase::Feedback?(Q->bSucceeded?1.f:0.f):Q->Fraction());})]]]]]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(24, 0, 24, 96)
         [
             SNew(SBorder).BorderImage(WhiteBrush()).BorderBackgroundColor(Ink).Padding(FMargin(20, 12))
@@ -929,8 +1095,11 @@ void SHumanFishingHUD::Construct(const FArguments&, UHumanFishingPlayerUI* InPla
                 +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,5,0,0)
                 [SNew(SBox).Visibility_Lambda([Weak](){return Weak.IsValid() && Weak->GetTravelUnlockCost()>0?EVisibility::Visible:EVisibility::Collapsed;})
                     [SNew(SHorizontalBox)
-                        +SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)[HumanFishingUI::Icon(EHumanFishingUIArt::Locked,26)]
-                        +SHorizontalBox::Slot().AutoWidth()[HumanFishingUI::Currency(TAttribute<FText>(FText::AsNumber(UHumanFishingInventory::CoveKeyCost)),20)]]]
+                        +SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)
+                        [SNew(SOverlay)
+                            +SOverlay::Slot()[SNew(SBox).Visibility_Lambda([Weak](){return Weak.IsValid() && Weak->GetTravelUnlockCost()==UHumanFishingInventory::MoonlitRuinsKeyCost?EVisibility::Collapsed:EVisibility::Visible;})[HumanFishingUI::Icon(EHumanFishingUIArt::CoveKey,32)]]
+                            +SOverlay::Slot()[SNew(SBox).Visibility_Lambda([Weak](){return Weak.IsValid() && Weak->GetTravelUnlockCost()==UHumanFishingInventory::MoonlitRuinsKeyCost?EVisibility::Visible:EVisibility::Collapsed;})[HumanFishingUI::Icon(EHumanFishingUIArt::MoonKey,32)]]]
+                        +SHorizontalBox::Slot().AutoWidth()[HumanFishingUI::Currency(TAttribute<FText>::CreateLambda([Weak](){return FText::AsNumber(Weak.IsValid()?Weak->GetTravelUnlockCost():0);}),20)]]]
             ]
         ]
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0, 20, 20, 0)

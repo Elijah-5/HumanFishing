@@ -1,4 +1,5 @@
 #include "HumanFishingGuide.h"
+#include "HumanFishingUIAction.h"
 #include "HumanFishingUIStyle.h"
 
 #include "Engine/Texture2D.h"
@@ -195,12 +196,15 @@ private:
             { return Selected == Type ? FLinearColor(.23f, .55f, .56f) : FLinearColor(.43f, .52f, .53f); })
             .OnClicked_Lambda([this, Type]()
             {
+                return HumanFishingUI::Action(UI.Get(),EHumanFishingSFX::Select,[this,Type]()
+                {
                 Selected = Type;
                 if (Details)
                 {
                     Details->ScrollToStart();
                 }
                 return FReply::Handled();
+                });
             })
             [
                 SNew(SHorizontalBox)

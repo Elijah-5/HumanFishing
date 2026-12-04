@@ -1,4 +1,7 @@
 #include "HumanFishingSaveMenu.h"
+#include "HumanFishingAudio.h"
+#include "HumanFishingUIAction.h"
+#include "TimerManager.h"
 #include "HumanFishingUIStyle.h"
 
 #include "Engine/GameInstance.h"
@@ -81,8 +84,10 @@ public:
                                     {
                                         if (World.IsValid())
                                         {
-                                            UKismetSystemLibrary::QuitGame(World.Get(), World->GetFirstPlayerController(),
-                                                EQuitPreference::Quit, false);
+                                            HumanFishingAudio::Play(World.Get(),EHumanFishingSFX::Close);SetEnabled(false);
+                                            FTimerHandle Handle;const TWeakObjectPtr<UWorld> WeakWorld=World;
+                                            World->GetTimerManager().SetTimer(Handle,FTimerDelegate::CreateLambda([WeakWorld]()
+                                            {if(WeakWorld.IsValid())UKismetSystemLibrary::QuitGame(WeakWorld.Get(),WeakWorld->GetFirstPlayerController(),EQuitPreference::Quit,false);}),.18f,false);
                                         }
                                         return FReply::Handled();
                                     })
@@ -115,6 +120,10 @@ private:
         else if (Summary.Level == UHumanFishingSaveSubsystem::CoveLevel)
         {
             Area = LOCTEXT("Cove", "Scenic Cove");
+        }
+        else if (Summary.Level == UHumanFishingSaveSubsystem::MoonlitRuinsLevel)
+        {
+            Area = LOCTEXT("MoonlitRuins", "Moonlit Ruins");
         }
         const FText Description = Summary.bReadable
             ? FText::Format(LOCTEXT("Stats", "{0}\n{1} captures\n{2}/{3} discovered\nSaved {4}"),
@@ -149,6 +158,7 @@ private:
                     {
                         if (Summaries[Slot].bExists && PendingOverwrite != Slot)
                         {
+                            HumanFishingAudio::Play(World.Get(),EHumanFishingSFX::UIDanger);
                             PendingOverwrite = Slot;
                             Status = FText::Format(LOCTEXT("Confirm", "Start over in slot {0}? Its previous progress will be replaced."),
                                 Slot + 1);
@@ -163,9 +173,8 @@ private:
                     .Visibility_Lambda([this, Slot]() { return PendingOverwrite == Slot ? EVisibility::Visible : EVisibility::Hidden; })
                     .OnClicked_Lambda([this]()
                     {
-                        PendingOverwrite = INDEX_NONE;
-                        Status = FText::GetEmpty();
-                        return FReply::Handled();
+                        return HumanFishingUI::Action(World.Get(),EHumanFishingSFX::UICancel,[this]()
+                        {PendingOverwrite=INDEX_NONE;Status=FText::GetEmpty();return FReply::Handled();});
                     })
                 ]
             ];
@@ -175,6 +184,7 @@ private:
     {
         if (World.IsValid() && Save.IsValid() && Save->StartSlot(World.Get(), Slot, bNew))
         {
+            HumanFishingAudio::Play(World.Get(),bNew && Summaries[Slot].bExists?EHumanFishingSFX::UIDanger:EHumanFishingSFX::UIConfirm);
             SetEnabled(false);
             if (APlayerController* Player = World->GetFirstPlayerController())
             {
@@ -189,6 +199,7 @@ private:
         else
         {
             Status = LOCTEXT("SaveFailed", "The slot could not be opened. Check storage and try again.");
+            HumanFishingAudio::Play(World.Get(),EHumanFishingSFX::Denied);
         }
         return FReply::Handled();
     }

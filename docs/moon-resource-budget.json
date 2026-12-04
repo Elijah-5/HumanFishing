@@ -1,0 +1,367 @@
+{
+  "date": "2026-12-03",
+  "method": "Conservative upper bound: full sizes of changed maps/catalog/clips are counted, rather than subtracting their baseline sizes.",
+  "cooked_upper_bound_bytes": 5432922,
+  "cooked_upper_bound_MiB": 5.181,
+  "limit_MiB": 20,
+  "current_Content_MiB": 188.931,
+  "groups": {
+    "Moon region models, materials and portraits": {
+      "bytes": 4131072,
+      "files": [
+        {
+          "path": "MoonlitRuins/T_OracleAlbedo.ubulk",
+          "bytes": 696320
+        },
+        {
+          "path": "MoonlitRuins/T_VisitorPalette.uasset",
+          "bytes": 1114
+        },
+        {
+          "path": "MoonlitRuins/M_MoonPalette.uasset",
+          "bytes": 832
+        },
+        {
+          "path": "MoonlitRuins/T_VisitorPalette.ubulk",
+          "bytes": 40960
+        },
+        {
+          "path": "MoonlitRuins/M_VisitorPalette.uasset",
+          "bytes": 847
+        },
+        {
+          "path": "MoonlitRuins/T_OracleAlbedo.uexp",
+          "bytes": 3038
+        },
+        {
+          "path": "MoonlitRuins/T_MoonPalette.uasset",
+          "bytes": 1105
+        },
+        {
+          "path": "MoonlitRuins/T_MoonPalette.uexp",
+          "bytes": 3006
+        },
+        {
+          "path": "MoonlitRuins/M_CoveSand.uasset",
+          "bytes": 661
+        },
+        {
+          "path": "MoonlitRuins/M_OracleAlbedo.uexp",
+          "bytes": 11849
+        },
+        {
+          "path": "MoonlitRuins/M_CoveSand.uexp",
+          "bytes": 7483
+        },
+        {
+          "path": "MoonlitRuins/T_VisitorPalette.uexp",
+          "bytes": 3009
+        },
+        {
+          "path": "MoonlitRuins/M_MoonPalette.uexp",
+          "bytes": 11849
+        },
+        {
+          "path": "MoonlitRuins/M_MoonSand.uasset",
+          "bytes": 661
+        },
+        {
+          "path": "MoonlitRuins/M_OracleAlbedo.uasset",
+          "bytes": 837
+        },
+        {
+          "path": "MoonlitRuins/M_MoonSand.uexp",
+          "bytes": 7483
+        },
+        {
+          "path": "MoonlitRuins/M_VisitorPalette.uexp",
+          "bytes": 11849
+        },
+        {
+          "path": "MoonlitRuins/T_OracleAlbedo.uasset",
+          "bytes": 1196
+        },
+        {
+          "path": "MoonlitRuins/T_MoonPalette.ubulk",
+          "bytes": 40960
+        },
+        {
+          "path": "MoonlitRuins/Visitors/SK_RelicSurveyor.uexp",
+          "bytes": 162119
+        },
+        {
+          "path": "MoonlitRuins/Visitors/SK_RelicSurveyor.uasset",
+          "bytes": 2454
+        },
+        {
+          "path": "MoonlitRuins/Visitors/SK_AstralNavigator.uasset",
+          "bytes": 2460
+        },
+        {
+          "path": "MoonlitRuins/Visitors/SK_MoonCurator.uexp",
+          "bytes": 190969
+        },
+        {
+          "path": "MoonlitRuins/Visitors/SK_TideOracle.uexp",
+          "bytes": 663603
+        },
+        {
+          "path": "MoonlitRuins/Visitors/SK_MoonCurator.uasset",
+          "bytes": 2448
+        },
+        {
+          "path": "MoonlitRuins/Visitors/SK_AstralNavigator.uexp",
+          "bytes": 218698
+        },
+        {
+          "path": "MoonlitRuins/Visitors/SK_TideOracle.uasset",
+          "bytes": 2462
+        },
+        {
+          "path": "MoonlitRuins/Props/SM_MoonDais.uasset",
+          "bytes": 1567
+        },
+        {
+          "path": "MoonlitRuins/Props/SM_CoveUmbrella.uexp",
+          "bytes": 10296
+        },
+        {
+          "path": "MoonlitRuins/Props/SM_CoveUmbrella.uasset",
+          "bytes": 1579
+        },
+        {
+          "path": "MoonlitRuins/Props/SM_MoonDoor.uexp",
+          "bytes": 26309
+        },
+        {
+          "path": "MoonlitRuins/Props/SM_CoveBench.uexp",
+          "bytes": 12615
+        },
+        {
+          "path": "MoonlitRuins/Props/SM_MoonCrest.uasset",
+          "bytes": 1570
+        },
+        {
+          "path": "MoonlitRuins/Props/SM_MoonDais.uexp",
+          "bytes": 33285
+        },
+        {
+          "path": "MoonlitRuins/Props/SM_CoveBench.uasset",
+          "bytes": 1570
+        },
+        {
+          "path": "MoonlitRuins/Props/SM_MoonDoor.uasset",
+          "bytes": 1567
+        },
+        {
+          "path": "MoonlitRuins/Props/SM_MoonCrest.uexp",
+          "bytes": 22167
+        },
+        {
+          "path": "MoonlitRuins/Portraits/T_RelicSurveyor.uasset",
+          "bytes": 783
+        },
+        {
+          "path": "MoonlitRuins/Portraits/T_MoonCurator.uasset",
+          "bytes": 777
+        },
+        {
+          "path": "MoonlitRuins/Portraits/T_MoonCurator.uexp",
+          "bytes": 393363
+        },
+        {
+          "path": "MoonlitRuins/Portraits/T_AstralNavigator.uexp",
+          "bytes": 393363
+        },
+        {
+          "path": "MoonlitRuins/Portraits/T_RelicSurveyor.uexp",
+          "bytes": 392023
+        },
+        {
+          "path": "MoonlitRuins/Portraits/T_TideOracle.uexp",
+          "bytes": 392023
+        },
+        {
+          "path": "MoonlitRuins/Portraits/T_AstralNavigator.uasset",
+          "bytes": 789
+        },
+        {
+          "path": "MoonlitRuins/Portraits/T_TideOracle.uasset",
+          "bytes": 774
+        },
+        {
+          "path": "MoonlitRuins/Kenney/SM_bridge_straight.uasset",
+          "bytes": 1587
+        },
+        {
+          "path": "MoonlitRuins/Kenney/SM_tree_small.uexp",
+          "bytes": 24133
+        },
+        {
+          "path": "MoonlitRuins/Kenney/SM_wall_half.uasset",
+          "bytes": 1569
+        },
+        {
+          "path": "MoonlitRuins/Kenney/SM_flag_banner_short.uasset",
+          "bytes": 1593
+        },
+        {
+          "path": "MoonlitRuins/Kenney/SM_wall_pillar.uexp",
+          "bytes": 25331
+        },
+        {
+          "path": "MoonlitRuins/Kenney/colormap_ncl1_1.uasset",
+          "bytes": 1165
+        },
+        {
+          "path": "MoonlitRuins/Kenney/colormap_ncl1_1.uexp",
+          "bytes": 3022
+        },
+        {
+          "path": "MoonlitRuins/Kenney/colormap.uasset",
+          "bytes": 838
+        },
+        {
+          "path": "MoonlitRuins/Kenney/SM_stairs_stone.uexp",
+          "bytes": 16161
+        },
+        {
+          "path": "MoonlitRuins/Kenney/SM_bridge_straight.uexp",
+          "bytes": 25445
+        },
+        {
+          "path": "MoonlitRuins/Kenney/SM_stairs_stone.uasset",
+          "bytes": 1578
+        },
+        {
+          "path": "MoonlitRuins/Kenney/SM_tower_square_arch.uexp",
+          "bytes": 37471
+        },
+        {
+          "path": "MoonlitRuins/Kenney/colormap_ncl1_1.ubulk",
+          "bytes": 172032
+        },
+        {
+          "path": "MoonlitRuins/Kenney/SM_tree_small.uasset",
+          "bytes": 1572
+        },
+        {
+          "path": "MoonlitRuins/Kenney/SM_wall_half.uexp",
+          "bytes": 19001
+        },
+        {
+          "path": "MoonlitRuins/Kenney/SM_wall_pillar.uasset",
+          "bytes": 1575
+        },
+        {
+          "path": "MoonlitRuins/Kenney/SM_tower_square_arch.uasset",
+          "bytes": 1593
+        },
+        {
+          "path": "MoonlitRuins/Kenney/colormap.uexp",
+          "bytes": 7597
+        },
+        {
+          "path": "MoonlitRuins/Kenney/SM_flag_banner_short.uexp",
+          "bytes": 11117
+        }
+      ]
+    },
+    "Moon key icon": {
+      "bytes": 1049469,
+      "files": [
+        {
+          "path": "UI/Theme/T_UI_MoonKey.uexp",
+          "bytes": 1048723
+        },
+        {
+          "path": "UI/Theme/T_UI_MoonKey.uasset",
+          "bytes": 746
+        }
+      ]
+    },
+    "Three changed region maps": {
+      "bytes": 218663,
+      "files": [
+        {
+          "path": "Maps/L_MoonlitRuins.umap",
+          "bytes": 33740
+        },
+        {
+          "path": "Maps/L_ScenicCove.uexp",
+          "bytes": 31917
+        },
+        {
+          "path": "Maps/L_DeepOcean.uexp",
+          "bytes": 25677
+        },
+        {
+          "path": "Maps/L_MoonlitRuins.uexp",
+          "bytes": 44051
+        },
+        {
+          "path": "Maps/L_ScenicCove.umap",
+          "bytes": 30378
+        },
+        {
+          "path": "Maps/L_DeepOcean.umap",
+          "bytes": 52900
+        }
+      ]
+    },
+    "Catalog": {
+      "bytes": 19551,
+      "files": [
+        {
+          "path": "UI/Backpack/DA_HumanFishingCatalog.uexp",
+          "bytes": 6365
+        },
+        {
+          "path": "UI/Backpack/DA_HumanFishingCatalog.uasset",
+          "bytes": 13186
+        }
+      ]
+    },
+    "Three coin-result clips": {
+      "bytes": 14167,
+      "files": [
+        {
+          "path": "Audio/Waves/SW_UIUpgrade.uexp",
+          "bytes": 146
+        },
+        {
+          "path": "Audio/Waves/SW_Sell.uexp",
+          "bytes": 142
+        },
+        {
+          "path": "Audio/Waves/SW_UIUpgrade.uasset",
+          "bytes": 777
+        },
+        {
+          "path": "Audio/Waves/SW_Purchase.uasset",
+          "bytes": 774
+        },
+        {
+          "path": "Audio/Waves/SW_UIUpgrade.ubulk",
+          "bytes": 4156
+        },
+        {
+          "path": "Audio/Waves/SW_Sell.ubulk",
+          "bytes": 3800
+        },
+        {
+          "path": "Audio/Waves/SW_Sell.uasset",
+          "bytes": 762
+        },
+        {
+          "path": "Audio/Waves/SW_Purchase.ubulk",
+          "bytes": 3468
+        },
+        {
+          "path": "Audio/Waves/SW_Purchase.uexp",
+          "bytes": 142
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "asset": "SM_Gallery_EmeraldShrine",
+  "date": "2026-12-03",
+  "source": "User-supplied Meshy Emerald Shrine",
+  "triangles": {
+    "high": 1256430,
+    "low": 3726,
+    "glass": 11
+  },
+  "vertices": 1857,
+  "dimensions_m": [
+    3.3105640411376953,
+    2.7965800762176514,
+    3.8000001907348633
+  ],
+  "texture_size": 1024,
+  "interior_correction": {
+    "changed_pixels": 358461,
+    "method": "UV triangle mask below roof and underside; neutral warm ivory replaces green filter; roof protected"
+  },
+  "glass": {
+    "objects": [
+      "SM_Gallery_EmeraldGlass_Front",
+      "SM_Gallery_EmeraldGlass_Left",
+      "SM_Gallery_EmeraldGlass_Right"
+    ],
+    "independent": true,
+    "ior": 1.06,
+    "alpha": 0.16,
+    "transmission": 0.98,
+    "planar_uvs": true
+  },
+  "source_sha256": {
+    "Meshy_AI_Emerald_Shrine_20261204_texture_roughness.png": "305e5441e61ea499425f1c647080dd090d88b69fef236f42f77bc8af8b2c514b",
+    "low-poly.fbx": "27166c100f17ad4dd705cbf0c6dcb9405481121fea1a98c1ab99b385095cb69e",
+    "Meshy_AI_Emerald_Shrine_20261204_texture_normal.png": "d3bae2b8c818021272154abde61be49c235c415f2b8fe29ba3f948b7e61d56f4",
+    "Meshy_AI_Emerald_Shrine_20261204_texture.fbx": "1dde2c0e2af3a22f9de6622bc49cd384ca17b8da3f52b6b99719fe2b34e2cc04",
+    "Meshy_AI_Emerald_Shrine_20261204_texture.png": "d9eca42f475d63a08d340e52890e85ef1c2322b04e386043dc82e026f60554a0",
+    "Meshy_AI_Emerald_Shrine_20261204_texture_metallic.png": "01c19c356484f5ef10d56246653604debd0da5397a7ae5f1da3f975401e41473"
+  },
+  "status": "Imported into UE 5.2; separate transparent glass material",
+  "ue_package_root": "/Game/HumanFishing/Gallery",
+  "pendant_fitted": true,
+  "pendant_fit": "Reduced to 35% width, shortened above the exhibit; original UVs retained"
+}

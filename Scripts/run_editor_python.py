@@ -11,6 +11,7 @@ def main():
     parser.add_argument('script', type=Path)
     parser.add_argument('--log', default='/private/tmp/humanfishing-editor-task.log')
     parser.add_argument('--render', action='store_true')
+    parser.add_argument('--commandlet', action='store_true', help='Use the headless Python commandlet for asset-only tasks')
     parser.add_argument('--async-task', action='store_true', help='Task owns its tick callbacks and calls quit_editor when done')
     args=parser.parse_args()
     project=Path(__file__).resolve().parents[1]
@@ -26,8 +27,16 @@ def main():
              "-ExecCmds=py exec(__import__('base64').b64decode('"+payload+"'))", '-abslog='+args.log]
     if not args.render: command.append('-NullRHI')
     else: command+=['-RenderOffscreen','-Windowed','-ResX=1280','-ResY=720','-NoPause']
+    if args.commandlet:
+        if args.render or args.async_task:parser.error('--commandlet requires a synchronous asset-only task')
+        command=[part for part in command if not part.startswith('-ExecCmds=')]
+        command+=['-run=pythonscript','-script='+str(script)]
     print('Editor log:',args.log,flush=True)
-    result=subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    result=subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,text=True)
+    if not Path(args.log).exists():
+        print('Editor stopped before opening its log; exit code:',result.returncode)
+        print(result.stdout[-6000:])
+        raise SystemExit(result.returncode or 1)
     log=Path(args.log).read_text(errors='replace')
     lines=log.splitlines()
     show=set()

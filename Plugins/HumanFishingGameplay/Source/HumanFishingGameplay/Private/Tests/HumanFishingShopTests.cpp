@@ -20,15 +20,15 @@ bool FHumanFishingShopRedemption::RunTest(const FString& Parameters)
     TestEqual(TEXT("Empty redemption"), Inventory->RedeemCatches(Catalog), 0);
     TestTrue(TEXT("Store first catch"), Inventory->TryAddCatch(TEXT("Tourist"), FIntPoint(1, 2)));
     TestTrue(TEXT("Store rare catch"), Inventory->TryAddCatch(TEXT("Photographer"), FIntPoint(3, 2)));
-    TestEqual(TEXT("Quote includes the base payout for each catch"), Inventory->GetRedemptionValue(Catalog), 54);
+    TestEqual(TEXT("Quote uses rarity cell prices"), Inventory->GetRedemptionValue(Catalog), 94);
     TestEqual(TEXT("Quote does not change backpack"), Inventory->GetCatches().Num(), 2);
-    TestEqual(TEXT("Sell all catches"), Inventory->RedeemCatches(Catalog), 54);
-    TestEqual(TEXT("Balance"), Inventory->GetSeaweed(), 54);
+    TestEqual(TEXT("Sell all catches"), Inventory->RedeemCatches(Catalog), 94);
+    TestEqual(TEXT("Balance"), Inventory->GetSeaweed(), 94);
     TestEqual(TEXT("Backpack emptied"), Inventory->GetCatches().Num(), 0);
     TestEqual(TEXT("Lifetime captures preserved"), Inventory->GetLifetimeCatchCount(), 2);
     TestTrue(TEXT("Field Guide preserved"), Inventory->HasCaughtType(TEXT("Photographer")));
     TestEqual(TEXT("Repeated redemption pays nothing"), Inventory->RedeemCatches(Catalog), 0);
-    TestEqual(TEXT("Balance unchanged"), Inventory->GetSeaweed(), 54);
+    TestEqual(TEXT("Balance unchanged"), Inventory->GetSeaweed(), 94);
 
     Inventory->TryAddCatch(TEXT("Tourist"), FIntPoint(1, 2));
     Inventory->TryAddCatch(TEXT("Unknown"), FIntPoint(1, 1));
@@ -106,40 +106,65 @@ bool FHumanFishingSingleSale::RunTest(const FString& Parameters)
 }
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHumanFishingBackpackUpgrade,
     "HumanFishing.Shop.BackpackUpgrade", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-bool FHumanFishingBackpackUpgrade::RunTest(const FString& Parameters)
+bool FHumanFishingBackpackUpgrade::RunTest(const FString&)
 {
-    auto* Game = NewObject<UGameInstance>();
-    auto* I = NewObject<UHumanFishingInventory>(Game);
-    TestEqual(TEXT("Default width"), I->GetColumns(), 4);
-    TestFalse(TEXT("No free expansion"), I->BuyBackpackUpgrade());
-    TestTrue(TEXT("Fill original backpack"), I->TryAddCatch(TEXT("Tourist"), FIntPoint(4,4)));
-    TestFalse(TEXT("Original backpack full"), I->TryAddCatch(TEXT("Tourist"), FIntPoint(1,1)));
-    I->SetSeaweed(UHumanFishingInventory::BackpackUpgradeCost);
-    TestTrue(TEXT("Buy expansion"), I->BuyBackpackUpgrade());
-    TestEqual(TEXT("Price deducted"), I->GetSeaweed(), 0);
-    TestEqual(TEXT("Expanded width"), I->GetColumns(), 5);
-    TestEqual(TEXT("Existing catch stays in place"), I->GetCatches()[0].Cell, FIntPoint::ZeroValue);
-    TestEqual(TEXT("Load uses expanded capacity"), I->GetLoadFraction(), .8f);
-    TestTrue(TEXT("New column usable"), I->TryAddCatch(TEXT("Tourist"), FIntPoint(1,4)));
-    TestEqual(TEXT("New catch fills fifth column"), I->GetCatches()[1].Cell, FIntPoint(4,0));
-    TestFalse(TEXT("Twenty cells is full"), I->TryAddCatch(TEXT("Tourist"), FIntPoint(1,1)));
-    I->SetSeaweed(100);
-    TestFalse(TEXT("Expansion cannot be bought twice"), I->BuyBackpackUpgrade());
-    TestEqual(TEXT("Repeat purchase preserves balance"), I->GetSeaweed(), 100);
-    auto* Save = NewObject<UHumanFishingSaveGame>();
-    Save->Version = UHumanFishingSaveSubsystem::CurrentSaveVersion;
-    Save->Progress = I->GetProgress();
-    TArray<uint8> Bytes;
-    TestTrue(TEXT("Serialize expanded progress"), UGameplayStatics::SaveGameToMemory(Save, Bytes));
-    auto* Restored = Cast<UHumanFishingSaveGame>(UGameplayStatics::LoadGameFromMemory(Bytes));
-    if (TestNotNull(TEXT("Deserialize expanded progress"), Restored))
+    auto* Game=NewObject<UGameInstance>();auto* I=NewObject<UHumanFishingInventory>(Game);
+    TestEqual(TEXT("Initial capacity"),I->GetCapacity(),16);
+    TestTrue(TEXT("Fill initial grid"),I->TryAddCatch(TEXT("Tourist"),FIntPoint(4,4)));
+    const FIntPoint Strips[]={{1,4},{5,1},{1,5},{6,1}};
+    const FIntPoint Cells[]={{4,0},{0,4},{5,0},{0,5}};
+    const int32 Costs[]={50,80,120,180}, Capacities[]={20,25,30,36};
+    for(int32 Tier=1;Tier<=4;++Tier)
     {
-        TestTrue(TEXT("Expansion persists"), Restored->Progress.bHasBackpackUpgrade);
-        TestEqual(TEXT("Width persists"), Restored->Progress.GetColumns(), 5);
-        TestTrue(TEXT("Expanded saved catches valid"), Restored->Progress.IsValid());
-        Restored->Progress.bHasBackpackUpgrade = false;
-        TestFalse(TEXT("Fifth column requires purchased expansion"), Restored->Progress.IsValid());
+        TestEqual(TEXT("Next price"),I->GetBackpackUpgradeCost(),Costs[Tier-1]);
+        I->SetSeaweed(Costs[Tier-1]-1);
+        TestFalse(TEXT("Unaffordable upgrade rejected"),I->BuyBackpackUpgrade());
+        TestEqual(TEXT("Rejected purchase keeps balance"),I->GetSeaweed(),Costs[Tier-1]-1);
+        I->SetSeaweed(Costs[Tier-1]);TestTrue(TEXT("Buy next tier"),I->BuyBackpackUpgrade());
+        TestEqual(TEXT("Exact price charged"),I->GetSeaweed(),0);
+        TestEqual(TEXT("Capacity follows tier"),I->GetCapacity(),Capacities[Tier-1]);
+        TestEqual(TEXT("Tier stored"),I->GetBackpackTier(),Tier);
+        TestEqual(TEXT("Existing catch stays in place"),I->GetCatches()[0].Cell,FIntPoint::ZeroValue);
+        TestTrue(TEXT("New strip can be occupied"),I->TryAddCatch(TEXT("Tourist"),Strips[Tier-1]));
+        TestEqual(TEXT("New catch uses new row/column"),I->GetCatches().Last().Cell,Cells[Tier-1]);
+        TestEqual(TEXT("Load fraction uses full current grid"),I->GetLoadFraction(),1.f);
+        TestFalse(TEXT("Full grid rejects another catch"),I->TryAddCatch(TEXT("Tourist"),FIntPoint(1,1)));
+        TestFalse(TEXT("Right edge is exclusive"),I->CanPlace(FIntPoint(I->GetColumns(),0),FIntPoint(1,1)));
+        TestFalse(TEXT("Bottom edge is exclusive"),I->CanPlace(FIntPoint(0,I->GetRows()),FIntPoint(1,1)));
+        TestTrue(TEXT("Tier progress remains valid"),I->GetProgress().IsValid());
+    }
+    I->SetSeaweed(1000);TestTrue(TEXT("Max tier query"),I->IsBackpackMaxed());
+    TestFalse(TEXT("Max upgrade rejected"),I->BuyBackpackUpgrade());TestEqual(TEXT("Max purchase preserves funds"),I->GetSeaweed(),1000);
+    auto* Save=NewObject<UHumanFishingSaveGame>();Save->Version=UHumanFishingSaveSubsystem::CurrentSaveVersion;Save->Progress=I->GetProgress();
+    TArray<uint8> Bytes;TestTrue(TEXT("Serialize tier and placements"),UGameplayStatics::SaveGameToMemory(Save,Bytes));
+    auto* Restored=Cast<UHumanFishingSaveGame>(UGameplayStatics::LoadGameFromMemory(Bytes));
+    if(TestNotNull(TEXT("Deserialize tier"),Restored))
+    {
+        TestEqual(TEXT("36 cells persist"),Restored->Progress.GetColumns()*Restored->Progress.GetRows(),36);
+        TestTrue(TEXT("All positions remain valid"),Restored->Progress.IsValid());
+        Restored->Progress.BackpackTier=5;TestFalse(TEXT("Invalid tiers rejected"),Restored->Progress.IsValid());
     }
     return true;
 }
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHumanFishingBackpackMigration,"HumanFishing.Shop.BackpackMigration",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FHumanFishingBackpackMigration::RunTest(const FString&)
+{
+    for(int32 Version=1;Version<=4;++Version)for(bool bOwned:{false,true})
+    {
+        auto* Save=NewObject<UHumanFishingSaveGame>();Save->Version=Version;Save->Level=UHumanFishingSaveSubsystem::CoveLevel;
+        auto& P=Save->Progress;P.bHasBackpackUpgrade=bOwned;P.Seaweed=123;P.Health=72;P.NextId=1;
+        P.bHasHundredDollarBill=Version==1;P.CaughtTypes.Add(TEXT("Tourist"));
+        FHumanFishingCatch Item;Item.Id=0;Item.Type=TEXT("Tourist");Item.Cell=bOwned?FIntPoint(4,0):FIntPoint(0,0);Item.Size=FIntPoint(1,2);P.Catches.Add(Item);
+        TestTrue(TEXT("Old progress validates before migration"),P.IsValid());
+        TestTrue(TEXT("Old save migrates"),UHumanFishingSaveSubsystem::MigrateSave(Save));
+        TestEqual(TEXT("Current save version stored"),Save->Version,UHumanFishingSaveSubsystem::CurrentSaveVersion);TestEqual(TEXT("Owned expansion retained"),P.GetBackpackTier(),bOwned?1:0);
+        TestEqual(TEXT("HP preserved"),P.Health,72.f);TestEqual(TEXT("Placement preserved"),P.Catches[0].Cell,Item.Cell);
+        TestEqual(TEXT("Legacy compensation preserved"),P.Seaweed,Version==1?153:123);
+        TestTrue(TEXT("Migrated save validates"),P.IsValid());
+        TestFalse(TEXT("Migration only once"),UHumanFishingSaveSubsystem::MigrateSave(Save));
+        TestEqual(TEXT("No repeated compensation"),P.Seaweed,Version==1?153:123);
+    }
+    return true;
+}
+
 #endif

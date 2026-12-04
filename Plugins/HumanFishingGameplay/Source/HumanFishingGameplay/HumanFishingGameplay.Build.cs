@@ -6,7 +6,7 @@ public class HumanFishingGameplay : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "UMG" });
-        PrivateDependencyModuleNames.AddRange(new[] { "InputCore", "Slate", "SlateCore", "AIModule", "NavigationSystem", "AnimGraphRuntime", "ApplicationCore" });
+        PrivateDependencyModuleNames.AddRange(new[] { "InputCore", "Slate", "SlateCore", "AIModule", "NavigationSystem", "AnimGraphRuntime", "ApplicationCore", "Niagara" });
         if (Target.Platform == UnrealTargetPlatform.Mac) PublicFrameworks.AddRange(new[] { "Cocoa", "QuartzCore" });
     }
 }

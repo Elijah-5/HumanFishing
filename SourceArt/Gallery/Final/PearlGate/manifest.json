@@ -1,0 +1,70 @@
+{
+  "asset": "SM_Gallery_PearlGate",
+  "date": "2026-12-03",
+  "source": "User-supplied Meshy Pearl Gate",
+  "source_files": [
+    {
+      "name": "Meshy_AI_Pearl_Gate_20261204_texture.fbx",
+      "sha256": "55fd44e85b916649c226dc99f3ab6c9c5fd8db34b5e913e0b646756d967af97b"
+    },
+    {
+      "name": "Meshy_AI_Pearl_Gate_20261204_texture.png",
+      "sha256": "6ee86aafb54d5c8d7f90dbbdbadce03fbfde2ff6183f6237072b9c6e25564518"
+    },
+    {
+      "name": "Meshy_AI_Pearl_Gate_20261204_texture_metallic.png",
+      "sha256": "dc746ac499ae8a5df435714e77698bd2f346be374d4ee8b7304630daba8047a2"
+    },
+    {
+      "name": "Meshy_AI_Pearl_Gate_20261204_texture_normal.png",
+      "sha256": "560cac99c3c006daa39516c9d259b57dff77d69851e3bff590182ff18882d7cc"
+    },
+    {
+      "name": "Meshy_AI_Pearl_Gate_20261204_texture_roughness.png",
+      "sha256": "e530d38f4700ce8bf3f8b73b4f8e41cc4e21b1209673c041876b2135b96d4cf5"
+    },
+    {
+      "name": "low-poly.fbx",
+      "sha256": "b6fa6caacc22a003856c993537be9b812750c448498e46d1f87fc7a3adbb2df9"
+    }
+  ],
+  "triangles": {
+    "high": 621848,
+    "low": 2310
+  },
+  "vertices": 1151,
+  "uv": "Original low-poly UV retained; selected-to-active emission bakes",
+  "texture_size": 1024,
+  "orm": "R=1 AO; G=max(.52, source roughness); B=source metallic*.45",
+  "dimensions_m": [
+    4.622623920440674,
+    1.1538501977920532,
+    4.949537754058838
+  ],
+  "clear_width_m": 3.0,
+  "opening_rays": [
+    {
+      "height": 1.0,
+      "clear": true
+    },
+    {
+      "height": 1.7,
+      "clear": true
+    },
+    {
+      "height": 2.4,
+      "clear": true
+    }
+  ],
+  "collision": "Two pillar boxes and high lintel; no convex hull across doorway",
+  "status": "Imported into UE 5.2; separate transparent glass material",
+  "output_bytes": {
+    "T_PearlGate_BaseColor.png": 1170376,
+    "T_PearlGate_ORM.png": 464239,
+    "PearlGate_LowPoly_Textured.blend": 630091,
+    "PearlGate_LowPoly_Textured.glb": 1713616,
+    "SM_Gallery_PearlGate.fbx": 107948
+  },
+  "ue_package_root": "/Game/HumanFishing/Gallery",
+  "pendant_fitted": false
+}

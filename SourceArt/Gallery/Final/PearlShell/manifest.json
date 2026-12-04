@@ -1,0 +1,31 @@
+{
+  "asset": "SM_Gallery_PearlShell",
+  "date": "2026-12-03",
+  "triangles": {
+    "high": 1016042,
+    "low": 3646
+  },
+  "dimensions_m": [
+    4.629117012023926,
+    3.316357374191284,
+    4.855783939361572
+  ],
+  "texture_size": 1024,
+  "clear_width_m": 3.0,
+  "clear_passage_heights_m": [
+    1.0,
+    1.7,
+    2.4
+  ],
+  "source_sha256": {
+    "Meshy_AI_Pearl_Shell_Arch_20261204_texture_metallic.png": "fee2bee874fe9884bb3785d88abd5ae714a077bf70e9c42798cd2cdc34a49eaf",
+    "low-poly.fbx": "c6438a34c648de015c318d6befda4a76ffabaa516539daf049baf28eb6a39ae7",
+    "Meshy_AI_Pearl_Shell_Arch_20261204_texture.png": "cc660ddfe4867fbc14e6b1d2d8242abf903beb601bc3fb0da1d82d80d1150fe4",
+    "Meshy_AI_Pearl_Shell_Arch_20261204_texture.fbx": "dcef98b8c56111f111278309fcb813b06d1d6711a5d8483336b7a2764adbf166",
+    "Meshy_AI_Pearl_Shell_Arch_20261204_texture_normal.png": "bbea1686a58954c676ebfb6d300db206cf9b28287d9d4ab92f4c7bd5d605faa7",
+    "Meshy_AI_Pearl_Shell_Arch_20261204_texture_roughness.png": "b0de56162d0b51bab8a8f59b1897c996970a3220aa21d5350a7fdb099113c7a2"
+  },
+  "ue_package_root": "/Game/HumanFishing/Gallery",
+  "status": "Imported into UE 5.2; separate transparent glass material",
+  "pendant_fitted": false
+}

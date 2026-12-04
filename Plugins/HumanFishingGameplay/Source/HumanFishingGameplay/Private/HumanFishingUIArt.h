@@ -3,7 +3,7 @@
 #include "Styling/SlateBrush.h"
 #include "Widgets/SWidget.h"
 
-enum class EHumanFishingUIArt:uint8 {Seaweed,CoveKey,Purchase,SellOne,SellAll,Upgrade,Locked,Backpack,Slot,ShopPanel,Jellyshock,TidalFins,VioletJellyshock,Count};
+enum class EHumanFishingUIArt:uint8 {Seaweed,CoveKey,Purchase,SellOne,SellAll,Upgrade,Locked,Backpack,Slot,ShopPanel,Jellyshock,TidalFins,VioletJellyshock,MoonKey,Gallery,Count};
 namespace HumanFishingUI
 {
 const FSlateBrush* Art(EHumanFishingUIArt Kind);

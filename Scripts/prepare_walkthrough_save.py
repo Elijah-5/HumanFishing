@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import struct
 import zlib
+import argparse
 
 def fstring(value):
     encoded = value.encode('ascii') + b'\0'
@@ -60,14 +61,14 @@ def progress_fields(payload):
     assert cursor == root['end'] and fields[-1]['name'] == 'None'
     return root, fields
 
-def top_up(original):
+def top_up(original, minimum=1000):
     assert original.startswith(b'GVAS')
     payload = original[:-4]
     assert zlib.crc32(payload) == struct.unpack('<I', original[-4:])[0]
     root, fields = progress_fields(payload)
     money = next((f for f in fields if f['name'] == 'Seaweed'), None)
     before = struct.unpack_from('<i', payload, money['payload'])[0] if money else 0
-    after = max(before, 1000)
+    after = max(before, minimum)
     updated = bytearray(payload)
     if money:
         assert money['kind'] == 'IntProperty' and money['size'] == 4
@@ -85,10 +86,12 @@ def top_up(original):
     return bytes(updated) + struct.pack('<I', zlib.crc32(updated)), before, after
 
 def main():
+    parser=argparse.ArgumentParser();parser.add_argument('--minimum',type=int,default=1000)
+    args=parser.parse_args();assert 0<args.minimum<=2147483647,'Minimum must fit a positive int32'
     project = Path(__file__).resolve().parents[1]
     source = Path.home() / 'Library/Application Support/Epic/HumanFishing/Saved/SaveGames'
     backup = project / 'Saved/WalkthroughBackups' / datetime.now().strftime('%Y%m%d-%H%M%S')
-    prepared = [(p, *top_up(p.read_bytes())) for p in sorted(source.glob('HumanFishing_*.sav'))]
+    prepared = [(p, *top_up(p.read_bytes(),args.minimum)) for p in sorted(source.glob('HumanFishing_*.sav'))]
     assert prepared, 'No existing packaged saves found'
     backup.mkdir(parents=True, exist_ok=True)
     report = []
