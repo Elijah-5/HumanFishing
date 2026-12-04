@@ -42,6 +42,7 @@ int32 FHumanFishingProgress::GetRows() const {return UHumanFishingInventory::Gri
 
 bool FHumanFishingProgress::IsValid() const
 {
+    auto AppearanceValid=[](const FHumanFishingCatch& C){return C.Appearance==EHumanFishingCatchAppearance::Original || (C.Type==TEXT("Elijah") && C.Appearance==EHumanFishingCatchAppearance::Ragged);};
     if (NextId < 0 || Seaweed < 0 || FlashBaitCount < 0 || HundredDollarBillCount < 0 || JellyshockCount < 0 || VioletJellyshockCount < 0 || !FMath::IsFinite(Health) || Health < 0 || Health > UHumanFishingInventory::MaxHealth ||
         CaughtTypes.Contains(NAME_None) || CaughtTypes.Num() > NextId ||
         !OceanThreat.IsValid() || BackpackTier<0 || BackpackTier>UHumanFishingInventory::MaxBackpackTier ||
@@ -55,7 +56,7 @@ bool FHumanFishingProgress::IsValid() const
     const TArray<FHumanFishingCatch> Empty;
     for (const FHumanFishingCatch& Item : Catches)
     {
-        if (Item.Id < 0 || Item.Id >= NextId || Ids.Contains(Item.Id) || !CaughtTypes.Contains(Item.Type) ||
+        if (!AppearanceValid(Item) || Item.Id < 0 || Item.Id >= NextId || Ids.Contains(Item.Id) || !CaughtTypes.Contains(Item.Type) ||
             !CanPlaceCatch(Empty, Item.Cell, Item.Size, INDEX_NONE, GetColumns(),GetRows()))
         {
             return false;
@@ -66,7 +67,7 @@ bool FHumanFishingProgress::IsValid() const
     for(const auto& E:Exhibits)
     {
         const auto& C=E.Catch;
-        if(E.Slot<0 || E.Slot>=ExhibitCapacity || Slots.Contains(E.Slot) || Ids.Contains(C.Id) ||
+        if(!AppearanceValid(C) || E.Slot<0 || E.Slot>=ExhibitCapacity || Slots.Contains(E.Slot) || Ids.Contains(C.Id) ||
            C.Id<0 || C.Id>=NextId || !CaughtTypes.Contains(C.Type) || C.Size.X<1 || C.Size.Y<1 ||
            C.Size.X>UHumanFishingInventory::MaxColumns || C.Size.Y>UHumanFishingInventory::MaxRows)return false;
         Slots.Add(E.Slot);Ids.Add(C.Id);
@@ -123,6 +124,14 @@ int32 UHumanFishingCatalog::GetCatchSeaweedValue(const FHumanFishingCatch& Item)
     return Item.Size.X * Item.Size.Y * PerCell;
 }
 
+UTexture2D* UHumanFishingCatalog::GetCatchPortrait(const FHumanFishingCatch& Item) const
+{
+    const auto* P=Types.Find(Item.Type);return P?(Item.Appearance==EHumanFishingCatchAppearance::Ragged && P->PhaseTwoPortrait?P->PhaseTwoPortrait.Get():P->Portrait.Get()):nullptr;
+}
+USkeletalMesh* UHumanFishingCatalog::GetCatchMesh(const FHumanFishingCatch& Item) const
+{
+    const auto* P=Types.Find(Item.Type);return P?(Item.Appearance==EHumanFishingCatchAppearance::Ragged && P->PhaseTwoMesh?P->PhaseTwoMesh.Get():P->BeachMesh.Get()):nullptr;
+}
 const FHumanFishingCatch* UHumanFishingInventory::FindCatch(int32 Id) const
 {
     return Progress.Catches.FindByPredicate([Id](const FHumanFishingCatch& Catch) { return Catch.Id == Id; });
@@ -135,6 +144,11 @@ bool UHumanFishingInventory::CanPlace(FIntPoint Cell, FIntPoint Size, int32 Igno
 
 bool UHumanFishingInventory::TryAddCatch(FName Type, FIntPoint Size)
 {
+    return TryAddCatchWithAppearance(Type,Size,EHumanFishingCatchAppearance::Original);
+}
+bool UHumanFishingInventory::TryAddCatchWithAppearance(FName Type,FIntPoint Size,EHumanFishingCatchAppearance Appearance)
+{
+    if(Appearance!=EHumanFishingCatchAppearance::Original && (Type!=TEXT("Elijah") || Appearance!=EHumanFishingCatchAppearance::Ragged))return false;
     if (Type.IsNone() || Size.X < 1 || Size.X > GetColumns() || Size.Y < 1 || Size.Y > GetRows() ||
         Progress.NextId == MAX_int32)
     {
@@ -151,6 +165,7 @@ bool UHumanFishingInventory::TryAddCatch(FName Type, FIntPoint Size)
                 FHumanFishingCatch& Catch = Progress.Catches.AddDefaulted_GetRef();
                 Catch.Id = Progress.NextId++;
                 Catch.Type = Type;
+                Catch.Appearance = Appearance;
                 Catch.Cell = Cell;
                 Catch.Size = Size;
                 Progress.CaughtTypes.Add(Type);

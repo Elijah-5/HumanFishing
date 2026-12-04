@@ -1,0 +1,27 @@
+{
+  "generator": "built-in image_gen",
+  "use_case": "precise-object-edit",
+  "purpose": "Gameplay and submerged-corridor correction; v1 architecture retained",
+  "specs": [
+    {
+      "id": "01_shore_beach",
+      "target": "/Users/linjingyang/Get ready for UIUC/26Fall Course/CS415/Final Project/HumanFishing-Scaffold/SourceArt/EnvironmentPolish/Concepts/v1/01_shore_beach.png",
+      "prompt": "Use case: precise-object-edit. Edit target: the attached existing environment concept board. Keep the exact architecture, camera, environment layout, palette, lighting, proportions, board format, title, and the reusable-model strip unchanged. Make only a small gameplay correction in the upper scene: remove ALL fishing rods, fishing lines, floats and fishing buckets. Humans are visitors being caught by a fish player, NOT anglers. Keep the existing adult human scale figures in the same shore locations but give them relaxed walking, empty-handed idle, or looking-out-at-sea poses. All hands empty. Do not introduce new characters, clothes, buildings, lighting effects or text. In particular keep the full continuous shoreline and spacious playable sand unchanged. Preserve the clean faceted low-poly game-art appearance. No fishing equipment anywhere."
+    },
+    {
+      "id": "02_scenic_cove",
+      "target": "/Users/linjingyang/Get ready for UIUC/26Fall Course/CS415/Final Project/HumanFishing-Scaffold/SourceArt/EnvironmentPolish/Concepts/v1/02_scenic_cove.png",
+      "prompt": "Use case: precise-object-edit. Edit target: the attached existing environment concept board. Keep the exact architecture, camera, environment layout, palette, lighting, proportions, board format, title, and the reusable-model strip unchanged. Make only a small gameplay correction in the upper scene: remove ALL fishing rods, fishing lines, floats and fishing buckets. Humans are visitors being caught by a fish player, NOT anglers. Keep the existing adult human scale figures in the same shore locations but give them relaxed walking, empty-handed idle, or looking-out-at-sea poses. All hands empty. Do not introduce new characters, clothes, buildings, lighting effects or text. In particular keep the full continuous shoreline and spacious playable sand unchanged. Preserve the clean faceted low-poly game-art appearance. No fishing equipment anywhere."
+    },
+    {
+      "id": "03_moonlit_ruins",
+      "target": "/Users/linjingyang/Get ready for UIUC/26Fall Course/CS415/Final Project/HumanFishing-Scaffold/SourceArt/EnvironmentPolish/Concepts/v1/03_moonlit_ruins.png",
+      "prompt": "Use case: precise-object-edit. Edit target: the attached existing environment concept board. Keep the exact architecture, camera, environment layout, palette, lighting, proportions, board format, title, and the reusable-model strip unchanged. Make only a small gameplay correction in the upper scene: remove ALL fishing rods, fishing lines, floats and fishing buckets. Humans are visitors being caught by a fish player, NOT anglers. Keep the existing adult human scale figures in the same shore locations but give them relaxed walking, empty-handed idle, or looking-out-at-sea poses. All hands empty. Do not introduce new characters, clothes, buildings, lighting effects or text. In particular keep the full continuous shoreline and spacious playable sand unchanged. Preserve the clean faceted low-poly game-art appearance. No fishing equipment anywhere."
+    },
+    {
+      "id": "05_pearl_conservatory",
+      "target": "/Users/linjingyang/Get ready for UIUC/26Fall Course/CS415/Final Project/HumanFishing-Scaffold/SourceArt/EnvironmentPolish/Concepts/v1/05_pearl_conservatory.png",
+      "prompt": "Use case: precise-object-edit. Edit target: attached existing Pearl Conservatory environment board. Preserve exact shell arch architecture, ivory/champagne-gold/seafoam palette, camera, composition, title, exterior inset and three-module strip. Correct two physical/gameplay details in the LARGE UPPER INTERIOR ONLY: (1) the CENTRAL CORRIDOR is fully submerged and water-filled from floor to ceiling. Show a solid pale stone tiled corridor floor under beautiful caustic light, small fish suspended clearly ABOVE the floor in the water column. NO internal horizontal water surface, NO pool surface line. Dry side display rooms remain sealed behind clear glass, their ivory walls neutral and softly lit. (2) In the two nearest gold and red rare-human display rooms, place the existing adult person directly standing on the centered display plinth. Replace the separate floating jewelry/crystal trophy with delicate luminous particles encircling the PERSON and a gold or red star halo above their head; the human is the exhibit. Do not change the people into other designs. Soft neutral ambient room fill, no blown-out faces. The distant end decorative pearl may remain. Keep model modularity and restrained readable low-poly style. Do not add extra furniture or any new text."
+    }
+  ]
+}

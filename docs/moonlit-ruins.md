@@ -39,10 +39,90 @@ shore fills keep all three fishing areas readable. No cloth simulation is used.
 
 Weights sum to 1000 in each region. Eligibility is evaluated first; the roll
 chooses a populated rarity pool, then chooses uniformly within that pool.
-There is no new-character priority or separate exclusive-character draw.
+Ordinary rolls have no new-character priority or separate exclusive-character draw.
 Cove keeps capture thresholds and historical unique-visitor restrictions.
-Ruins ignores capture thresholds, allows Photographer and Elijah to return
+Ruins ignores capture thresholds, allows Photographer and The Doctor to return
 after capture, and still prevents simultaneous duplicates of unique visitors.
+
+### First Doctor collection assist
+
+Only Moonlit Ruins adds this late-collection exception: if every current catalog
+type except `Elijah` has been successfully captured, and `Elijah` has never been
+captured, each eligible natural arrival has exactly **30%** chance to select him.
+The remaining 70% uses the ordinary rarity picker with Elijah removed, so the
+30% is not added on top of another red roll. Eligibility and single-instance
+rules still apply; a full beach creates no extra visitor. When he is already
+present, other visitors use normal selection.
+
+The condition reads the persistent CaughtTypes collection rather than backpack
+contents, sightings, purchases or raw collection count. Selling, discarding or
+exhibiting other captures does not erase their discovery. Failed captures and
+an overfull backpack do not end the assist. The first successful Elijah entry
+ends it permanently, including after sale, discard or save/continue. Existing
+captured Elijah records already disable it. There is no additional save flag,
+timer or migration, and Shore/Scenic Cove receive no assist.
+
+### Spawn audit: 4 December 2026
+
+The graduate's current display name is **The Doctor**, with the approved supplied
+Meshy body, glasses, cap, held bear and animated free cape. Its stable catalog ID
+is still `Elijah`; the numerical audit below uses that ID. The identity screenshots
+below predate this appearance replacement. See [current model notes](doctor-model.md).
+
+Uniform choice means uniform **among currently eligible members**, not equal
+live populations. Photographer, The Doctor and Tide Oracle each allow at most one
+active instance. Diver, Astral Navigator and the three purple visitors allow
+duplicates. An active Photographer is removed from the gold candidate pool,
+so Diver and Astral Navigator receive the next gold rolls between them. The
+rarity's total weight remains unchanged. Both red visitors have the same
+single-instance rule. These existing policies are preserved.
+
+The native picker was sampled 200,000 times on the serialized Ruins director,
+with no visitors present and zero prior captures:
+
+| Visitor | Count | Fraction of all rolls |
+| --- | ---: | ---: |
+| Businessman | 18,569 | 9.2845% |
+| Surf Instructor | 18,688 | 9.3440% |
+| Moon Curator | 18,578 | 9.2890% |
+| Photographer | 15,892 | 7.9460% |
+| Diver | 16,046 | 8.0230% |
+| Astral Navigator | 15,982 | 7.9910% |
+| Elijah | 2,954 | 1.4770% |
+| Tide Oracle | 3,043 | 1.5215% |
+
+This supports the intended empty-pool probabilities: purple 28% / 3, gold
+24% / 3 and red 3% / 2. It is not a promise of those proportions during a
+short game or while unique visitors are already present. There is no pity roll.
+
+A separate real SIE observation retained natural arrivals and AI for 1,800 game
+seconds at 8x time, without forced people, modified odds or active fishing. It
+observed 181 arrivals: Elijah 1, Tide Oracle 2, Photographer 10, Diver 17,
+Astral Navigator 21, Moon Curator 16, Businessman 12 and Surf Instructor 18.
+This small live sample confirms real spawning/model assignment; it cannot
+establish long-term balance or reproduce every active fishing/save condition.
+The first natural Elijah used `SK_Elijah`, with gown, glasses/hair, cap and bear
+accessories; the Oracle used `SK_TideOracle`. Both had visible body components
+and normal beach-height bounds. No swapped model or Elijah exclusion was found
+in these checks.
+
+Actual identity captures below force the named IDs through a transient catalog
+and the existing visitor spawn interface solely to compare appearance. They are
+separate from the natural-arrival/probability tests; no map or catalog is saved.
+
+![Left to right: Elijah, Moon Curator (purple), Astral Navigator (gold)](media/visitor-identity-curator.png)
+
+Elijah wears glasses and a graduation robe and carries a bear. The purple
+Curator has an asymmetric shawl and relic case. The gold Navigator has a peaked
+hat, long coat and navigation instrument; its dark coat silhouette is similar
+to Elijah's at a distance. Their registered IDs and mesh assets are distinct.
+
+![Left: Elijah; right: Tide Oracle](media/visitor-identity-red.png)
+
+Detailed counts, mesh/portrait paths, observed instances and capture hashes are
+in `spawn-probability-audit.json`. Reproduce with
+`Scripts/inspect_spawn_probabilities.py`, `Scripts/audit_legendary_visitors.py`
+and `Scripts/capture_legendary_identity.py` through `run_editor_python.py`.
 
 | Visitor | Rarity / size | Base mechanics | Distinct silhouette |
 | --- | --- | --- | --- |

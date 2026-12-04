@@ -31,7 +31,7 @@ void AHumanFishingBeachCrowd::ReelWheelAxis(float Value)
     if(!FishingActor.IsValid())RefreshFishingBounds();
     for(auto& V:Visitors)if(V.bReelActive)
     {
-        if(V.ClickQTE.IsBlocking() || V.WheelFrame==GFrameCounter)return;
+        if(V.ClickQTE.IsBlocking() || V.Doctor.TransitionLeft>0. || V.WheelFrame==GFrameCounter)return;
         V.WheelFrame=GFrameCounter;V.LastWheelAt=GetWorld()->GetTimeSeconds();V.bScrollDriven=true;
         if(!V.bPulling)
         {
@@ -52,7 +52,7 @@ void AHumanFishingBeachCrowd::ReelWheelAxis(float Value)
 bool AHumanFishingBeachCrowd::CanAdvanceReel(ACharacter* Pedestrian)
 {
     auto* V=FindVisitor(Pedestrian);
-    if(!V || !V->bReelActive || !V->bPulling || V->ClickQTE.IsBlocking())return false;
+    if(!V || !V->bReelActive || !V->bPulling || V->ClickQTE.IsBlocking() || V->Doctor.TransitionLeft>0.)return false;
     if(V->WaterPhase!=EWaterReelPhase::Dry)return true;
     const double Now=GetWorld()->GetTimeSeconds();
     if(FVector::Dist2D(Pedestrian->GetActorLocation(),V->ShoreGoal)<=80.)

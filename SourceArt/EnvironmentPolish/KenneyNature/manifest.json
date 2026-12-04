@@ -1,0 +1,79 @@
+{
+  "author": "Kenney",
+  "license": "CC0-1.0",
+  "source_url": "https://opengameart.org/content/nature-kit",
+  "selected": [
+    {
+      "source": "rock_largeA",
+      "triangles": 80,
+      "materials": [
+        "dirt",
+        "grass"
+      ]
+    },
+    {
+      "source": "rock_largeB",
+      "triangles": 85,
+      "materials": [
+        "dirt.001",
+        "_defaultMat",
+        "grass.001"
+      ]
+    },
+    {
+      "source": "rock_largeC",
+      "triangles": 72,
+      "materials": [
+        "dirt.002",
+        "grass.002"
+      ]
+    },
+    {
+      "source": "tree_palmDetailedTall",
+      "triangles": 336,
+      "materials": [
+        "leafsGreen",
+        "woodBark"
+      ]
+    },
+    {
+      "source": "tree_palmBend",
+      "triangles": 200,
+      "materials": [
+        "leafsGreen.001",
+        "woodBark.001"
+      ]
+    },
+    {
+      "source": "plant_bushDetailed",
+      "triangles": 104,
+      "materials": [
+        "grass.003"
+      ]
+    },
+    {
+      "source": "plant_flatTall",
+      "triangles": 32,
+      "materials": [
+        "leafsGreen.002"
+      ]
+    },
+    {
+      "source": "flower_purpleA",
+      "triangles": 76,
+      "materials": [
+        "grass.004",
+        "colorPurple"
+      ]
+    },
+    {
+      "source": "flower_purpleC",
+      "triangles": 78,
+      "materials": [
+        "grass.005",
+        "colorPurple.001",
+        "colorWhite"
+      ]
+    }
+  ]
+}

@@ -337,6 +337,11 @@ bool UHumanFishingSaveSubsystem::MigrateSave(UHumanFishingSaveGame* Save)
     if (Save->Version < 8) Save->Progress.OceanThreat=FHumanFishingOceanThreatState{};
     if (Save->Version < 9) {Save->Progress.ExhibitCapacity=0;Save->Progress.Exhibits.Reset();}
     if (Save->Version < 10) {Save->Progress.bTutorialEnabled=false;Save->Progress.TutorialSeen.Reset();Save->Progress.TutorialSteps.Reset();}
+    if (Save->Version < 12)
+    {
+        for(auto& C:Save->Progress.Catches)C.Appearance=EHumanFishingCatchAppearance::Original;
+        for(auto& E:Save->Progress.Exhibits)E.Catch.Appearance=EHumanFishingCatchAppearance::Original;
+    }
     // The remote net branch used v5/v6 before local progression reached v10.
     Save->Progress.bHasNet |= Save->Progress.bHasCastNet_DEPRECATED;
     if(Save->Progress.BackpackTier==0 && Save->Progress.bHasBackpackUpgrade)Save->Progress.BackpackTier=1;

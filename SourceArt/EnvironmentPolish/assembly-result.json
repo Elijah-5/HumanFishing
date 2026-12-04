@@ -1,0 +1,31 @@
+{
+  "new_resource_folder_cooked_mib": 5.956,
+  "new_resource_package_files": 121,
+  "target_mib": 20,
+  "all_five_maps_cooked": {
+    "L_SaveMenu": true,
+    "L_ShorePrototype": true,
+    "L_DeepOcean": true,
+    "L_ScenicCove": true,
+    "L_MoonlitRuins": true
+  },
+  "source_game_smoke": "PASS: real gallery foundations, aisle and all twelve original characters",
+  "complete_coast_paths": 49,
+  "frame_opening_rays": 3,
+  "package": "PASS",
+  "startup": "PASS",
+  "application": "/Users/linjingyang/Get ready for UIUC/26Fall Course/CS415/Final Project/HumanFishing-Scaffold/Build/Mac-Walkthrough/HumanFishing.app",
+  "water_color_space": "Linear vertex-colour FBX export; far-water palette matched",
+  "final_package_log": "/private/tmp/hf-moon-package.log",
+  "final_startup_log": "/private/tmp/humanfishing-package-ue52/startup.log",
+  "composition_revision": "Five-scene lighting, rooted reefs, continuous conservatory roof/base; unchanged gameplay dimensions and visitor rules",
+  "composition_navigation": "49/49 complete coast paths and 9/9 fixed deep passages",
+  "new_gallery_atmosphere_bytes": 30417,
+  "selected_added_cooked_mib": 5.985,
+  "packaged_environment_smoke": "PASS at 0/1/12 berths",
+  "packaged_reel_smoke": "PASS: expanded coastal aim, sparse wheel input, pause/resume, click QTE and successful capture",
+  "fixed_deep_capsule_passages": 9,
+  "visible_deep_water_ceiling": false,
+  "blueprints": "PASS 0 errors / 0 warnings",
+  "cook": "PASS 0 errors / 0 warnings"
+}

@@ -64,7 +64,8 @@ public:
     {
         Owner=InOwner;
         if(auto* UI=PlayerUI())if(auto* Catalog=UI->GetCatalog())for(const auto& Pair:Catalog->Types)
-        {auto& Brush=Portraits.Add(Pair.Key);Brush.SetResourceObject(Pair.Value.Portrait.Get());if(Pair.Value.Portrait)Brush.SetImageSize(FVector2D(Pair.Value.Portrait->GetSizeX(),Pair.Value.Portrait->GetSizeY()));}
+        {auto& Brush=Portraits.Add(Pair.Key);Brush.SetResourceObject(Pair.Value.Portrait.Get());if(Pair.Value.Portrait)Brush.SetImageSize(FVector2D(Pair.Value.Portrait->GetSizeX(),Pair.Value.Portrait->GetSizeY()));
+         if(auto* P=Pair.Value.PhaseTwoPortrait.Get()){auto& Second=Portraits.Add(FName(Pair.Key.ToString()+TEXT("_Ragged")));Second.SetResourceObject(P);Second.SetImageSize(FVector2D(P->GetSizeX(),P->GetSizeY()));}}
         auto Slots=SNew(SUniformGridPanel).SlotPadding(FMargin(5));
         for(int32 Slot=0;Slot<12;++Slot)Slots->AddSlot(Slot%4,Slot/4)[Berth(Slot)];
         ChildSlot[SNew(SBorder).BorderImage(HumanFishingUI::White()).BorderBackgroundColor(FLinearColor(0,.012f,.02f,.86f)).Padding(24)
@@ -143,7 +144,7 @@ private:
     TSharedRef<SWidget> Berth(int32 Slot)
     {
         auto Image=SNew(SScaleBox).Stretch(EStretch::ScaleToFit)
-            [SNew(SImage).Image_Lambda([this,Slot](){const auto* E=Entry(Slot);return E?Portraits.Find(E->Catch.Type):nullptr;})];
+            [SNew(SImage).Image_Lambda([this,Slot](){const auto* E=Entry(Slot);if(!E)return static_cast<const FSlateBrush*>(nullptr);const auto* P=Portraits.Find(E->Catch.Appearance==EHumanFishingCatchAppearance::Ragged?FName(E->Catch.Type.ToString()+TEXT("_Ragged")):E->Catch.Type);return P?P:Portraits.Find(E->Catch.Type);})];
         return SNew(SGalleryBerth,PlayerUI(),Slot)
             .Select([this,Slot](){
                 if(!Inventory() || Slot>=Inventory()->GetExhibitCapacity()){HumanFishingAudio::Play(PlayerUI(),EHumanFishingSFX::Denied);return;}

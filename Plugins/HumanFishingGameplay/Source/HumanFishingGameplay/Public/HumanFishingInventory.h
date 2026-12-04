@@ -12,6 +12,9 @@ class UAnimSequence;
 class UAnimMontage;
 
 UENUM(BlueprintType)
+enum class EHumanFishingCatchAppearance : uint8 {Original, Ragged};
+
+UENUM(BlueprintType)
 enum class EHumanFishingBait : uint8
 {
     Dollar,
@@ -103,6 +106,11 @@ struct FHumanFishingCatchType
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Beach")
     TObjectPtr<USkeletalMesh> BeachMesh;
 
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Doctor")
+    TObjectPtr<USkeletalMesh> PhaseTwoMesh;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Doctor")
+    TObjectPtr<UTexture2D> PhaseTwoPortrait;
+
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Beach", meta=(ClampMin="0"))
     float MoneyPreference = 1.25f;
 
@@ -143,6 +151,10 @@ struct FHumanFishingCatchType
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Animation")
     bool bAnimatedOracleArms = false;
+
+    /** Lightweight material wind on the garment's painted free-edge mask. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Animation")
+    bool bAnimatedCape = false;
 
     // A zero range uses the rarity's default duration.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Beach", meta=(ClampMin="0"))
@@ -190,6 +202,9 @@ struct FHumanFishingCatch
 
     UPROPERTY(BlueprintReadOnly)
     FName Type;
+
+    UPROPERTY(BlueprintReadOnly)
+    EHumanFishingCatchAppearance Appearance = EHumanFishingCatchAppearance::Original;
 
     UPROPERTY(BlueprintReadOnly)
     FIntPoint Cell = FIntPoint::ZeroValue;
@@ -374,6 +389,8 @@ public:
 
     UFUNCTION(BlueprintPure, Category="Human Fishing|Backpack")
     int32 GetCatchSeaweedValue(const FHumanFishingCatch& Item) const;
+    UTexture2D* GetCatchPortrait(const FHumanFishingCatch& Item) const;
+    USkeletalMesh* GetCatchMesh(const FHumanFishingCatch& Item) const;
 };
 
 /** Session data owned by the GameInstance and shared across shore and ocean. */
@@ -439,6 +456,9 @@ public:
 
     UFUNCTION(BlueprintCallable, Category="Human Fishing|Backpack")
     bool TryAddCatch(FName Type, FIntPoint Size);
+
+    UFUNCTION(BlueprintCallable, Category="Human Fishing|Backpack")
+    bool TryAddCatchWithAppearance(FName Type,FIntPoint Size,EHumanFishingCatchAppearance Appearance);
 
     UFUNCTION(BlueprintCallable, Category="Human Fishing|Backpack")
     bool TryMoveCatch(int32 Id, FIntPoint Cell);

@@ -1,5 +1,6 @@
 #include "HumanFishingEditorLibrary.h"
 #include "Engine/Blueprint.h"
+#include "Engine/World.h"
 #include "EdGraph/EdGraph.h"
 #include "EdGraph/EdGraphNode.h"
 #include "EdGraph/EdGraphPin.h"
@@ -9,6 +10,7 @@
 #include "Modules/ModuleManager.h"
 #include "HumanFishingPlayerUI.h"
 #include "HumanFishingAudio.h"
+#include "HumanFishingBeachCrowd.h"
 #include "K2Node_CallFunction.h"
 #include "K2Node_IfThenElse.h"
 #include "K2Node_Self.h"
@@ -18,6 +20,8 @@
 #include "Engine/SCS_Node.h"
 #include "Engine/SimpleConstructionScript.h"
 #include "Engine/SkeletalMesh.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialExpression.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
 #include "Rendering/SkeletalMeshModel.h"
@@ -31,6 +35,65 @@
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 IMPLEMENT_MODULE(FDefaultModuleImpl, HumanFishingEditor)
+
+bool UHumanFishingEditorLibrary::ConnectWorldPositionOffset(UMaterial* Material,UMaterialExpression* Expression)
+{
+    if(!Material || !Expression)return false;
+    auto* Input=Material->GetExpressionInputForProperty(MP_WorldPositionOffset);
+    if(!Input)return false;
+    Input->Connect(0,Expression);return true;
+}
+
+FString UHumanFishingEditorLibrary::AuditBeachSpawnPicker(const AHumanFishingBeachCrowd* Crowd,int32 Samples)
+{
+    // Editor snapshots have no live actors in the director, no game instance
+    // progress and no simulation tick. Call the real picker, without spawning
+    // people, changing save data, or adding any per-character preference.
+    if(!Crowd || !Crowd->Catalog || !Crowd->GetWorld() || Crowd->GetWorld()->IsGameWorld() || !Crowd->Visitors.IsEmpty())return TEXT("{}");
+    Samples=FMath::Clamp(Samples,1,1000000);
+    TMap<FName,int32> Counts;
+    for(int32 N=0;N<Samples;++N)++Counts.FindOrAdd(Crowd->ChooseType());
+    auto Root=MakeShared<FJsonObject>();Root->SetNumberField(TEXT("samples"),Samples);
+    Root->SetStringField(TEXT("region"),Crowd->SpawnRegion.ToString());
+    Root->SetStringField(TEXT("context"),TEXT("editor snapshot; zero captures; no visitors present"));
+    auto Types=MakeShared<FJsonObject>();
+    for(const auto& Pair:Crowd->Catalog->Types)
+    {
+        const auto& P=Pair.Value;auto T=MakeShared<FJsonObject>();
+        T->SetNumberField(TEXT("count"),Counts.FindRef(Pair.Key));
+        T->SetNumberField(TEXT("fraction"),double(Counts.FindRef(Pair.Key))/Samples);
+        T->SetNumberField(TEXT("rarity"),int32(P.Rarity));
+        T->SetBoolField(TEXT("eligible_new"),AHumanFishingBeachCrowd::IsTypeEligible(P,Crowd->SpawnRegion,0,Crowd->bIgnoreCatchRequirements,Crowd->bAllowUniqueVisitorRecapture,false,false));
+        T->SetBoolField(TEXT("eligible_after_capture"),AHumanFishingBeachCrowd::IsTypeEligible(P,Crowd->SpawnRegion,0,Crowd->bIgnoreCatchRequirements,Crowd->bAllowUniqueVisitorRecapture,true,false));
+        T->SetBoolField(TEXT("eligible_while_present"),AHumanFishingBeachCrowd::IsTypeEligible(P,Crowd->SpawnRegion,0,Crowd->bIgnoreCatchRequirements,Crowd->bAllowUniqueVisitorRecapture,false,true));
+        Types->SetObjectField(Pair.Key.ToString(),T);
+    }
+    Root->SetObjectField(TEXT("types"),Types);
+    FString Text;auto Writer=TJsonWriterFactory<>::Create(&Text);FJsonSerializer::Serialize(Root,Writer);return Text;
+}
+
+FString UHumanFishingEditorLibrary::AuditFirstDoctorBoost(const AHumanFishingBeachCrowd* Crowd,int32 Samples)
+{
+    if(!Crowd || !Crowd->Catalog || !Crowd->GetWorld() || Crowd->GetWorld()->IsGameWorld() || !Crowd->Visitors.IsEmpty())return TEXT("{}");
+    Samples=FMath::Clamp(Samples,1,1000000);const FName Doctor(TEXT("Elijah"));
+    TSet<FName> Ready;FName Missing;
+    for(const auto& Pair:Crowd->Catalog->Types)if(Pair.Key!=Doctor){Ready.Add(Pair.Key);Missing=Pair.Key;}
+    auto Root=MakeShared<FJsonObject>();Root->SetStringField(TEXT("region"),Crowd->SpawnRegion.ToString());
+    Root->SetNumberField(TEXT("samples_per_case"),Samples);Root->SetNumberField(TEXT("catalog_types"),Crowd->Catalog->Types.Num());
+    auto Cases=MakeShared<FJsonObject>();
+    for(int32 Case=0;Case<3;++Case)
+    {
+        TSet<FName> Caught=Ready;if(Case==0)Caught.Remove(Missing);if(Case==2)Caught.Add(Doctor);
+        TMap<FName,int32> Counts;
+        for(int32 N=0;N<Samples;++N)++Counts.FindOrAdd(Crowd->ChooseTypeForProgress(Caught,FMath::Max(6,Caught.Num())));
+        auto Result=MakeShared<FJsonObject>();auto Fractions=MakeShared<FJsonObject>();
+        for(const auto& Pair:Crowd->Catalog->Types)Fractions->SetNumberField(Pair.Key.ToString(),double(Counts.FindRef(Pair.Key))/Samples);
+        Result->SetBoolField(TEXT("boost_condition"),AHumanFishingBeachCrowd::IsFirstDoctorBoostActive(Crowd->Catalog->Types,Caught,Crowd->SpawnRegion));
+        Result->SetNumberField(TEXT("caught_type_count"),Caught.Num());Result->SetObjectField(TEXT("fractions"),Fractions);
+        Cases->SetObjectField(Case==0?TEXT("missing_other"):Case==1?TEXT("ready"):TEXT("already_caught"),Result);
+    }
+    Root->SetObjectField(TEXT("cases"),Cases);FString Text;auto Writer=TJsonWriterFactory<>::Create(&Text);FJsonSerializer::Serialize(Root,Writer);return Text;
+}
 
 FString UHumanFishingEditorLibrary::DescribeBlueprintSnapshot(const FString& ContentDirectory,const FString& RelativePackage,const FString& Label)
 {

@@ -1,0 +1,53 @@
+{
+  "generator": "built-in image_gen",
+  "status": "main views and three additional cardinal views delivered",
+  "coordinate_convention": "front looks at broad -Y elevation; left/right are object-relative side elevations; four separate images",
+  "modules": [
+    {
+      "id": "01_Cove_Pavilion_Bay",
+      "title": "Cove Pavilion Bay",
+      "maps": [
+        "Scenic Cove"
+      ],
+      "dimensions_m": [
+        4,
+        3,
+        3.6
+      ],
+      "concept": "02_scenic_cove.png",
+      "description": "One repeatable OPEN-SIDED timber viewing-pavilion structural bay. Four slender square ivory-painted timber corner posts, simple warm wood curved/diagonal knee braces, muted seafoam-green low-pitch gabled roof with thin ivory fascia and broad clean low-poly roof panels. Ridge runs LEFT-TO-RIGHT along the 4m width, parallel to the shore, so FRONT is the long eave elevation with two visible front posts and the two rear posts directly behind them; left/right end elevations show the roof gable and 3m depth. Overall width 4m, depth 3m, height 3.6m. Small neutral stone foot pads under each post, no raised deck. Rectangular repeatable open structure, no solid wall. Quiet champagne-beige wood, matte cream trim, NO weathering noise. Keep seafoam roof only on outside; underside is neutral light wood. No lanterns, railings, benches, stairs, flowers, plants, floors or people; these are separate existing props.",
+      "prompt": "Use case: stylized-concept. Asset type: single Meshy model reference, NOT an environment board. Supporting reference is the supplied concept board for material/style/architectural identity only. Produce ONE standalone low-poly modular GAME MESH on a flat pale cool-gray studio background, no text or labels or dimensions, no inset view, no frame, no other objects. Orthographic camera looking exactly at FRONT elevation, no perspective, verticals straight, centered complete silhouette with consistent 12% margin. Object grounded at bottom, no pedestal base/background floor built into model; only faint soft contact shadow. Neutral even studio light, mild soft shading to describe facets; no sunbeams, no emissive glow, no dramatic shadows or tinted lights. Do not generate the whole scene or all the concept-strip parts. Geometry should read coherently from all angles, visible roof and pillar construction physically consistent. No glass. Broad clean low-poly planes and a quiet matte shared ocean-game palette.\nSubject: One repeatable OPEN-SIDED timber viewing-pavilion structural bay. Four slender square ivory-painted timber corner posts, simple warm wood curved/diagonal knee braces, muted seafoam-green low-pitch gabled roof with thin ivory fascia and broad clean low-poly roof panels. Ridge runs LEFT-TO-RIGHT along the 4m width, parallel to the shore, so FRONT is the long eave elevation with two visible front posts and the two rear posts directly behind them; left/right end elevations show the roof gable and 3m depth. Overall width 4m, depth 3m, height 3.6m. Small neutral stone foot pads under each post, no raised deck. Rectangular repeatable open structure, no solid wall. Quiet champagne-beige wood, matte cream trim, NO weathering noise. Keep seafoam roof only on outside; underside is neutral light wood. No lanterns, railings, benches, stairs, flowers, plants, floors or people; these are separate existing props."
+    },
+    {
+      "id": "02_Moon_Colonnade_Bay",
+      "title": "Moon Colonnade Bay",
+      "maps": [
+        "Moonlit Ruins"
+      ],
+      "dimensions_m": [
+        3.2,
+        0.65,
+        3.6
+      ],
+      "concept": "03_moonlit_ruins.png",
+      "description": "One freestanding repeatable stone ARCH BAY, two slender low-poly ivory square-based columns with restrained broad faceted vertical fluting and simple square capitals, supporting a single segmental arch and a straight top entablature. Exactly one arch opening, no rear wall. Overall 3.2m width, 0.65m constant structural depth, 3.6m height. Thin desaturated indigo-blue bands and fine matte champagne-gold trim at capital and base, one small blue diamond inset with fine gold border centered on FRONT arch keystone band. Back keeps same stone and bands but NO extra glyphs. Fits the intact arch module at bottom-left of the reference board. Continuous open void between the two columns, NO threshold across the opening. Low-poly chunky dressed stone blocks, clean broad planar surfaces, restrained stylization, not high-poly realism. No foliage, banners, lamps, plinth ornaments, separate paving, stairs, floor or props.",
+      "prompt": "Use case: stylized-concept. Asset type: single Meshy model reference, NOT an environment board. Supporting reference is the supplied concept board for material/style/architectural identity only. Produce ONE standalone low-poly modular GAME MESH on a flat pale cool-gray studio background, no text or labels or dimensions, no inset view, no frame, no other objects. Orthographic camera looking exactly at FRONT elevation, no perspective, verticals straight, centered complete silhouette with consistent 12% margin. Object grounded at bottom, no pedestal base/background floor built into model; only faint soft contact shadow. Neutral even studio light, mild soft shading to describe facets; no sunbeams, no emissive glow, no dramatic shadows or tinted lights. Do not generate the whole scene or all the concept-strip parts. Geometry should read coherently from all angles, visible roof and pillar construction physically consistent. No glass. Broad clean low-poly planes and a quiet matte shared ocean-game palette.\nSubject: One freestanding repeatable stone ARCH BAY, two slender low-poly ivory square-based columns with restrained broad faceted vertical fluting and simple square capitals, supporting a single segmental arch and a straight top entablature. Exactly one arch opening, no rear wall. Overall 3.2m width, 0.65m constant structural depth, 3.6m height. Thin desaturated indigo-blue bands and fine matte champagne-gold trim at capital and base, one small blue diamond inset with fine gold border centered on FRONT arch keystone band. Back keeps same stone and bands but NO extra glyphs. Fits the intact arch module at bottom-left of the reference board. Continuous open void between the two columns, NO threshold across the opening. Low-poly chunky dressed stone blocks, clean broad planar surfaces, restrained stylization, not high-poly realism. No foliage, banners, lamps, plinth ornaments, separate paving, stairs, floor or props."
+    },
+    {
+      "id": "03_Moon_Crescent_Gateway",
+      "title": "Moon Crescent Gateway",
+      "maps": [
+        "Moonlit Ruins",
+        "Deep Ocean"
+      ],
+      "dimensions_m": [
+        4.8,
+        1,
+        5.4
+      ],
+      "concept": "03_moonlit_ruins.png",
+      "description": "One freestanding large moon-sanctuary stone gateway FRAME matching the crescent gateway in the reference board. Two sturdy square ivory stone piers support a broad round arch; shallow stepped triangular/stair-shaped upper crown, centered flat gold CRESCENT MOON relief on a recessed desaturated indigo-blue medallion. Overall 4.8m width, 1m structural depth, 5.4m height. Clear opening about 3.2m wide and 3.8m tall, completely OPEN with no doors or sealed surface inside. Slim matte gold and blue bands link visually to the colonnade kit. Small inset blue diamond motifs on FRONT pier panels, no hanging fabric banners. Back repeats same stepped stone profile and blue crown recess but plain without extra decorative glyphs. Stone piers end at their own square feet, NO threshold/bar across doorway. Only opaque structural frame; doors will be separate UE animated pieces. Clean faceted low-poly matte ivory/champagne-gold/slate-blue material, no neon, no photographic textures. No ground, stairs, rocks, plants, flags, people, lamps, water or scene.",
+      "prompt": "Use case: stylized-concept. Asset type: single Meshy model reference, NOT an environment board. Supporting reference is the supplied concept board for material/style/architectural identity only. Produce ONE standalone low-poly modular GAME MESH on a flat pale cool-gray studio background, no text or labels or dimensions, no inset view, no frame, no other objects. Orthographic camera looking exactly at FRONT elevation, no perspective, verticals straight, centered complete silhouette with consistent 12% margin. Object grounded at bottom, no pedestal base/background floor built into model; only faint soft contact shadow. Neutral even studio light, mild soft shading to describe facets; no sunbeams, no emissive glow, no dramatic shadows or tinted lights. Do not generate the whole scene or all the concept-strip parts. Geometry should read coherently from all angles, visible roof and pillar construction physically consistent. No glass. Broad clean low-poly planes and a quiet matte shared ocean-game palette.\nSubject: One freestanding large moon-sanctuary stone gateway FRAME matching the crescent gateway in the reference board. Two sturdy square ivory stone piers support a broad round arch; shallow stepped triangular/stair-shaped upper crown, centered flat gold CRESCENT MOON relief on a recessed desaturated indigo-blue medallion. Overall 4.8m width, 1m structural depth, 5.4m height. Clear opening about 3.2m wide and 3.8m tall, completely OPEN with no doors or sealed surface inside. Slim matte gold and blue bands link visually to the colonnade kit. Small inset blue diamond motifs on FRONT pier panels, no hanging fabric banners. Back repeats same stepped stone profile and blue crown recess but plain without extra decorative glyphs. Stone piers end at their own square feet, NO threshold/bar across doorway. Only opaque structural frame; doors will be separate UE animated pieces. Clean faceted low-poly matte ivory/champagne-gold/slate-blue material, no neon, no photographic textures. No ground, stairs, rocks, plants, flags, people, lamps, water or scene."
+    }
+  ]
+}

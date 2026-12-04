@@ -82,6 +82,8 @@ void AHumanFishingBeachCrowd::EnterNet(ACharacter* Pawn)
         return;
 
     NetOccupants.Add(Pawn);
+    // A rare encounter cannot bypass its challenge by becoming a passenger.
+    if(UsesDoctorReel(*Visitor))NetOccupants.Swap(0,NetOccupants.Num()-1);
     if (NetEscapeAt == 0.)
     {
         GetGameInstance()->GetSubsystem<UHumanFishingInventory>()->CommitHookedBait();
@@ -173,6 +175,8 @@ void AHumanFishingBeachCrowd::StartNetReel(ACharacter* Lead)
             Anim->BeginNetStruggle();
     }
     Lead->GetCharacterMovement()->MaxWalkSpeed = 320.f / FMath::Max(1, LoadCells);
+    if(const auto* V=FindVisitor(Lead);V && UsesDoctorReel(*V))
+        Lead->GetCharacterMovement()->MaxWalkSpeed=FMath::Max(120.f,Lead->GetCharacterMovement()->MaxWalkSpeed);
     HeldSince = GetWorld()->GetTimeSeconds();
     Net->SetStaticMesh(Catalog->ClosedNetMesh);
     Net->AttachToComponent(Lead->GetRootComponent(), FAttachmentTransformRules::KeepWorldTransform);
@@ -190,6 +194,7 @@ void AHumanFishingBeachCrowd::StartNetReel(ACharacter* Lead)
 bool AHumanFishingBeachCrowd::LandReeledNet()
 {
     if (!bNetBaited || !HeldVisitor.IsValid()) return false;
+    if(const auto* V=FindVisitor(HeldVisitor.Get());V && UsesDoctorReel(*V) && !V->Doctor.bReadyForCapture)return false;
     ReleaseNet(true);
     return true;
 }

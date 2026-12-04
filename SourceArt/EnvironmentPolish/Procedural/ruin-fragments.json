@@ -1,0 +1,18 @@
+[
+  {
+    "name": "MoonBrokenBay",
+    "triangles": 1434,
+    "source": "MoonColonnade",
+    "original_uvs_preserved": true,
+    "new_textures": false,
+    "collision": false
+  },
+  {
+    "name": "MoonColumnStump",
+    "triangles": 718,
+    "source": "MoonColonnade",
+    "original_uvs_preserved": true,
+    "new_textures": false,
+    "collision": false
+  }
+]

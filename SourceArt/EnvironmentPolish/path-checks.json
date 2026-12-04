@@ -1,0 +1,786 @@
+[
+  {
+    "map": "L_ShorePrototype",
+    "start": [
+      810.0,
+      -1250,
+      0
+    ],
+    "end": [
+      80,
+      -1250,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ShorePrototype",
+    "start": [
+      540.0,
+      -1250,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ShorePrototype",
+    "start": [
+      810.0,
+      -850,
+      0
+    ],
+    "end": [
+      80,
+      -850,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ShorePrototype",
+    "start": [
+      540.0,
+      -850,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ShorePrototype",
+    "start": [
+      810.0,
+      -400,
+      0
+    ],
+    "end": [
+      80,
+      -400,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ShorePrototype",
+    "start": [
+      540.0,
+      -400,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ShorePrototype",
+    "start": [
+      810.0,
+      0,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 3
+  },
+  {
+    "map": "L_ShorePrototype",
+    "start": [
+      540.0,
+      0,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 3
+  },
+  {
+    "map": "L_ShorePrototype",
+    "start": [
+      810.0,
+      400,
+      0
+    ],
+    "end": [
+      80,
+      400,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ShorePrototype",
+    "start": [
+      540.0,
+      400,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ShorePrototype",
+    "start": [
+      810.0,
+      850,
+      0
+    ],
+    "end": [
+      80,
+      850,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ShorePrototype",
+    "start": [
+      540.0,
+      850,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ShorePrototype",
+    "start": [
+      810.0,
+      1250,
+      0
+    ],
+    "end": [
+      80,
+      1250,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ShorePrototype",
+    "start": [
+      540.0,
+      1250,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ShorePrototype",
+    "start": [
+      450.0,
+      -1300,
+      0
+    ],
+    "end": [
+      450.0,
+      1300,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 4
+  },
+  {
+    "map": "L_ShorePrototype",
+    "start": [
+      1098,
+      -1385,
+      0
+    ],
+    "end": [
+      80,
+      -1385,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ShorePrototype",
+    "start": [
+      1098,
+      -1385,
+      0
+    ],
+    "end": [
+      540,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 3
+  },
+  {
+    "map": "L_ShorePrototype",
+    "start": [
+      1098,
+      1385,
+      0
+    ],
+    "end": [
+      80,
+      1385,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ShorePrototype",
+    "start": [
+      1098,
+      1385,
+      0
+    ],
+    "end": [
+      540,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 3
+  },
+  {
+    "map": "L_ScenicCove",
+    "start": [
+      1080.0,
+      -2500,
+      0
+    ],
+    "end": [
+      80,
+      -2500,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ScenicCove",
+    "start": [
+      810.0,
+      -2500,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ScenicCove",
+    "start": [
+      1080.0,
+      -1700,
+      0
+    ],
+    "end": [
+      80,
+      -1700,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ScenicCove",
+    "start": [
+      810.0,
+      -1700,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ScenicCove",
+    "start": [
+      1080.0,
+      -800,
+      0
+    ],
+    "end": [
+      80,
+      -800,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ScenicCove",
+    "start": [
+      810.0,
+      -800,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ScenicCove",
+    "start": [
+      1080.0,
+      0,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 3
+  },
+  {
+    "map": "L_ScenicCove",
+    "start": [
+      810.0,
+      0,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ScenicCove",
+    "start": [
+      1080.0,
+      800,
+      0
+    ],
+    "end": [
+      80,
+      800,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ScenicCove",
+    "start": [
+      810.0,
+      800,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ScenicCove",
+    "start": [
+      1080.0,
+      1700,
+      0
+    ],
+    "end": [
+      80,
+      1700,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ScenicCove",
+    "start": [
+      810.0,
+      1700,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ScenicCove",
+    "start": [
+      1080.0,
+      2500,
+      0
+    ],
+    "end": [
+      80,
+      2500,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ScenicCove",
+    "start": [
+      810.0,
+      2500,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_ScenicCove",
+    "start": [
+      450.0,
+      -2650,
+      0
+    ],
+    "end": [
+      450.0,
+      2650,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_MoonlitRuins",
+    "start": [
+      2160.0,
+      -2500,
+      0
+    ],
+    "end": [
+      80,
+      -2500,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_MoonlitRuins",
+    "start": [
+      1620.0,
+      -2500,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_MoonlitRuins",
+    "start": [
+      2160.0,
+      -1700,
+      0
+    ],
+    "end": [
+      80,
+      -1700,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_MoonlitRuins",
+    "start": [
+      1620.0,
+      -1700,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_MoonlitRuins",
+    "start": [
+      2160.0,
+      -800,
+      0
+    ],
+    "end": [
+      80,
+      -800,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_MoonlitRuins",
+    "start": [
+      1620.0,
+      -800,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_MoonlitRuins",
+    "start": [
+      2160.0,
+      0,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 3
+  },
+  {
+    "map": "L_MoonlitRuins",
+    "start": [
+      1620.0,
+      0,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 3
+  },
+  {
+    "map": "L_MoonlitRuins",
+    "start": [
+      2160.0,
+      800,
+      0
+    ],
+    "end": [
+      80,
+      800,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_MoonlitRuins",
+    "start": [
+      1620.0,
+      800,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_MoonlitRuins",
+    "start": [
+      2160.0,
+      1700,
+      0
+    ],
+    "end": [
+      80,
+      1700,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_MoonlitRuins",
+    "start": [
+      1620.0,
+      1700,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_MoonlitRuins",
+    "start": [
+      2160.0,
+      2500,
+      0
+    ],
+    "end": [
+      80,
+      2500,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_MoonlitRuins",
+    "start": [
+      1620.0,
+      2500,
+      0
+    ],
+    "end": [
+      80,
+      0,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  },
+  {
+    "map": "L_MoonlitRuins",
+    "start": [
+      900.0,
+      -2650,
+      0
+    ],
+    "end": [
+      900.0,
+      2650,
+      0
+    ],
+    "valid": true,
+    "partial": false,
+    "points": 2
+  }
+]

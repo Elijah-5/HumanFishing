@@ -81,7 +81,7 @@ bool FHFUpdateEconomy::RunTest(const FString&)
     for(const auto& Pair:C->Types)
     {
         const auto& P=Pair.Value;const int32 R=static_cast<int32>(P.Rarity);
-        TestTrue(TEXT("Per-cell price stays in rarity band"),P.SeaweedPerCellOverride>=Minimum[R] && P.SeaweedPerCellOverride<=Maximum[R]);
+        TestTrue(TEXT("Per-cell price stays in rarity band or Doctor encounter reward"),Pair.Key==TEXT("Elijah")?P.SeaweedPerCellOverride==100:P.SeaweedPerCellOverride>=Minimum[R] && P.SeaweedPerCellOverride<=Maximum[R]);
         FHumanFishingCatch Item;Item.Type=Pair.Key;Item.Size=P.Size;
         const int32 Expected=P.Size.X*P.Size.Y*P.SeaweedPerCellOverride;
         TestEqual(TEXT("Displayed and redeemed value uses cell price"),C->GetCatchSeaweedValue(Item),Expected);

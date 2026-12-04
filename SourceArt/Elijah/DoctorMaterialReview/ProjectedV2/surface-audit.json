@@ -1,0 +1,22 @@
+{
+  "display_name": "The Doctor",
+  "legacy_id": "Elijah",
+  "triangles": 4934,
+  "geometry": "Original supplied 4934-triangle reference, unchanged; no further decimation",
+  "uv_layers": [
+    "UVMap",
+    "FacePaintUV",
+    "TorsoPaintUV"
+  ],
+  "face_painted_loops": 501,
+  "torso_painted_loops": 945,
+  "normal_map": "Matching original normal, restored; chest .95 / abdomen .60 / face .25",
+  "paint": "Face and torso fixed-camera projections with vertex masks; original UV and cloth retained",
+  "status": "Material review only, not rigged or imported; game display name still pending",
+  "textures": {
+    "T_DoctorTorsoPaint.png": 1502492,
+    "T_DoctorBase.png": 3521622,
+    "T_DoctorFacePaint.png": 1566847,
+    "T_DoctorNormal.png": 3612337
+  }
+}

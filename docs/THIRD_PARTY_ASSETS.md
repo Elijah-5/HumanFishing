@@ -134,3 +134,75 @@ engine terms as the project. The star-sprite material, orbit/color/count setting
 crown placement, lighting rig and deposit bloom are project-authored. No new
 downloaded model, particle texture pack, audio sample or license dependency was
 added for this update. Existing Meshy building/character source terms are unchanged.
+
+## Coastal environment assembly — 4 December 2026
+
+The user supplied Garden Pavilion, Azure Keystone Arch and Moonlit Archway
+textured FBX archives. Original low-poly topology and UVs are preserved:
+3,926 / 2,350 / 1,902 triangles (8,178 combined). No CC0 claim is made for these
+Meshy models. Changes: metric scale and ground-centred pivots, 1K albedo/packed
+surface maps, matte shading without high-frequency normal maps, and independent
+post/header collision hulls. Final derivatives and source archive hashes are in
+`SourceArt/EnvironmentPolish/Final`; original ZIPs remain in Downloads.
+
+Kenney Nature Kit 2.1, CC0 1.0: nine selected models (three rocks, two palms,
+two plants and two purple flowers), 1,063 source triangles combined. License:
+[author's pack](https://kenney.nl/assets/nature-kit),
+[author's distribution](https://opengameart.org/content/nature-kit).
+Selected original glTF, binary FBX conversions and license are retained under
+`SourceArt/EnvironmentPolish/KenneyNature`; the full download stays outside the
+repository. Flat palette materials are explicitly bound in UE; foliage is
+two-sided. The faceted water grid, plank deck, crescent court inlay and simple
+sky/water shaders are project-authored. Existing credited props are reused.
+
+The composition revision derives a damaged bay (1,434 triangles) and a column
+stump (718 triangles) from the supplied Azure Keystone Arch. Original surface UVs
+are retained; new fracture caps use a shared matte stone material. These add no
+textures or new Meshy generation, and inherit the supplied model's provenance.
+Sources and measured counts are in `SourceArt/EnvironmentPolish/Procedural`.
+
+The five-scene atmosphere pass reuses existing credited BeachSetB beach
+furnishings, Pirate Kit market/wreck/rocks, Castle Kit pillars/stairs/arch and
+the existing coral set. Their provenance is unchanged. No additional Meshy job
+or downloaded pack is required by this pass.
+
+Project-authored additions: a shared low-poly harbor lantern (108 triangles),
+one repeatable glass-roof section (24 triangles), a seamless 256-pixel procedural
+caustic mask, and compact floor/background materials. The lantern has separate
+matte brass and warm emissive surfaces. Glass reuses the existing gallery
+material. Scripts, source FBX/PNG and measured manifest are retained in
+`SourceArt/EnvironmentPolish/Procedural/atmosphere-fixtures.json`; they are not
+third-party CC0 downloads. Gallery foundations and trim use basic engine shapes.
+
+## The Doctor character — 4 December 2026
+
+The user supplied Meshy Valedictorian Vigilante segmented and textured archives.
+No CC0 license is claimed. The textured archive's original 4,934-triangle mesh,
+base-color and normal maps form the game asset. The million-triangle segmented
+version is used only as a part-label guide. Full source archives remain outside
+Content. The final derivative, material maps and rig audit are retained under
+`SourceArt/Elijah/DoctorGame`.
+
+The face and torso paint layers were edited with the built-in image-generation
+tool, projected across seams and blended onto the unchanged source mesh.
+Prompts and the surface audit are retained in
+`SourceArt/Elijah/DoctorMaterialReview/ProjectedV2`; final paint maps and the
+editable model are in `SourceArt/Elijah/DoctorGame`. The portrait is rendered from
+the final model. Rig fitting, held-prop weights and masked cape wind are
+project-authored; animations reuse the existing credited visitor skeleton and
+clips. No cloth simulation or external animation pack is added.
+
+### Doctor second outfit
+
+User-supplied `Meshy_AI_Midnight_Hero_20261204_texture-2.zip`, 20,557,220 bytes,
+SHA-256 `568265c0b5df04179780b0013f9f48c2a86110ce3f1f574014183437b54bf0ed`.
+The original 4,932-triangle mesh and UV atlas are retained without additional
+decimation. The source archive remains outside the repository. No CC0 license
+is claimed for this Meshy content.
+
+Project derivatives retain a 2K base-color map, 1K normal map, 1K projected face
+paint and 512px illustrated portrait. The built-in image-generation tool made
+the user-directed concept and face edits; source images, revisions and prompts
+are in `SourceArt/Elijah/PhaseTwo/Concepts`. Shared-rig fitting, cape masks and
+materials are project-authored. The transition reuses the existing credited
+gallery gold particle effect; no new VFX pack, music pack or cloth system is added.

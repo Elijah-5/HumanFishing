@@ -14,7 +14,7 @@ TSharedRef<FCatchDrag> FCatchDrag::New(int32 InId,FVector2D InOffset,const FGeom
     auto D=MakeShared<FCatchDrag>();D->Id=InId;D->SourceSlot=FromSlot;D->Offset=InOffset;D->GridGeometry=Geometry;D->PlayerUI=UI;
     D->bShop=UI->IsShopOpen();D->bGallery=UI->IsGalleryOpen();D->Margin=D->bShop?0.f:58.f;
     if(auto Catch=D->GetCatch();Catch.IsSet())if(const auto* P=UI->GetCatalog()->Types.Find(Catch->Type))
-    {D->Name=P->DisplayName;if(P->Portrait){D->Portrait.SetResourceObject(P->Portrait);D->Portrait.SetImageSize(FVector2D(P->Portrait->GetSizeX(),P->Portrait->GetSizeY()));}}
+    {D->Name=P->DisplayName;if(auto* Portrait=UI->GetCatalog()->GetCatchPortrait(Catch.GetValue())){D->Portrait.SetResourceObject(Portrait);D->Portrait.SetImageSize(FVector2D(Portrait->GetSizeX(),Portrait->GetSizeY()));}}
     D->Construct();return D;
 }
 TOptional<FHumanFishingCatch> FCatchDrag::GetCatch() const

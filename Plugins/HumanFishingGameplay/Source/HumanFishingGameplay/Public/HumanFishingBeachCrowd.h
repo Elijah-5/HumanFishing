@@ -4,6 +4,7 @@
 #include "HumanFishingInventory.h"
 #include "HumanFishingAudio.h"
 #include "HumanFishingQTE.h"
+#include "HumanFishingDoctorEncounter.h"
 #include "HumanFishingBeachCrowd.generated.h"
 
 class ACharacter;
@@ -36,6 +37,7 @@ UCLASS()
 class HUMANFISHINGGAMEPLAY_API AHumanFishingBeachCrowd : public AActor
 {
     GENERATED_BODY()
+    friend class UHumanFishingEditorLibrary;
 
 public:
     AHumanFishingBeachCrowd();
@@ -70,10 +72,13 @@ public:
     UPROPERTY(EditAnywhere, Category="Beach", meta=(ClampMin="0"))
     int32 InitialVisitors = 0;
 
-    /** Shared eligibility policy; the rarity pool always samples its members uniformly. */
+    /** Shared eligibility policy; normal rarity pools sample their members uniformly. */
     static bool IsTypeEligible(const FHumanFishingCatchType& Type, FName Region, int32 Captures,
         bool bIgnoreRequirements, bool bAllowRecapture, bool bPreviouslyCaught, bool bAlreadyPresent);
     static int32 MoonPhase(double Elapsed);
+    /** Collection assist applies only to an uncaught Doctor in Moonlit Ruins. */
+    static bool IsFirstDoctorBoostActive(const TMap<FName,FHumanFishingCatchType>& Types,
+        const TSet<FName>& CaughtTypes,FName Region);
 
 #if WITH_EDITORONLY_DATA
     /**
@@ -188,6 +193,9 @@ public:
     const FHumanFishingClickQTE* GetActiveClickQTE() const;
     bool HasActiveReel() const;
     bool FilterReelWheel();
+    /** 0=no encounter, 1=not ready, 2=one completed award, 3=already awarded. */
+    int32 DoctorCaptureStatus() const;
+    void MarkDoctorCaptureStored(){bDoctorAwardStored=true;}
 
     UFUNCTION(BlueprintCallable, Category="Beach")
     double SampleLineWear(ACharacter* Pedestrian);
@@ -258,6 +266,8 @@ private:
         EWaterReelPhase WaterPhase = EWaterReelPhase::Dry;
         FBraceReel Brace;
         FHumanFishingClickQTE ClickQTE;
+        FHumanFishingDoctorEncounter Doctor;
+        bool bDoctorRetry=false;
         double WearSeconds=0., WaterWearSeconds=0., PullSinceQTE=0., ReelQuietSeconds=0.;
         double LastWheelAt=-100., QTEAfter=0.;
         bool bWheelRearm=false;
@@ -291,6 +301,12 @@ private:
     bool CanReach(ACharacter& Pawn, FVector Goal) const;
     bool UsesBraceReel(const ACharacter* Pedestrian) const;
     bool UsesMoonReel(const ACharacter* Pedestrian) const;
+    bool UsesDoctorReel(const FVisitor& Visitor) const;
+    void StartDoctorChallenge(FVisitor& Visitor,ACharacter& Pawn);
+    bool RelocateDoctor(FVisitor& Visitor,ACharacter& Pawn);
+    void DoctorBurst(const FVector& Position) const;
+    void SetDoctorAppearance(FVisitor& Visitor,ACharacter& Pawn,bool PhaseTwo);
+    int32 AdvanceDoctorReel(FVisitor& Visitor,ACharacter& Pawn,double& Progress);
     int32 AdvanceMoonReel(FVisitor& Visitor, ACharacter& Pawn, double& Progress);
     void SampleBrace(FVisitor& Visitor, ACharacter& Pawn, double Elapsed);
     void TickReel(FVisitor& Visitor,ACharacter& Pawn,float Delta);
@@ -302,6 +318,7 @@ private:
     int32 AdvanceBraceReel(FVisitor& Visitor, ACharacter& Pawn, double& Progress);
     FVector SidePoint(bool bNorth) const;
     FName ChooseType() const;
+    FName ChooseTypeForProgress(const TSet<FName>& CaughtTypes,int32 Captures) const;
     FVisitor* FindVisitor(const ACharacter* Pedestrian);
     const FVisitor* FindVisitor(const ACharacter* Pedestrian) const;
     const FHumanFishingCatchType* FindProfile(const FVisitor* Visitor) const;
@@ -334,6 +351,8 @@ private:
     int32 RepeatedSide = 0;
     bool bLastSpawnNorth = false;
     bool bQTEInputEnabled = false;
+    double DoctorAwardUntil=-1.;
+    bool bDoctorAwardStored=false;
     EHumanFishingBait CastBait = EHumanFishingBait::Dollar;
 
 #if WITH_EDITORONLY_DATA

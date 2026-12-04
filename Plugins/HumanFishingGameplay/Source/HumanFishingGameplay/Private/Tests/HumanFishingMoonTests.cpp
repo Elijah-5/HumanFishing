@@ -29,6 +29,29 @@ bool FHumanFishingMoonEconomy::RunTest(const FString&)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHumanFishingFirstDoctorBoost,"HumanFishing.Moon.FirstDoctorCollectionAssist",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FHumanFishingFirstDoctorBoost::RunTest(const FString&)
+{
+    TMap<FName,FHumanFishingCatchType> Types;
+    for(const FName Name:{FName(TEXT("Farmer")),FName(TEXT("TideOracle")),FName(TEXT("Elijah"))})Types.Add(Name,FHumanFishingCatchType{});
+    TSet<FName> Caught{FName(TEXT("Farmer")),FName(TEXT("TideOracle"))};
+    using Crowd=AHumanFishingBeachCrowd;
+    TestTrue(TEXT("All other profiles unlock Moon assist"),Crowd::IsFirstDoctorBoostActive(Types,Caught,TEXT("MoonlitRuins")));
+    TestFalse(TEXT("No assist on original Shore"),Crowd::IsFirstDoctorBoostActive(Types,Caught,TEXT("Shore")));
+    TestFalse(TEXT("No assist in Scenic Cove"),Crowd::IsFirstDoctorBoostActive(Types,Caught,TEXT("ScenicCove")));
+    Caught.Remove(TEXT("Farmer"));Caught.Add(TEXT("RemovedLegacyProfile"));
+    TestFalse(TEXT("Raw collection count cannot replace missing profile"),Crowd::IsFirstDoctorBoostActive(Types,Caught,TEXT("MoonlitRuins")));
+    Caught.Add(TEXT("Farmer"));Caught.Add(TEXT("Elijah"));
+    TestFalse(TEXT("First successful catch permanently ends assist"),Crowd::IsFirstDoctorBoostActive(Types,Caught,TEXT("MoonlitRuins")));
+    Caught.Remove(TEXT("Elijah"));Types.Add(TEXT("FutureVisitor"),FHumanFishingCatchType{});
+    TestFalse(TEXT("New catalog members must also be discovered"),Crowd::IsFirstDoctorBoostActive(Types,Caught,TEXT("MoonlitRuins")));
+    Caught.Add(TEXT("FutureVisitor"));TestTrue(TEXT("No hardcoded roster count"),Crowd::IsFirstDoctorBoostActive(Types,Caught,TEXT("MoonlitRuins")));
+    Types.Remove(TEXT("Elijah"));TestFalse(TEXT("Missing Doctor catalog entry fails closed"),Crowd::IsFirstDoctorBoostActive(Types,Caught,TEXT("MoonlitRuins")));
+    Types.Reset();TestFalse(TEXT("Empty catalog has no boost"),Crowd::IsFirstDoctorBoostActive(Types,Caught,TEXT("MoonlitRuins")));
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHumanFishingMoonPopulation,"HumanFishing.Moon.EligibilityAndPhases",
     EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FHumanFishingMoonPopulation::RunTest(const FString&)

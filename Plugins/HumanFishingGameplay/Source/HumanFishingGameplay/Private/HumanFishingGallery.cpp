@@ -7,6 +7,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/DirectionalLightComponent.h"
+#include "Components/PointLightComponent.h"
 #include "NiagaraComponent.h"
 #include "NiagaraSystem.h"
 #include "Engine/StaticMesh.h"
@@ -56,6 +57,8 @@ void AHumanFishingGallery::Tick(float Delta)
     for(auto Body:Bodies)if(Body)
     {const float Distance=Fish?FVector::Distance(Fish->GetActorLocation(),Body->GetComponentLocation()):MAX_flt;
      Body->SetVisibility(Distance<4200.f,true);Body->SetComponentTickInterval(Distance<1800.f?0.f:.1f);Body->SetComponentTickEnabled(Distance<4200.f);}
+    for(auto Weak:PearlLights)if(auto* Light=Weak.Get())
+        Light->SetVisibility(Fish && FVector::DistSquared(Fish->GetActorLocation(),Light->GetComponentLocation())<FMath::Square(3200.f));
     for(int32 N=Particles.Num()-1;N>=0;--N)
     {auto* C=Particles[N].Get();if(!C){Particles.RemoveAt(N);continue;}
      const float Distance=Fish?FVector::Distance(Fish->GetActorLocation(),C->GetComponentLocation()):MAX_flt;
@@ -89,13 +92,14 @@ void AHumanFishingGallery::RefreshDisplays()
     TSet<int32> PreviousIds;for(const auto& V:SlotVisuals)if(V.CatchId!=INDEX_NONE)PreviousIds.Add(V.CatchId);
     const bool Structural=BuiltCapacity!=Capacity;
     if(Structural)
-    {for(auto Component:Generated)if(Component)Component->DestroyComponent();Generated.Reset();FillLights.Reset();TrimMeshes.Reset();RoomMeshes.Reset();BuiltCapacity=Capacity;}
+    {for(auto Component:Generated)if(Component)Component->DestroyComponent();Generated.Reset();FillLights.Reset();PearlLights.Reset();TrimMeshes.Reset();RoomMeshes.Reset();BuiltCapacity=Capacity;}
     Bodies.Reset();SlotVisuals.SetNum(Capacity);
     const TCHAR* Root=TEXT("/Game/HumanFishing/Gallery/");
     auto Mesh=[&](const TCHAR* Name,FVector Location,FRotator Rotation=FRotator::ZeroRotator,FVector Scale=FVector(1))
     {
         auto* C=NewObject<UStaticMeshComponent>(this);AddInstanceComponent(C);C->SetupAttachment(RootComponent);
-        C->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*(FString(Root)+Name)));C->SetRelativeLocation(Location);C->SetRelativeRotation(Rotation);C->SetRelativeScale3D(Scale);
+        const FString Path=FString(Name).StartsWith(TEXT("/"))?FString(Name):FString(Root)+Name;
+        C->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*Path));C->SetRelativeLocation(Location);C->SetRelativeRotation(Rotation);C->SetRelativeScale3D(Scale);
         C->SetCollisionEnabled(ECollisionEnabled::NoCollision);C->SetCanEverAffectNavigation(false);C->SetLightingChannels(false,true,false);
         if(FString(Name).Contains(TEXT("Glass")) || FString(Name).Contains(TEXT("Halo")) || FString(Name).Contains(TEXT("Sparkle")))C->SetCastShadow(false);
         if(FString(Name).Contains(TEXT("Halo")) || FString(Name).Contains(TEXT("Sparkle")))C->SetCullDistance(2800.f);
@@ -104,6 +108,17 @@ void AHumanFishingGallery::RefreshDisplays()
     auto Box=[&](FVector Location,FVector Extent)
     {auto* C=NewObject<UBoxComponent>(this);AddInstanceComponent(C);C->SetupAttachment(RootComponent);C->SetRelativeLocation(Location);C->SetBoxExtent(Extent);
      C->SetCollisionProfileName(TEXT("BlockAll"));C->SetCanEverAffectNavigation(false);C->RegisterComponent();Generated.Add(C);};
+    auto Solid=[&](FVector Location,FVector Size,const TCHAR* Material,bool Collision=false)
+    {auto* C=Mesh(TEXT("/Engine/BasicShapes/Cube"),Location,FRotator::ZeroRotator,Size/100.f);
+     C->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,*(FString(Root)+Material)));
+     if(Collision)Box(Location,Size*.5f);return C;};
+    auto Pearl=[&](FVector Location,float Radius=8.f)
+    {auto* C=Mesh(TEXT("/Engine/BasicShapes/Sphere"),Location,FRotator::ZeroRotator,FVector(Radius/50.f));
+     C->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/HumanFishing/Gallery/M_GalleryPearlLight")));C->SetCastShadow(false);
+     auto* L=NewObject<UPointLightComponent>(this);AddInstanceComponent(L);L->SetupAttachment(RootComponent);
+     L->SetMobility(EComponentMobility::Movable);L->SetRelativeLocation(Location);L->SetIntensityUnits(ELightUnits::Lumens);
+     L->SetLightColor(FLinearColor(1.f,.81f,.52f));L->SetAttenuationRadius(230.f);L->SetSourceRadius(65.f);
+     L->SetCastShadows(false);L->SetLightingChannels(false,true,false);L->RegisterComponent();Generated.Add(L);PearlLights.Add(L);};
     auto Glow=[](UStaticMeshComponent* C,int32 Level)
     {
         const FLinearColor Color=Level>=5?FLinearColor(1,.12f,.38f):Level==4?FLinearColor(1,.68f,.14f):FLinearColor(.55f,.22f,1);
@@ -112,10 +127,14 @@ void AHumanFishingGallery::RefreshDisplays()
     int32 Highest=0,GoldCount=0,RedCount=0;
     for(const auto& E:Entries)if(const auto* P=Catalog->Types.Find(E.Catch.Type))
     {const int32 R=static_cast<int32>(P->Rarity);Highest=FMath::Max(Highest,R);GoldCount+=R==4;RedCount+=R==5;}
-    const float LightLevel=1.f+FMath::Min(2.f,GoldCount*.18f+RedCount*.3f);
+    const float LightLevel=1.f+FMath::Min(1.2f,GoldCount*.14f+RedCount*.23f);
     if(Structural)
     {
         Mesh(TEXT("SM_GalleryConsole"),FVector(-210,0,0));
+        // The console is supported even before the first berth is purchased.
+        // The gallery root is 20 cm above the seabed; a 32 cm foundation embeds
+        // into it and meets every architectural foot at local Z=0.
+        Solid(FVector(-210,0,-16),FVector(150,150,32),TEXT("M_GalleryPlinth"),true);
         if(Capacity)
         {
             const FRotator Angles[]={FRotator(-35,-35,0),FRotator(-20,140,0),FRotator(40,55,0)};
@@ -125,16 +144,33 @@ void AHumanFishingGallery::RefreshDisplays()
              C->SetMobility(EComponentMobility::Movable);C->SetRelativeRotation(Angles[N]);C->SetLightColor(Colors[N]);C->SetCastShadows(false);C->SetLightingChannels(false,true,false);C->RegisterComponent();Generated.Add(C);FillLights.Add(C);}
             TrimMeshes.Add(Mesh(TEXT("SM_Gallery_PearlShell"),FVector::ZeroVector,FRotator(0,90,0)));
             const int32 Rows=(Capacity+1)/2;
+            const float LastX=165.f+Rows*335.f;
+            Solid(FVector(-62.5f,0,-16),FVector(455,940,32),TEXT("M_GalleryPlinth"),true);
+            Pearl(FVector(-42,-195,270));Pearl(FVector(-42,195,270));
             for(int32 Row=0;Row<=Rows;++Row)
-            {const float X=165.f+Row*335.f;TrimMeshes.Add(Mesh(TEXT("SM_Gallery_PearlGate"),FVector(X,0,0),FRotator(0,90,0)));
-             for(float Side:{-1.f,1.f}){Box(FVector(X,Side*205,145),FVector(55,35,145));}Box(FVector(X,0,470),FVector(55,230,25));}
+            {const float X=165.f+Row*335.f;
+             TrimMeshes.Add(Mesh(Row==Rows?TEXT("SM_Gallery_PearlShell"):TEXT("SM_Gallery_PearlGate"),FVector(X,0,0),FRotator(0,90,0)));
+             for(float Side:{-1.f,1.f}){Box(FVector(X,Side*205,145),FVector(55,35,145));Pearl(FVector(X-42,Side*195,270));}
+             Box(FVector(X,0,470),FVector(55,230,25));
+             if(Row<Rows)
+             {const float Center=X+167.5f;
+              Solid(FVector(Center,0,-16),FVector(335,940,32),TEXT("M_GalleryPlinth"),true);
+              for(float Side:{-1.f,1.f})Solid(FVector(Center,Side*94.f,2),FVector(332,185,4),TEXT("M_GalleryAisleStone"));
+              Mesh(TEXT("SM_GalleryRoofGlass"),FVector(X,0,0));
+              for(float Side:{-1.f,1.f})Solid(FVector(Center,Side*172,327),FVector(335,7,9),TEXT("M_GalleryConsole"));}}
+            Solid(FVector(LastX+78,0,-16),FVector(156,940,32),TEXT("M_GalleryPlinth"),true);
+            Solid(FVector(LastX+130,0,200),FVector(20,410,400),TEXT("M_GalleryConsole"),true);
+            auto* Plinth=Mesh(TEXT("/Engine/BasicShapes/Cylinder"),FVector(LastX-100,0,32),FRotator::ZeroRotator,FVector(1.5f,1.5f,.64f));
+            Plinth->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/HumanFishing/Gallery/M_GalleryConsole")));
+            Pearl(FVector(LastX-100,0,106),42.f);
             for(int32 Slot=0;Slot<Capacity;++Slot)
             {const float Side=Slot%2==0?-1.f:1.f;const FVector P(332.5f+(Slot/2)*335.f,Side*290.f,0);const FRotator R(0,Side>0?180.f:0.f,0);
              RoomMeshes.Add(Mesh(TEXT("SM_Gallery_EmeraldShrine"),P,R));for(const TCHAR* Part:{TEXT("Front"),TEXT("Left"),TEXT("Right")})Mesh(*(FString(TEXT("SM_Gallery_EmeraldGlass_"))+Part),P,R);
              Box(P+FVector(0,0,190),FVector(161,138,190));}
         }
     }
-    const float Lux[]={5.f,3.f,2.f};for(int32 N=0;N<FillLights.Num();++N)if(auto* C=FillLights[N].Get())C->SetIntensity(Lux[N]*LightLevel);
+    const float Lux[]={3.2f,1.8f,1.2f};for(int32 N=0;N<FillLights.Num();++N)if(auto* C=FillLights[N].Get())C->SetIntensity(Lux[N]*LightLevel);
+    for(auto Weak:PearlLights)if(auto* C=Weak.Get())C->SetIntensity(12.f*LightLevel);
     for(auto Weak:TrimMeshes)if(auto* C=Weak.Get())Glow(C,Highest);
     for(int32 Slot=0;Slot<Capacity;++Slot)
     {
@@ -145,21 +181,25 @@ void AHumanFishingGallery::RefreshDisplays()
         auto& Visual=SlotVisuals[Slot];const int32 Id=Entry?Entry->Catch.Id:INDEX_NONE;
         if(Visual.CatchId==Id){if(Visual.Body.IsValid())Bodies.Add(Visual.Body.Get());continue;}
         for(auto Part:Visual.Parts){if(Part.IsValid())Part->DestroyComponent();}Visual.Parts.Reset();Visual.Body.Reset();Visual.CatchId=Id;
-        if(!Profile || !Profile->BeachMesh)continue;
-        auto* Body=NewObject<USkeletalMeshComponent>(this);AddInstanceComponent(Body);Body->SetupAttachment(RootComponent);
-        Body->SetSkeletalMeshAsset(Profile->BeachMesh);
+        if(!Profile)continue;
         auto* PawnClass=LoadClass<ACharacter>(nullptr,TEXT("/Game/HumanFishing/Fishing/BP_BeachHuman.BP_BeachHuman_C"));
         const auto* Template=PawnClass?PawnClass->GetDefaultObject<ACharacter>()->GetMesh():nullptr;
+        // Match the crowd's default mesh when a profile intentionally has no
+        // individual override (for example the ordinary Beach Tourist).
+        USkeletalMesh* DisplayMesh=Catalog->GetCatchMesh(Entry->Catch);if(!DisplayMesh && Template)DisplayMesh=Template->GetSkeletalMeshAsset();
+        if(!DisplayMesh)continue;
+        auto* Body=NewObject<USkeletalMeshComponent>(this);AddInstanceComponent(Body);Body->SetupAttachment(RootComponent);
+        Body->SetSkeletalMeshAsset(DisplayMesh);
         Body->SetRelativeRotation(FRotator(0,Side>0?-90.f:90.f,0)+(Template?Template->GetRelativeRotation():FRotator::ZeroRotator));
         FVector BodyScale=Template?Template->GetRelativeScale3D():FVector(1);
-        const FBox BodyBounds=Profile->BeachMesh->GetBounds().GetBox();
+        const FBox BodyBounds=DisplayMesh->GetBounds().GetBox();
         BodyScale*=FMath::Min(1.f,165.f/FMath::Max(1.f,float(BodyBounds.GetSize().Z)*BodyScale.Z));
         Body->SetRelativeLocation(Position+FVector(0,Side*20,108-BodyBounds.Min.Z*BodyScale.Z));
         Body->SetRelativeScale3D(BodyScale);Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Body->SetAnimationMode(EAnimationMode::AnimationBlueprint);Body->SetAnimInstanceClass(LoadClass<UAnimInstance>(nullptr,TEXT("/Game/HumanFishing/Fishing/ABP_BeachHuman.ABP_BeachHuman_C")));
         Body->SetLightingChannels(false,true,false);Body->RegisterComponent();Visual.Parts.Add(Body);Visual.Body=Body;Bodies.Add(Body);
         if(auto* Animation=Cast<UHumanFishingVisitorAnimation>(Body->GetAnimInstance()))
-        {Animation->InitializeLocomotion(LoadObject<UAnimSequence>(nullptr,TEXT("/Game/HumanFishing/Fishing/Art/A_BeachHuman_Idle.A_BeachHuman_Idle")));Animation->Configure(Profile);Animation->SetPreviewWalkSpeed(0);}
+        {Animation->InitializeLocomotion(LoadObject<UAnimSequence>(nullptr,TEXT("/Game/HumanFishing/Fishing/Art/A_BeachHuman_Idle.A_BeachHuman_Idle")));Animation->Configure(Profile);Animation->SetDoctorPhaseTwo(Entry->Catch.Appearance==EHumanFishingCatchAppearance::Ragged);Animation->SetPreviewWalkSpeed(0);}
         for(const auto& Accessory:Profile->Accessories)if(Accessory.Mesh)
         {
             auto* Prop=NewObject<UStaticMeshComponent>(this);AddInstanceComponent(Prop);Prop->SetupAttachment(Body,Accessory.Bone);Prop->SetStaticMesh(Accessory.Mesh);

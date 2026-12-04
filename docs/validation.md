@@ -546,3 +546,18 @@ affects sample rate, so the clip is not a performance benchmark.
 ![Red display with a clear face and raised pendant](media/gallery-red-display.png)
 
 ![Fullscreen Retina storage layout](media/gallery-storage-retina.png)
+
+## Doctor two-stage release — 4 December 2026
+
+Approved in-game front/side/back, face, walking and struggle views were checked
+at 1920×1080 after fixing material override reuse and template limb deformation.
+Doctor automation **3/3**, Moon automation **3/3**, all project Blueprints
+**0 errors / 0 warnings**, five-map Mac cook/package **PASS**, ad-hoc signature
+and startup **PASS**. Both source and packaged encounter smokes **PASS**:
+single hook, two phases, safe warps, six required trials, exact 45-cost retry,
+real two-person Net haul, duplicate settlement protection and v12 save/continue
+with original and second outfits. The catalog value is 900 seaweed.
+
+The app includes no saved game. Test profiles are disposable, and existing
+player slots remain unchanged. Full Retina pointer and long balance sessions
+were not repeated. See [encounter details and reproduction](doctor-encounter.md).

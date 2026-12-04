@@ -1,0 +1,32 @@
+{
+  "generator": "built-in image_gen",
+  "status": "concept reference; maps not yet changed",
+  "files": [
+    {
+      "id": "01_shore_beach",
+      "source": "/Users/linjingyang/.codex/generated_images/01a1fafa-e37c-7791-aedb-afaa5de8e52d/exec-22f35d6e-aa4f-465a-bb61-83cca9e02237.png",
+      "dest": "/Users/linjingyang/Get ready for UIUC/26Fall Course/CS415/Final Project/HumanFishing-Scaffold/SourceArt/EnvironmentPolish/Concepts/v2/01_shore_beach.png"
+    },
+    {
+      "id": "02_scenic_cove",
+      "source": "/Users/linjingyang/.codex/generated_images/01a1fafa-e37c-7791-aedb-afaa5de8e52d/exec-aa2a3ea9-b40a-48a7-a399-43d1f9ed51be.png",
+      "dest": "/Users/linjingyang/Get ready for UIUC/26Fall Course/CS415/Final Project/HumanFishing-Scaffold/SourceArt/EnvironmentPolish/Concepts/v2/02_scenic_cove.png"
+    },
+    {
+      "id": "03_moonlit_ruins",
+      "source": "/Users/linjingyang/.codex/generated_images/01a1fafa-e37c-7791-aedb-afaa5de8e52d/exec-eca07622-d758-4f3a-9d80-1e1c73563fdf.png",
+      "dest": "/Users/linjingyang/Get ready for UIUC/26Fall Course/CS415/Final Project/HumanFishing-Scaffold/SourceArt/EnvironmentPolish/Concepts/v2/03_moonlit_ruins.png"
+    },
+    {
+      "id": "05_pearl_conservatory",
+      "source": "/Users/linjingyang/.codex/generated_images/01a1fafa-e37c-7791-aedb-afaa5de8e52d/exec-48499c92-d75a-4417-8483-c95042bfe7ba.png",
+      "dest": "/Users/linjingyang/Get ready for UIUC/26Fall Course/CS415/Final Project/HumanFishing-Scaffold/SourceArt/EnvironmentPolish/Concepts/v2/05_pearl_conservatory.png"
+    },
+    {
+      "id": "04_deep_ocean",
+      "source": "/Users/linjingyang/Get ready for UIUC/26Fall Course/CS415/Final Project/HumanFishing-Scaffold/SourceArt/EnvironmentPolish/Concepts/v1/04_deep_ocean.png",
+      "dest": "/Users/linjingyang/Get ready for UIUC/26Fall Course/CS415/Final Project/HumanFishing-Scaffold/SourceArt/EnvironmentPolish/Concepts/v2/04_deep_ocean.png",
+      "unchanged": true
+    }
+  ]
+}

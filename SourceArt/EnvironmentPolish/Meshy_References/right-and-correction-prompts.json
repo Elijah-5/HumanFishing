@@ -1,0 +1,35 @@
+{
+  "generator": "built-in image_gen",
+  "jobs": [
+    {
+      "id": "01_Cove_Pavilion_Bay",
+      "view": "Right",
+      "filename": "04_Right.png",
+      "refs": [
+        "/Users/linjingyang/Get ready for UIUC/26Fall Course/CS415/Final Project/HumanFishing-Scaffold/SourceArt/EnvironmentPolish/Meshy_References/01_Cove_Pavilion_Bay/01_Main.png",
+        "/Users/linjingyang/.codex/generated_images/01a1fafa-e37c-7791-aedb-afaa5de8e52d/exec-150d707c-02a6-4df4-8a13-136f8430a88f.png"
+      ],
+      "prompt": "Use case: precise-object-edit. Make ONE standalone TRUE RIGHT SIDE elevation of the SAME modular building from the two supplied references. Image 1 is the approved main view and image 2 is its LEFT side. Turn the SAME 3D model 180 degrees from the left view to see its opposite RIGHT side; keep all geometry and color placement. Both structures are geometrically symmetric left-to-right, except front-only gateway emblems remain on the front. Do not invent a new design. One repeatable OPEN-SIDED timber viewing-pavilion structural bay. Four slender square ivory-painted timber corner posts, simple warm wood curved/diagonal knee braces, muted seafoam-green low-pitch gabled roof with thin ivory fascia and broad clean low-poly roof panels. Ridge runs LEFT-TO-RIGHT along the 4m width, parallel to the shore, so FRONT is the long eave elevation with two visible front posts and the two rear posts directly behind them; left/right end elevations show the roof gable and 3m depth. Overall width 4m, depth 3m, height 3.6m. Small neutral stone foot pads under each post, no raised deck. Rectangular repeatable open structure, no solid wall. Quiet champagne-beige wood, matte cream trim, NO weathering noise. Keep seafoam roof only on outside; underside is neutral light wood. No lanterns, railings, benches, stairs, flowers, plants, floors or people; these are separate existing props. Orthographic camera at exact right profile, no three-quarter view, full object centered with the same relative model height as inputs on the same pale gray studio background. Preserve the roof pitch, post height, open structural voids, stone depth and slim trim. Thin arch is edge-on, opening occluded by near pier. Do not stretch the side to fill width. Soft neutral light and minimal contact shadow; no text, labels, dimensions, extra props, scenes, floor slab, water, people or multiple views. Exactly ONE right profile."
+    },
+    {
+      "id": "03_Moon_Crescent_Gateway",
+      "view": "Right",
+      "filename": "04_Right.png",
+      "refs": [
+        "/Users/linjingyang/Get ready for UIUC/26Fall Course/CS415/Final Project/HumanFishing-Scaffold/SourceArt/EnvironmentPolish/Meshy_References/03_Moon_Crescent_Gateway/01_Main.png",
+        "/Users/linjingyang/.codex/generated_images/01a1fafa-e37c-7791-aedb-afaa5de8e52d/exec-a7498b36-56ad-4fed-bf19-d3c8cefba068.png"
+      ],
+      "prompt": "Use case: precise-object-edit. Make ONE standalone TRUE RIGHT SIDE elevation of the SAME modular building from the two supplied references. Image 1 is the approved main view and image 2 is its LEFT side. Turn the SAME 3D model 180 degrees from the left view to see its opposite RIGHT side; keep all geometry and color placement. Both structures are geometrically symmetric left-to-right, except front-only gateway emblems remain on the front. Do not invent a new design. One freestanding large moon-sanctuary stone gateway FRAME matching the crescent gateway in the reference board. Two sturdy square ivory stone piers support a broad round arch; shallow stepped triangular/stair-shaped upper crown, centered flat gold CRESCENT MOON relief on a recessed desaturated indigo-blue medallion. Overall 4.8m width, 1m structural depth, 5.4m height. Clear opening about 3.2m wide and 3.8m tall, completely OPEN with no doors or sealed surface inside. Slim matte gold and blue bands link visually to the colonnade kit. Small inset blue diamond motifs on FRONT pier panels, no hanging fabric banners. Back repeats same stepped stone profile and blue crown recess but plain without extra decorative glyphs. Stone piers end at their own square feet, NO threshold/bar across doorway. Only opaque structural frame; doors will be separate UE animated pieces. Clean faceted low-poly matte ivory/champagne-gold/slate-blue material, no neon, no photographic textures. No ground, stairs, rocks, plants, flags, people, lamps, water or scene. Orthographic camera at exact right profile, no three-quarter view, full object centered with the same relative model height as inputs on the same pale gray studio background. Preserve the roof pitch, post height, open structural voids, stone depth and slim trim. Thin arch is edge-on, opening occluded by near pier. Do not stretch the side to fill width. Soft neutral light and minimal contact shadow; no text, labels, dimensions, extra props, scenes, floor slab, water, people or multiple views. Exactly ONE right profile."
+    },
+    {
+      "id": "02_Moon_Colonnade_Bay",
+      "view": "Left_corrected",
+      "filename": "02_Left.png",
+      "refs": [
+        "/Users/linjingyang/.codex/generated_images/01a1fafa-e37c-7791-aedb-afaa5de8e52d/exec-0ff028c1-4e97-4db9-aedd-49d81a71c380.png",
+        "/Users/linjingyang/Get ready for UIUC/26Fall Course/CS415/Final Project/HumanFishing-Scaffold/SourceArt/EnvironmentPolish/Meshy_References/02_Moon_Colonnade_Bay/01_Main.png"
+      ],
+      "prompt": "Use case: precise-object-edit. Image 1 is the LEFT SIDE elevation to correct; Image 2 is the APPROVED MAIN elevation specifying exact geometry. Fix ONLY the uppermost cap/pediment in image 1: this colonnade has a FLAT TOP horizontal rectangular stone entablature and square capitals, as unambiguously shown in image 2. There is NO triangular roof and NO gabled pediment. Replace the erroneous triangular pointed upper silhouette with the flat-topped rectangular prism cap at the approved front-view height; match the flat horizontal top surface and band levels from image 2. The structure is a thin arch bay 3.2m wide, 0.65m deep, 3.6m high. LEFT view looks edge-on at its depth; the near pillar occludes the arch void. Keep the same near column fluting, bases, blue/gold bands, matte ivory materials, narrow profile, orthographic camera, pale gray background, overall scale, contact shadow and full composition. No other redesign. No extra beam roof, no sloping roof cap, no text."
+    }
+  ]
+}

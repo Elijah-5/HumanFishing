@@ -1,4 +1,5 @@
 #include "HumanFishingPlayerUI.h"
+#include "EngineUtils.h"
 #include "HumanFishingTutorial.h"
 #include "HumanFishingBeachCrowd.h"
 #include "HumanFishingAbilities.h"
@@ -174,6 +175,15 @@ bool UHumanFishingPlayerUI::ApplyAttackDamage(float Damage, float HealingDelay)
 
 bool UHumanFishingPlayerUI::TryStoreCatch(FName Type, TArray<FHumanFishingCaptureNotice>* Haul)
 {
+    AHumanFishingBeachCrowd* Award=nullptr;
+    if(Type==TEXT("Elijah"))for(TActorIterator<AHumanFishingBeachCrowd> It(GetWorld());It;++It)
+    {const int32 Status=It->DoctorCaptureStatus();if(Status==1 || Status==3)return false;if(Status==2){Award=*It;break;}}
+    const bool Added=TryStoreCatchWithAppearance(Type,Award?EHumanFishingCatchAppearance::Ragged:EHumanFishingCatchAppearance::Original,Haul);
+    if(Added && Award)Award->MarkDoctorCaptureStored();return Added;
+}
+
+bool UHumanFishingPlayerUI::TryStoreCatchWithAppearance(FName Type,EHumanFishingCatchAppearance Appearance,TArray<FHumanFishingCaptureNotice>* Haul)
+{
     UHumanFishingInventory* Inventory = GetInventory();
     const FHumanFishingCatchType* Definition = Catalog ? Catalog->Types.Find(Type) : nullptr;
     if (!Inventory || !Definition)
@@ -181,21 +191,25 @@ bool UHumanFishingPlayerUI::TryStoreCatch(FName Type, TArray<FHumanFishingCaptur
         return false;
     }
     const bool bAlreadyCaught = Inventory->HasCaughtType(Type);
-    if (!Inventory->TryAddCatch(Type, Definition->Size))
+    if (!Inventory->TryAddCatchWithAppearance(Type, Definition->Size,Appearance))
     {
         UHumanFishingTutorial::Notify(this,TEXT("Full"));return false;
     }
     UHumanFishingTutorial::Notify(this,TEXT("Captured"));
     NewGuideType = bAlreadyCaught ? NAME_None : Type;
-    if (Haul) Haul->Add({Type, !bAlreadyCaught});
+    LastStoredType=Type;LastStoredAppearance=Appearance;
+    if (Haul) Haul->Add({Type, !bAlreadyCaught,Appearance});
     else if(auto* Audio=UHumanFishingAudioSubsystem::Get(this))Audio->PlayCatch(Definition->Rarity);
     return true;
 }
 
 void UHumanFishingPlayerUI::ShowCaptureToast(FName Type)
 {
-    ShowHaulToast({{Type, Type == NewGuideType}}, false);
+    ShowHaulToast({{Type, Type == NewGuideType,Type==LastStoredType?LastStoredAppearance:EHumanFishingCatchAppearance::Original}}, false);
 }
+
+EHumanFishingCatchAppearance UHumanFishingPlayerUI::GetToastAppearance(int32 Index) const
+{return ToastCatches.IsValidIndex(Index)?ToastCatches[Index].Appearance:EHumanFishingCatchAppearance::Original;}
 
 void UHumanFishingPlayerUI::ShowHaulToast(TArray<FHumanFishingCaptureNotice> Catches, bool bOutOfRoom, bool bCelebrate)
 {

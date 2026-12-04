@@ -1,0 +1,24 @@
+{
+  "generator": "built-in image_gen",
+  "jobs": [
+    {
+      "id": "02_Moon_Colonnade_Bay",
+      "view": "Right",
+      "filename": "04_Right.png",
+      "refs": [
+        "/Users/linjingyang/.codex/generated_images/01a1fafa-e37c-7791-aedb-afaa5de8e52d/exec-35042002-f866-49cd-ae38-ea2422f1a224.png",
+        "/Users/linjingyang/Get ready for UIUC/26Fall Course/CS415/Final Project/HumanFishing-Scaffold/SourceArt/EnvironmentPolish/Meshy_References/02_Moon_Colonnade_Bay/01_Main.png"
+      ],
+      "prompt": "Use case: precise-object-edit. Image 1 is the corrected LEFT side elevation of a thin stone colonnade arch; image 2 is the approved main FRONT for structure and palette. Produce a single corresponding RIGHT side elevation of the SAME model: opposite end of this geometrically symmetric arch, not a new design. Keep the flat-topped rectangular cap and square capital in image 1, identical height levels, ivory stone, faceted column flutes and thin blue/gold horizontal bands. Absolutely NO triangular roof, pointed cap, pediment or new decorative element. The profile is narrow because the arch is 0.65m deep, 3.6m high. Orthographic profile, near column hides arch opening. Same overall model height, pale gray studio background and faint shadow; no text, labels, frames, multiple views or environment. Camera on object's exact right side, preserving front-only keystone diamond on its front face, invisible from this edge-on view. Physically mirror the structural profile to the opposite side, neutral light."
+    },
+    {
+      "id": "03_Moon_Crescent_Gateway",
+      "view": "Right_corrected",
+      "filename": "04_Right.png",
+      "refs": [
+        "/Users/linjingyang/.codex/generated_images/01a1fafa-e37c-7791-aedb-afaa5de8e52d/exec-a7498b36-56ad-4fed-bf19-d3c8cefba068.png"
+      ],
+      "prompt": "Use case: precise-object-edit. The attached image is a LEFT SIDE elevation of a moon gateway frame. Produce its opposite RIGHT SIDE profile by horizontally mirroring the object's geometry, including the slim gold vertical trim strips and stepped stone projection offsets. This is the same object from its opposite side. The FRONT-only long gold edge currently visible on the image's left edge must appear on the RIGHT edge in the new right elevation. Keep overall size, proportions, stone blocks, blue/gold bands, open-frame depth, flat matte ivory finish, complete silhouette and pale gray background. Keep the object centered and its vertical position unchanged; soft neutral studio illumination, tiny contact shadow. No other redesign, no roof, no new emblem or gold strips, no labels or extra views. ONE right profile, not another copy of the left profile."
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "display_name": "The Doctor",
+  "legacy_id": "Elijah",
+  "triangles": 4934,
+  "source_split_triangles": 1186350,
+  "source": "Supplied textured reference, original geometry retained",
+  "parts": {
+    "Doctor_Shoe": {
+      "triangles": 143,
+      "rigid": true
+    },
+    "Doctor_Body": {
+      "triangles": 2101,
+      "rigid": false
+    },
+    "Doctor_Gown": {
+      "triangles": 2079,
+      "rigid": false
+    },
+    "Doctor_Hand": {
+      "triangles": 96,
+      "rigid": false
+    },
+    "Doctor_Cap": {
+      "triangles": 204,
+      "rigid": true
+    },
+    "Doctor_Sleeve": {
+      "triangles": 99,
+      "rigid": true
+    },
+    "Doctor_Bear": {
+      "triangles": 212,
+      "rigid": true
+    }
+  },
+  "bones": 79,
+  "unweighted_vertices": 0,
+  "max_influences": 5,
+  "uv_layers": [
+    "UVMap",
+    "FacePaintUV",
+    "TorsoPaintUV"
+  ],
+  "cape_mask_loops": 3448,
+  "reconciled_soft_seams": 239,
+  "rigid_upper_silhouette": "Head/hat follow Chest at fixed relative pose; collar and shoulders Chest-only; wind below 1.30m",
+  "vertex_channels": {
+    "R": "normal strength",
+    "G": "face paint blend",
+    "B": "torso paint blend",
+    "A": "free cape wind mask"
+  }
+}

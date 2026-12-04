@@ -3,6 +3,7 @@
 #include "Components/ActorComponent.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "UObject/Interface.h"
+#include "HumanFishingInventory.h"
 #include "HumanFishingPlayerUI.generated.h"
 
 class AHUD;
@@ -21,6 +22,7 @@ struct FHumanFishingCaptureNotice
 {
     FName Type;
     bool bNewGuideEntry;
+    EHumanFishingCatchAppearance Appearance=EHumanFishingCatchAppearance::Original;
 };
 
 UINTERFACE(BlueprintType)
@@ -62,6 +64,7 @@ public:
      */
     bool ApplyAttackDamage(float Damage, float HealingDelay);
     bool TryStoreCatch(FName Type, TArray<FHumanFishingCaptureNotice>* Haul = nullptr);
+    bool TryStoreCatchWithAppearance(FName Type,EHumanFishingCatchAppearance Appearance,TArray<FHumanFishingCaptureNotice>* Haul=nullptr);
     void ShowCaptureToast(FName Type);
     void ShowHaulToast(TArray<FHumanFishingCaptureNotice> Catches, bool bOutOfRoom, bool bCelebrate = false);
     /** Shows a short warning at the top of the screen, such as a shark alert. */
@@ -88,6 +91,7 @@ public:
     UHumanFishingInventory* GetInventory() const;
     UHumanFishingSaveSubsystem* GetSaveSubsystem() const;
     FName GetToastType(int32 Index = 0) const;
+    EHumanFishingCatchAppearance GetToastAppearance(int32 Index=0) const;
     bool IsNewGuideToast(int32 Index = 0) const;
     bool IsHaulOutOfRoom() const { return bHaulOutOfRoom; }
 
@@ -114,6 +118,8 @@ private:
     bool bShopOpen = false;
     bool bGalleryOpen = false;
     TArray<FHumanFishingCaptureNotice> ToastCatches;
+    FName LastStoredType;
+    EHumanFishingCatchAppearance LastStoredAppearance=EHumanFishingCatchAppearance::Original;
     bool bHaulOutOfRoom = false;
     FName NewGuideType;
     double ToastUntil = 0;

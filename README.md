@@ -121,13 +121,20 @@ After hooking, **scroll in either direction** to reel. Each notch gives a short
 pull. When **CLICK QUICKLY!** appears, left-click anywhere in the game view until
 the shown count is reached before time runs out. Reeling and normal line wear
 pause automatically; scroll inertia is discarded. Holding the button does not
-count repeatedly. A missed window costs 20 line durability once; zero durability
+count repeatedly. A missed window normally costs 20 line durability once; The
+Doctor's trials cost **45** and retry the same checkpoint. Zero durability
 breaks the line. The next scroll resumes immediately after feedback. Press **X** to end the
 cast. The Field Guide lists each visitor's rules.
 
-Ordinary tension asks for 4 clicks in 2s, pulse visitors 5 in 2.5s, and Elijah /
-Tide Oracle 6 in 3s. Elijah keeps four progress checkpoints; the Oracle alternates
-2.4s of effective pulling with a moon-charge click challenge.
+Ordinary tension asks for 4 clicks in 2s and pulse visitors 5 in 2.5s. The Oracle
+alternates 2.4s of effective pulling with a 6-click / 3s moon-charge challenge.
+The Doctor has two stages and six mandatory trials: 8-click / 3s bursts at
+20/40%, a four-beat rhythm at 55%, a 10-click / 3s burst at 70%, another rhythm
+at 85%, and a final 10-click / 3s burst at 95%. Rhythm needs at least three
+accurate clicks in four marked windows; follow the moving indicator and beat cue.
+He warps to a reachable spot about 8–10m away on hook and at the 50% outfit
+change. Reeling and wear pause during the transition and trials. A high-tier
+line is strongly recommended; the Net also requires his full encounter.
 
 ![Timed left-click challenge with live count and countdown](docs/media/click-qte.gif)
 
@@ -364,14 +371,19 @@ that attempt. The rarity tables and unlock requirements below are unchanged.
 
 These are the weights with all tiers eligible. Cove retains lifetime-capture and
 special-visitor restrictions. Moonlit Ruins has no capture thresholds, permits
-repeat Photographer/Elijah catches, and allows one of each unique visitor at a
+repeat Photographer/The Doctor catches, and allows one of each unique visitor at a
 time. Each roll selects a rarity, then uniformly selects an eligible character
 within it. The four new visitors have no separate weighting or priority.
+This uniform choice applies to the currently eligible pool. Photographer,
+The Doctor and Tide Oracle cannot have simultaneous duplicates; other visitors can.
+Their presence, capture requirements outside Ruins, and player capture choices
+can therefore produce different live counts. See the
+[picker and actual-model audit](docs/moonlit-ruins.md#spawn-audit-4-december-2026).
 
 The game offers three save slots. Each slot keeps its own backpack, Field Guide,
 HP, captures, seaweed balance, consumable bait counts, upgrades and both beach keys.
-Saves now use version 11 and retain the backpack and line tiers, equipment purchases,
-Net ownership, both capsule stocks, conservatory catches, tutorial settings and the ocean population/remaining timers. Versions 1–10 migrate
+Saves now use version 12 and retain the backpack and line tiers, equipment purchases,
+Net ownership, both capsule stocks, conservatory catches, tutorial settings and the ocean population/remaining timers. Versions 1–11 migrate
 automatically; older slots initialize the new ocean state on their first dive. A previously purchased
 Braided Line becomes level 1 (75 durability); version 6 moon access is preserved.
 Versions 1–5 initially leave moon access locked. Version 5+ backpack tiers stay unchanged; older backpacks retain 16 cells,
@@ -380,6 +392,8 @@ and existing catch placements are retained.
 The earlier Net branch's v5/v6 saves are also supported: the old Cast Net purchase,
 fifth backpack column and Braided Line are retained. Local v10 saves keep their
 display collection and tutorial choices, and can purchase the Net normally.
+Version 12 records the Doctor's captured outfit; earlier catches keep his full
+outfit while new completed encounters retain the second outfit.
 Version 1 saves keep their migration rules: an old permanent $100 Bill purchase receives
 30 seaweed once; a save already located in Scenic Cove keeps it unlocked.
 Choose **Save & Return** from the pause panel
@@ -410,6 +424,29 @@ inventory and travel clips were recorded in Unreal Editor and may show older UI.
 
 ## Visitor roster
 
+The red graduate is now **The Doctor**, using the approved supplied model with
+its original 4,934 triangles, refined face/chest paint, cap and held bear.
+His free cape panels ripple in the breeze, with more motion while walking or
+struggling. The shoulder/collar silhouette stays stable; head motion is limited
+to a small rigid nod and turn. Existing `Elijah` catches and Field Guide progress
+retain their IDs and rarity. New successful encounters retain his second outfit:
+damaged glasses, cheek blush, blue/gold underwear and a tattered cape. Old saved
+catches keep the original outfit. Both forms are worth **900 seaweed** and occupy
+3×3 cells. Backpack portraits, catch notices and conservatory models follow the
+saved appearance. See [two-stage encounter and verification](docs/doctor-encounter.md).
+
+Moonlit Ruins has a first-capture collection assist: after successfully capturing
+every other catalog visitor, an uncaught Doctor has a **30% chance per eligible
+natural arrival**. He still requires a free crowd slot and cannot have a duplicate
+present. Failed captures keep the assist; the first successful backpack entry
+ends it permanently. Shore and Scenic Cove retain their ordinary odds.
+
+![The Doctor's cape in the actual game](docs/media/doctor-cape.gif)
+
+![Second outfit recorded in the packaged Mac game](docs/media/doctor-phase-two.gif)
+
+See [model, materials, cape and verification](docs/doctor-model.md).
+
 Rarity affects spawn odds, visit duration and value per occupied cell. Each
 character has a fixed cell price inside its rarity band; total value is cells ×
 that price. Existing stored catches use the new prices; seaweed balances are retained. Footprints
@@ -427,7 +464,7 @@ are width by height. Interest drain and line wear are measured per second.
 | Surf instructor | Purple | 3×1 | 27 | 0.85× | 18 | 18 |
 | Photographer | Gold | 3×2 | 108 | 0.72× | 22 | 20 |
 | Diver | Gold | 2×3 | 90 | 0.65× | 25 | 22 on shore, 30 while swimming |
-| Elijah | Red | 3×3 | 360 | 0.53× | 19 | 9 |
+| The Doctor | Red | 3×3 | 900 | 0.53× | 19 | 9 |
 | Relic Surveyor | Blue | 2×2 | 28 | 0.90× | 9 | 15 |
 | Moon Curator | Purple | 2×3 | 60 | 1.70× | 20 | 17 |
 | Astral Navigator | Gold | 3×2 | 120 | 0.72× | 22 | 20 |
@@ -455,6 +492,42 @@ idle, struggle and the restrained water pose on the shipped animation graph:
 ![The four Moonlit Ruins models on the moonlit shore](docs/media/moon-models.png)
 
 ![New illustrated portraits composed for their unchanged inventory footprints](docs/media/moon-portraits.png)
+
+## Five-scene environment polish
+
+Cove now has an arrival shelter, a short promenade, open lounges and a larger
+raised pavilion, with staggered depths and heights. Moonlit Ruins has angled
+arcade wings around its crescent court, broken columns and hillside ruins.
+A shared moon gateway replaces
+the northern Deep Ocean entrance. Decorative structures sit behind the visitor
+routes; coast size, rarity weights, prices and save progress are retained.
+
+Original Shore reuses the beach stalls, chairs, palms and timber promenade.
+Cove has warm hanging lamps; Ruins mixes cool moonlight with small warm arch
+lights. Deep Ocean uses grounded reef shelves, stone openings and a diffuse cyan
+background, with **no visible overhead water plane**. Coral rests on the seabed
+or an actual rock surface. The conservatory now has continuous foundations,
+an arched glass aisle roof, pearl accents and a softly lit interior. Its base
+embeds into the seabed rather than floating above it.
+
+The three supplied low-poly structures retain their geometry/UVs (8,178 triangles
+combined) and use 1K runtime textures. Existing beach, Pirate/ Castle Kit and coral
+assets are reused alongside nine selected CC0 Nature Kit meshes. Small lantern,
+roof-glass and caustic assets are project-authored. This pass uses three of the
+eight permitted new Meshy models. Terrain and material detail remain simpler
+than the concept illustrations; the images below show the actual UE result.
+
+![Current Cove pavilion promenade in UE](docs/media/environment-cove.png)
+
+![Current moonlit arcade and crescent court in UE](docs/media/environment-ruins.png)
+
+![Deep Ocean: grounded reefs and open water overhead](docs/media/environment-deep.png)
+
+![Conservatory: connected roof, pearl accents and central swimming aisle](docs/media/environment-gallery-interior.png)
+
+See [art direction and asset allocation](docs/environment-art-direction.md) and
+[focused verification](docs/environment-assembly-validation.md). The images above
+are actual UE editor views, distinct from the target concept boards.
 
 ## Run the project
 
@@ -518,6 +591,35 @@ checks actual shark bone motion and jaw opening, and confirms capsule consumptio
 temporary stun, recovery and a violet defeat in an isolated shark encounter.
 See [validation notes](docs/validation.md) for results
 and the manual checks left to the player.
+
+### Package for Windows
+
+Use a **Windows x64** build host with **UE 5.2.1**, Visual Studio 2022's C++
+game-development tools and a compatible Windows SDK. UE 5.2 prefers the
+optional MSVC **14.34 / VS 17.4** toolchain; see
+[Epic's UE 5.2 toolchain requirements](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-visual-studio-development-environment-for-cplusplus-projects-in-unreal-engine?application_version=5.2).
+The current Mac-installed engine cannot perform the Windows native build.
+
+On Windows, double-click `Scripts/package_windows.cmd`. It uses UE's bundled
+Python, so no separate Python installation is required. Set `UE_ROOT` if the
+engine is installed outside `C:\Program Files\Epic Games\UE_5.2`. With a separate
+Python installation, the equivalent command is:
+
+```powershell
+python Scripts/package_windows.py --engine-root 'C:\Program Files\Epic Games\UE_5.2' --compiler-version 14.34.31933
+```
+
+This compiles the source plugin's Windows editor modules, builds a **Shipping**
+game, cooks the same five maps and includes the runtime prerequisites. It
+rejects save/debug files in the release tree, performs a headless startup in an
+empty temporary profile outside the release, then creates a ZIP under
+`Build/Windows-Releases`. No walkthrough money, captured people or save slots are
+copied; a fresh player profile starts at the save menu. Existing player saves
+on the recipient's computer are left intact.
+
+The pipeline has a Mac-readable `--dry-run` plan and release-file checks. **A
+Windows executable has not yet been built or tested for this revision**; a
+Windows build host is still required to complete those steps.
 
 ### Package for macOS
 

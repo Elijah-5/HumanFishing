@@ -98,6 +98,10 @@ SourceArt/MoonlitRuins/*.fbm/
 !SourceArt/Gallery/Meshy_References/**/*.png
 !SourceArt/Gallery/Final/**/*.png
 !SourceArt/UI/Tutorial/*.png
+!SourceArt/EnvironmentPolish/Concepts/v2/*.png
+!SourceArt/EnvironmentPolish/Meshy_References/**/*.png
+!SourceArt/EnvironmentPolish/Final/**/*.png
+!SourceArt/EnvironmentPolish/Procedural/*.png
 
 # Superseded local Oracle modeling experiments; final supplied-model pipeline stays versioned.
 Scripts/build_simplified_oracle.py
@@ -109,3 +113,9 @@ Scripts/render_simple_oracle_head_side.py
 Scripts/inspect_oracle_head_anatomy.py
 Scripts/validate_oracle_model.py
 Scripts/validate_simplified_oracle.py
+
+# Final Doctor source maps are needed by the repeatable UE import scripts.
+!SourceArt/Elijah/DoctorGame/*.png
+!SourceArt/Elijah/PhaseTwo/Game/*.png
+!SourceArt/Elijah/PhaseTwo/Concepts/Doctor_PhaseTwo_v3.png
+!SourceArt/Elijah/PhaseTwo/Concepts/Doctor_PhaseTwo_FacePaint_v1.png

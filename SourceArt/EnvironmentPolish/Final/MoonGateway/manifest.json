@@ -1,0 +1,68 @@
+{
+  "name": "MoonGateway",
+  "source_archive": "/Users/linjingyang/Downloads/Meshy_AI_Moonlit_Archway_20261204_texture.zip",
+  "source_sha256": "9b1b8447eb174c84fadb8967b668d2bfb7c5607a01afbd0306d74c7bd67907a7",
+  "triangles": 1902,
+  "dimensions_m": [
+    4.699212074279785,
+    1.0820223093032837,
+    5.400000095367432
+  ],
+  "textures": [
+    1024,
+    1024
+  ],
+  "uv_preserved": true,
+  "normal_map_used": false,
+  "roughness_min": 0.68,
+  "metallic_max": 0.2,
+  "collision_hulls": [
+    {
+      "name": "UCX_SM_MoonGateway_00",
+      "min": [
+        -2.3496060371398926,
+        -0.5410111546516418,
+        0.0
+      ],
+      "max": [
+        -1.1809176206588745,
+        0.5410111546516418,
+        4.104000091552734
+      ]
+    },
+    {
+      "name": "UCX_SM_MoonGateway_01",
+      "min": [
+        1.1809536218643188,
+        -0.5409581065177917,
+        0.0
+      ],
+      "max": [
+        2.3496060371398926,
+        0.540802001953125,
+        4.104000091552734
+      ]
+    },
+    {
+      "name": "UCX_SM_MoonGateway_02",
+      "min": [
+        -2.3496060371398926,
+        -0.5410111546516418,
+        4.644000053405762
+      ],
+      "max": [
+        2.3496060371398926,
+        0.5410111546516418,
+        5.400000095367432
+      ]
+    }
+  ],
+  "license": "User-supplied Meshy model; no CC0 claim",
+  "files": {
+    "T_MoonGateway_BaseColor.png": 965693,
+    "MoonGateway.glb": 1562508,
+    "T_MoonGateway_ORM.png": 529188,
+    "MoonGateway.blend": 601725,
+    "SM_MoonGateway.fbx": 96188
+  }
+}

@@ -207,3 +207,81 @@ The read-only Asset Registry closure reports **155 roots, 541 reachable project
 packages, zero missing dependencies and zero unused character packages**. This
 includes the Net meshes/icon through the catalog and the native struggle-animation
 fallback. The earlier tutorial and gallery budgets remain unchanged.
+
+## Coastal scenery assembly — 4 December 2026
+
+Three supplied Meshy structures preserve 8,178 triangles combined and use six
+1K runtime maps. Nine selected CC0 Nature Kit pieces total 1,063 source triangles.
+Only those pieces enter Content; the full downloaded kit and the supplied ZIPs
+stay outside the repository. Simple plank, inlay and water geometry and compact
+palette/sky materials are project-authored. No heavy renderer feature is enabled.
+
+The composition revision derives one broken bay and one column stump from the
+supplied colonnade (2,152 triangles combined), sharing its existing texture set.
+These are local mesh derivatives, not additional Meshy generations or downloads.
+
+The five-scene atmosphere revision measures **6,245,698 bytes** in the cooked
+`Content/HumanFishing/EnvironmentPolish` directory (121 payload files), plus
+**30,417 bytes** in four new gallery roof/material packages (8 payload files).
+Together these selected additions are **5.985 MiB**, below the 20 MiB environment
+target. The existing gallery folder totals 5,590,391 bytes; its older assets are
+not counted again in the new environment allocation. This measures package
+payloads, excluding global shader-library delta and shared existing assets.
+Geometry, material provenance and source hashes are retained under
+`SourceArt/EnvironmentPolish`; detailed checks and current limitations are in
+`environment-assembly-validation.md`. No prior gallery, character, save or
+packaged data is removed as part of this incremental assembly.
+
+The scoped scenery inventory contains 143 meshes: 78 distinct map-referenced
+and 74 visibly placed, with dynamic gallery assembly recorded separately.
+Three current supplied structures and all three old gallery structures are
+used. Existing BeachSetB furnishings, Pirate Kit rocks/market/wreck, Castle Kit
+architecture and credited corals are reused. Unused duplicate props and legacy
+particle meshes remain outside new placements; no bulk asset purge is attempted.
+The 108-triangle lantern, 24-triangle roof section and 256-pixel procedural mask
+are the only new authored fixtures in this revision. Small lights have no
+dynamic shadows; no heavy renderer feature is enabled.
+
+## The Doctor replacement — 4 December 2026
+
+The approved textured source is already **4,934 triangles**; no further reduction
+is applied. The million-triangle segmented source supplies labels only. Seven
+semantic regions export as one skinned mesh/material, with at most five weights
+per vertex after shared-seam reconciliation. There are no new cloth simulations,
+physics bodies or cape bones. Wind uses the existing mesh's vertex alpha.
+
+The new Doctor directory measures **11,161,002 bytes / 10.644 MiB cooked** across
+18 payload files, including original 2K base/normal maps, two 1K projected paint
+maps, a 512px portrait, mesh and material. This excludes shared skeleton/clips
+and the global shader library. Full source archives remain outside Content;
+only the game-ready derivative is imported. Existing legacy assets are retained.
+Per-file measurements, hashes and validation scope are recorded in
+`SourceArt/Elijah/doctor-resource-budget.json`.
+
+## Doctor second outfit — 4 December 2026
+
+The supplied Midnight Hero source retains **4,932 triangles**, one material
+slot and the common visitor rig, with at most three influences per vertex.
+The second outfit adds **6,205,040 bytes / 5.918 MiB cooked**, across 15 payload
+files: a 2K albedo, 1K normal and projected face maps, 512px portrait, mesh and
+material. Shared clips, skeleton, particles and shader libraries are excluded
+from this incremental asset measurement. No cloth/physics asset or downloaded
+animation/VFX pack is added. The full supplied archive remains outside Content.
+
+The five maps cooked successfully. Both source and packaged two-stage/Net/save
+flows passed, and project Blueprint compilation reported zero errors/warnings.
+The updated app measures **503.151 MiB** of logical files, contains no `.sav`
+and passes signature/startup checks. Counts and hashes are recorded in
+`SourceArt/Elijah/PhaseTwo/resource-budget.json`. Player saves are untouched.
+
+## Release source cleanup — 4 December 2026
+
+The release retains the final two Doctor Blender/FBX exports, required source
+maps, selected concepts, paint provenance and reusable import/audit scripts.
+Superseded geometry, whole-atlas paint trials, earlier concept revisions and
+one-off preparation scripts were removed. The unfinished editable-keyframe
+conversion and its unused animation assets are excluded; the verified larger
+procedural motion remains the shipped implementation. Source-study cleanup
+removed **71.86 MiB**. Current game meshes, materials, maps and player saves are
+retained. Build/cache cleanup occurs locally after the Git push, with its report
+kept under ignored `Saved/ReleaseCleanupReport.json`.

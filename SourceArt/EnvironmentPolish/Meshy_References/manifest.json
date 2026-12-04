@@ -1,0 +1,145 @@
+{
+  "generator": "built-in image_gen",
+  "status": "Selected four-view Meshy references; visually reviewed, not exact CAD",
+  "maximum_new_meshy_models": 8,
+  "allocated_models": 3,
+  "files": [
+    {
+      "module": "01_Cove_Pavilion_Bay",
+      "view": "Main",
+      "filename": "01_Main.png",
+      "source": "/Users/linjingyang/.codex/generated_images/01a1fafa-e37c-7791-aedb-afaa5de8e52d/exec-036e64a2-04de-40a0-949a-6c0d4ec148a8.png",
+      "width": 1448,
+      "height": 1086,
+      "bytes": 1254313,
+      "sha256": "8256af0a470da7628cb4225d5dbf47a06e4d7039049084adc09aacfef0127c76",
+      "file": "01_Cove_Pavilion_Bay/01_Main.png"
+    },
+    {
+      "module": "01_Cove_Pavilion_Bay",
+      "view": "Left",
+      "filename": "02_Left.png",
+      "source": "/Users/linjingyang/.codex/generated_images/01a1fafa-e37c-7791-aedb-afaa5de8e52d/exec-150d707c-02a6-4df4-8a13-136f8430a88f.png",
+      "width": 1448,
+      "height": 1086,
+      "bytes": 1454156,
+      "sha256": "b2ca52cf47ef90df52863254ea4edb2dfd5e1017732f51a9ae1596897bd029fd",
+      "file": "01_Cove_Pavilion_Bay/02_Left.png"
+    },
+    {
+      "module": "01_Cove_Pavilion_Bay",
+      "view": "Back",
+      "filename": "03_Back.png",
+      "source": "/Users/linjingyang/.codex/generated_images/01a1fafa-e37c-7791-aedb-afaa5de8e52d/exec-bd5605a9-3937-4b46-a29a-8660f1dfcdc4.png",
+      "width": 1448,
+      "height": 1086,
+      "bytes": 1371529,
+      "sha256": "04a65af88060aa56d8c8a93a3ead13f9accca968768d483f4620d4232064b8e3",
+      "file": "01_Cove_Pavilion_Bay/03_Back.png"
+    },
+    {
+      "module": "01_Cove_Pavilion_Bay",
+      "view": "Right",
+      "filename": "04_Right.png",
+      "source": "/Users/linjingyang/.codex/generated_images/01a1fafa-e37c-7791-aedb-afaa5de8e52d/exec-dd05d5c2-5888-415b-9d76-498010340860.png",
+      "width": 1448,
+      "height": 1086,
+      "bytes": 1545403,
+      "sha256": "3ae1bccd1e61ced9d225909b34bbf8575ed4254970f009e541b5ee39aaf7820a",
+      "file": "01_Cove_Pavilion_Bay/04_Right.png"
+    },
+    {
+      "module": "02_Moon_Colonnade_Bay",
+      "view": "Main",
+      "filename": "01_Main.png",
+      "source": "/Users/linjingyang/.codex/generated_images/01a1fafa-e37c-7791-aedb-afaa5de8e52d/exec-0398b308-4561-4fbf-a566-4015bf578740.png",
+      "width": 1270,
+      "height": 1239,
+      "bytes": 1231203,
+      "sha256": "2ce31d090af45126d19dde458bef67d02237e4dd5d19d8e398b580ee975a903c",
+      "file": "02_Moon_Colonnade_Bay/01_Main.png"
+    },
+    {
+      "module": "02_Moon_Colonnade_Bay",
+      "view": "Left",
+      "filename": "02_Left.png",
+      "source": "/Users/linjingyang/.codex/generated_images/01a1fafa-e37c-7791-aedb-afaa5de8e52d/exec-35042002-f866-49cd-ae38-ea2422f1a224.png",
+      "width": 1269,
+      "height": 1240,
+      "bytes": 1501435,
+      "sha256": "a5516093600196e8a9bb9662e7f1e8c3b3a01dd3f074d659a5a57950a22d9966",
+      "file": "02_Moon_Colonnade_Bay/02_Left.png"
+    },
+    {
+      "module": "02_Moon_Colonnade_Bay",
+      "view": "Back",
+      "filename": "03_Back.png",
+      "source": "/Users/linjingyang/.codex/generated_images/01a1fafa-e37c-7791-aedb-afaa5de8e52d/exec-77b68edc-b189-41f8-a3bb-c56406372076.png",
+      "width": 1269,
+      "height": 1239,
+      "bytes": 1289642,
+      "sha256": "859dbd79f7d024401796daf5f4b1326c2e15943c475b643fc588d24126a306cd",
+      "file": "02_Moon_Colonnade_Bay/03_Back.png"
+    },
+    {
+      "module": "02_Moon_Colonnade_Bay",
+      "view": "Right",
+      "filename": "04_Right.png",
+      "source": "/Users/linjingyang/.codex/generated_images/01a1fafa-e37c-7791-aedb-afaa5de8e52d/exec-b39f506a-7b05-40be-acc7-4857d13a24bb.png",
+      "width": 1269,
+      "height": 1240,
+      "bytes": 1501635,
+      "sha256": "0fdd66b68447b8678777f7248b8944b980f4fb0ac55af7602997a81cb0830a63",
+      "file": "02_Moon_Colonnade_Bay/04_Right.png"
+    },
+    {
+      "module": "03_Moon_Crescent_Gateway",
+      "view": "Main",
+      "filename": "01_Main.png",
+      "source": "/Users/linjingyang/.codex/generated_images/01a1fafa-e37c-7791-aedb-afaa5de8e52d/exec-ef0bb3bd-2557-496b-89d6-c835aa3be97a.png",
+      "width": 1305,
+      "height": 1206,
+      "bytes": 1303149,
+      "sha256": "0464e770d43c3ee4811c0b570fda382070a68f5d7fd91ec8992d6d0fe97691d2",
+      "file": "03_Moon_Crescent_Gateway/01_Main.png"
+    },
+    {
+      "module": "03_Moon_Crescent_Gateway",
+      "view": "Left",
+      "filename": "02_Left.png",
+      "source": "/Users/linjingyang/.codex/generated_images/01a1fafa-e37c-7791-aedb-afaa5de8e52d/exec-a7498b36-56ad-4fed-bf19-d3c8cefba068.png",
+      "width": 1197,
+      "height": 1314,
+      "bytes": 1127036,
+      "sha256": "c795533ee6ece33c3115427aa9d8dd70e26efdec9ba48be6a9a7aea8be1cd4a0",
+      "file": "03_Moon_Crescent_Gateway/02_Left.png"
+    },
+    {
+      "module": "03_Moon_Crescent_Gateway",
+      "view": "Back",
+      "filename": "03_Back.png",
+      "source": "/Users/linjingyang/.codex/generated_images/01a1fafa-e37c-7791-aedb-afaa5de8e52d/exec-e3d6cb46-d092-40d2-8923-69e0c72e8755.png",
+      "width": 1305,
+      "height": 1205,
+      "bytes": 1496321,
+      "sha256": "f13ed6182372ad0ba2879156fafd6d150bcdb70602d169ca01bf5ac5c63d4305",
+      "file": "03_Moon_Crescent_Gateway/03_Back.png"
+    },
+    {
+      "module": "03_Moon_Crescent_Gateway",
+      "view": "Right",
+      "filename": "04_Right.png",
+      "source": "/Users/linjingyang/.codex/generated_images/01a1fafa-e37c-7791-aedb-afaa5de8e52d/exec-f8f820f6-f814-4c4e-ad9f-977d3b179fb1.png",
+      "width": 1198,
+      "height": 1313,
+      "bytes": 1450547,
+      "sha256": "7bfcf77d3419801f730771493fd965cabb6e4bee93e4503eb8c901c2bbae0dd1",
+      "file": "03_Moon_Crescent_Gateway/04_Right.png"
+    }
+  ],
+  "review_notes": [
+    "Corrected colonnade side cap to match flat-topped main view.",
+    "Corrected opposite gateway profile direction.",
+    "No new glass, scenery, door leaves or characters in module references."
+  ]
+}

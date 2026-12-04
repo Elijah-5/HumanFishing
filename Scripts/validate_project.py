@@ -20,10 +20,22 @@ def main():
     parser.add_argument('--onboarding',action='store_true',help='Contextual tutorial, real teaching capture and successful/failed shark-arrival checks.')
     parser.add_argument('--net',action='store_true',help='Merged Net deployment, two-person capture and touchpad regression.')
     parser.add_argument('--population',action='store_true',help='Observe real arrivals on Shore, Cove and Ruins with an isolated profile.')
+    parser.add_argument('--environment',action='store_true',help='Inspect gallery foundations, clear aisle and lighting at 0/1/12 berths.')
+    parser.add_argument('--doctor',action='store_true',help='Doctor model, cape/held-prop animation and legacy catch save/continue check.')
+    parser.add_argument('--doctor-encounter',action='store_true',help='Two-stage Doctor, real line budget, Net promotion and saved outfits.')
+    parser.add_argument('--doctor-review',action='store_true',help='Capture actual second-outfit front/side/back/face views before packaging.')
+    parser.add_argument('--doctor-motion',action='store_true',help='Only review second-outfit motion and joint invariants; skip encounter/economy tests.')
     parser.add_argument('--update',action='store_true',help='Focused entrance, persistent shark, mouse-QTE and audio smoke.')
     parser.add_argument('--motion',action='store_true',help='Short cast-distance and visitor animation review.')
     parser.add_argument('--record-motion',action='store_true',help="Record the Oracle animation clips in close-up.")
     args=parser.parse_args()
+    if args.doctor_motion:
+        if args.doctor_review:parser.error('--doctor-motion cannot be combined with --doctor-review')
+        args.doctor_review=True
+    if args.doctor_review and (args.check!='smoke' or any([args.doctor_encounter,args.doctor,args.environment,args.net,args.gallery,args.update,args.moon,args.drag,args.line,args.motion,args.onboarding,args.population])):parser.error('--doctor-review requires smoke without another fixture')
+    if args.doctor_encounter and (args.check!='smoke' or any([args.doctor,args.environment,args.net,args.gallery,args.update,args.moon,args.drag,args.line,args.motion,args.onboarding,args.population])):parser.error('--doctor-encounter requires smoke without another fixture')
+    if args.doctor and (args.check!='smoke' or any([args.environment,args.net,args.gallery,args.update,args.moon,args.drag,args.line,args.motion,args.onboarding,args.population])):parser.error('--doctor requires smoke without another fixture')
+    if args.environment and (args.check!='smoke' or any([args.net,args.gallery,args.update,args.moon,args.drag,args.line,args.motion,args.onboarding,args.population])):parser.error('--environment requires smoke without another fixture')
     if args.population and (args.check!='smoke' or any([args.net,args.gallery,args.update,args.moon,args.drag,args.line,args.motion,args.onboarding])):parser.error('--population requires smoke without another fixture')
     if args.net and (args.check!='smoke' or any([args.gallery,args.update,args.moon,args.drag,args.line,args.motion,args.onboarding])):parser.error('--net requires smoke without another fixture')
     if args.onboarding and (args.check!='smoke' or args.gallery or args.update or args.moon or args.drag or args.line or args.motion):parser.error('--onboarding requires smoke without another fixture')
@@ -43,6 +55,9 @@ def main():
     log=output/((args.check if args.check!='tests' or args.filter=='HumanFishing' else 'tests-'+args.filter.replace('.','-'))+'.log')
     result_name='SmokeResult.txt' if args.check=='smoke' else 'StandaloneResult.txt'
     if args.check in ('standalone','smoke'):
+        if args.doctor or args.doctor_encounter or args.doctor_review:
+            for frames in [output/'Images/DoctorFrames',Path('/private/tmp/humanfishing-validation-profile/Saved/Validation/Images/DoctorFrames')]:
+                if frames.exists():shutil.rmtree(frames)
         for old in [output/result_name,Path('/private/tmp/humanfishing-validation-profile/Saved/Validation')/result_name]:
             old.unlink(missing_ok=True)
     command=[str(engine/'Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor'),str(project/'HumanFishing.uproject'),
@@ -65,6 +80,10 @@ def main():
         if args.onboarding:command+=['-HFOnboardingSmoke','-HFTutorialSmoke']
         if args.net:command+=['-HFNetSmoke']
         if args.population:command+=['-HFPopulationSmoke']
+        if args.environment:command+=['-HFEnvironmentArt']
+        if args.doctor:command+=['-HFDoctorSmoke']
+        if args.doctor_encounter:command+=['-HFDoctorEncounterSmoke']
+        if args.doctor_review:command+=['-HFDoctorMotion' if args.doctor_motion else '-HFDoctorReview']
         if args.onboarding or args.gallery:
             for clip in (['Cast'] if args.onboarding else ['Gallery']):
                 frames=Path('/private/tmp/humanfishing-validation-profile/Saved/Validation/TutorialFrames')/clip

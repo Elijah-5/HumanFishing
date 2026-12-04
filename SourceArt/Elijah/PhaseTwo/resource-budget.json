@@ -1,0 +1,136 @@
+{
+  "measured_utc": "2026-12-04T21:18:31.801082+00:00",
+  "legacy_id": "Elijah",
+  "display_name": "The Doctor",
+  "phase_two_triangles": 4932,
+  "save_version": 12,
+  "value": 900,
+  "source_smoke": "PASS for preceding encounter release; not repeated for motion-only update",
+  "packaged_smoke": "PASS for preceding encounter release; only startup repeated for motion-only export",
+  "blueprints": "0 errors; 0 warnings",
+  "review_resolution": [
+    1920,
+    1080
+  ],
+  "maps_cooked": [
+    "L_SaveMenu",
+    "L_ShorePrototype",
+    "L_DeepOcean",
+    "L_ScenicCove",
+    "L_MoonlitRuins"
+  ],
+  "phase_two_cooked_bytes": 6205040,
+  "phase_two_cooked_files": [
+    {
+      "file": "M_Doctor.uasset",
+      "bytes": 1232,
+      "sha256": "f80d6d37e2a498f81c9a3a357160535fedadfd9e64f39ae4914bfb621f36876b"
+    },
+    {
+      "file": "M_Doctor.uexp",
+      "bytes": 19577,
+      "sha256": "04d98b928abbb50db9d948ec2e1ddc521f90e35575c83d57a32b4ea4f2800064"
+    },
+    {
+      "file": "SK_DoctorPhaseTwo.uasset",
+      "bytes": 2512,
+      "sha256": "d4d9c481df70b814ab9d18f8a47ae44b482ab6fd6c2b8c78f17ce5b08fedd4c3"
+    },
+    {
+      "file": "SK_DoctorPhaseTwo.uexp",
+      "bytes": 234116,
+      "sha256": "cf715b0bc4cdad90f7142e5ab6694b3f6af6a923d58bf6d00a5f6fd3ea654b7f"
+    },
+    {
+      "file": "T_DoctorBase.uasset",
+      "bytes": 1274,
+      "sha256": "7f5d4d30de79e535cfe37049f7828714458d6942568bfbf14f613dfccc8cac6a"
+    },
+    {
+      "file": "T_DoctorBase.ubulk",
+      "bytes": 2793472,
+      "sha256": "e23597af1f029afdf531a06832244facf7ca0a6efe23d1a3c751207b6c529474"
+    },
+    {
+      "file": "T_DoctorBase.uexp",
+      "bytes": 3057,
+      "sha256": "609ad6c7976cd5aba1e564a2344645abf2d4d315d40cd33023060d415f267313"
+    },
+    {
+      "file": "T_DoctorFacePaint.uasset",
+      "bytes": 1245,
+      "sha256": "88fb75fb9a8ab1a08a436199ed645a5905f08982674c829819656b3268f93ffa"
+    },
+    {
+      "file": "T_DoctorFacePaint.ubulk",
+      "bytes": 696320,
+      "sha256": "320ea67578937fa22e097015df87bae4234d9de442a4612da06b084edaed978a"
+    },
+    {
+      "file": "T_DoctorFacePaint.uexp",
+      "bytes": 3041,
+      "sha256": "c00a5f741e12abf2f10d7f0208183c4caa1ea6949cdb8b5fc550d7aa6cfb1514"
+    },
+    {
+      "file": "T_DoctorNormal.uasset",
+      "bytes": 1235,
+      "sha256": "edb6500e4797f5f931e414c076522816f341f4dcd9ee23f959c108499438a2d8"
+    },
+    {
+      "file": "T_DoctorNormal.ubulk",
+      "bytes": 1392640,
+      "sha256": "966c52e4f0b9c81838bc36c11a2a277cb0a04254a7e0fb6d1232b425ca9cc4bb"
+    },
+    {
+      "file": "T_DoctorNormal.uexp",
+      "bytes": 5790,
+      "sha256": "85d1e792a6bbe8e94f206cbf293410f7dd655d48313d4db9a862c9c6995aac3f"
+    },
+    {
+      "file": "T_DoctorPortrait.uasset",
+      "bytes": 806,
+      "sha256": "39444a428d8eaba87c6d0416180874ab1408a90cb6ea9e87e74edef5a63a0bf8"
+    },
+    {
+      "file": "T_DoctorPortrait.uexp",
+      "bytes": 1048723,
+      "sha256": "96947744132132eeff4dc51c88804173242ac1111e3e37f2f9eb250dc0c7b5dc"
+    }
+  ],
+  "editor_assets_bytes": 6012836,
+  "app_relative_path": "Build/Mac-Walkthrough/HumanFishing.app",
+  "app_logical_bytes": 527591463,
+  "executable_sha256": "2eacf7075961e98a661e137b9e3f2311d06a7cd92bd60af0e9f96afd1f060c1f",
+  "embedded_saves": 0,
+  "signing": "ad-hoc; codesign --verify --deep --strict PASS",
+  "player_saves_modified": false,
+  "preview_gif": {
+    "file": "docs/media/doctor-phase-two.gif",
+    "bytes": 171300,
+    "sha256": "a23467bb8225be466a93082db87d5dd57ab1ef109ae7498a6eb4d17e018bfc99",
+    "frames": 4,
+    "source": "Actual packaged Mac game; no inspection light"
+  },
+  "last_full_encounter_executable_sha256": "2e4bf49ab82c989b6522f98f8480f4c41e63949e7e6a324b1293f5f7b6c8b64e",
+  "last_motion_update": {
+    "utc": "2026-12-04T21:34:05.308872+00:00",
+    "scope": "Only second-outfit animation review; no broader gameplay tests repeated",
+    "source_motion_preview": "PASS",
+    "max_free_arm_degrees": 14.41,
+    "max_thigh_degrees": 12.5,
+    "reference_joint_distances_and_bone_scales": "preserved",
+    "cooked_skeletal_asset_unchanged": true,
+    "package": "PASS",
+    "startup": "PASS",
+    "signature": "PASS",
+    "preview_gif_bytes": 263781
+  },
+  "release_finalization": {
+    "unfinished_keyframe_experiment": "excluded",
+    "restored_source_motion": "PASS",
+    "bone_scales_and_joint_distances": "preserved",
+    "catalog_types": 15,
+    "unused_animation_references": 0,
+    "same_packaged_executable": true
+  }
+}

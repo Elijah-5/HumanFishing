@@ -1,0 +1,94 @@
+{
+  "name": "CovePavilion",
+  "source_archive": "/Users/linjingyang/Downloads/Meshy_AI_Garden_Pavilion_20261204_texture.zip",
+  "source_sha256": "1ae25f13de8efc9f40f645b9febaa846eb115a3df71652369c680a5fa1abd022",
+  "triangles": 3926,
+  "dimensions_m": [
+    4.517021656036377,
+    3.0856220722198486,
+    3.5999999046325684
+  ],
+  "textures": [
+    1024,
+    1024
+  ],
+  "uv_preserved": true,
+  "normal_map_used": false,
+  "roughness_min": 0.68,
+  "metallic_max": 0.2,
+  "collision_hulls": [
+    {
+      "name": "UCX_SM_CovePavilion_00",
+      "min": [
+        -2.0050740242004395,
+        -1.4072731733322144,
+        0.0
+      ],
+      "max": [
+        -1.649505853652954,
+        -1.0457390546798706,
+        2.628000020980835
+      ]
+    },
+    {
+      "name": "UCX_SM_CovePavilion_01",
+      "min": [
+        -2.0059659481048584,
+        1.0422145128250122,
+        0.0
+      ],
+      "max": [
+        -1.6493479013442993,
+        1.4062434434890747,
+        2.628000020980835
+      ]
+    },
+    {
+      "name": "UCX_SM_CovePavilion_02",
+      "min": [
+        1.6489397287368774,
+        -1.4085462093353271,
+        0.0
+      ],
+      "max": [
+        2.005220651626587,
+        -1.044189691543579,
+        2.628000020980835
+      ]
+    },
+    {
+      "name": "UCX_SM_CovePavilion_03",
+      "min": [
+        1.6503864526748657,
+        1.0423070192337036,
+        0.0
+      ],
+      "max": [
+        2.0042779445648193,
+        1.4059315919876099,
+        2.628000020980835
+      ]
+    },
+    {
+      "name": "UCX_SM_CovePavilion_04",
+      "min": [
+        -2.2585108280181885,
+        -1.5428110361099243,
+        3.0959999561309814
+      ],
+      "max": [
+        2.2585108280181885,
+        1.5428110361099243,
+        3.5999999046325684
+      ]
+    }
+  ],
+  "license": "User-supplied Meshy model; no CC0 claim",
+  "files": {
+    "CovePavilion.glb": 1265856,
+    "SM_CovePavilion.fbx": 178092,
+    "T_CovePavilion_ORM.png": 180331,
+    "T_CovePavilion_BaseColor.png": 945427,
+    "CovePavilion.blend": 794653
+  }
+}

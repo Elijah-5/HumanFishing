@@ -12,6 +12,8 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Materials/MaterialInterface.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Pawn.h"
 #include "HAL/IConsoleManager.h"
@@ -38,6 +40,7 @@
 #include "HumanFishingAbilities.h"
 #include "HumanFishingSharkAnimation.h"
 #include "HumanFishingVisitorAnimation.h"
+#include "Materials/Material.h"
 #include "Animation/AnimSequence.h"
 #include "HumanFishingPlayerUI.h"
 #include "HumanFishingSave.h"
@@ -77,6 +80,32 @@ struct FStandaloneValidation
     bool bOnboarding=FParse::Param(FCommandLine::Get(),TEXT("HFOnboardingSmoke"));
     bool bNet=FParse::Param(FCommandLine::Get(),TEXT("HFNetSmoke"));
     bool bPopulation=FParse::Param(FCommandLine::Get(),TEXT("HFPopulationSmoke"));
+    bool bEnvironment=FParse::Param(FCommandLine::Get(),TEXT("HFEnvironmentArt"));
+    bool bDoctor=FParse::Param(FCommandLine::Get(),TEXT("HFDoctorSmoke"));
+    bool bDoctorMotion=FParse::Param(FCommandLine::Get(),TEXT("HFDoctorMotion"));
+    bool bDoctorReview=FParse::Param(FCommandLine::Get(),TEXT("HFDoctorReview")) || bDoctorMotion;
+    bool bDoctorEncounter=FParse::Param(FCommandLine::Get(),TEXT("HFDoctorEncounterSmoke")) || bDoctorReview;
+    bool bDoctorDriving=false,bDoctorNetTrial=false,bDoctorSecondSeen=false;
+    int32 DoctorSuccesses=0,DoctorMisses=0,DoctorNewId=INDEX_NONE;
+    int32 DoctorBeforeNet=0;
+    bool bDoctorNetHookChecked=false;
+    double DoctorSecondAt=-1.;
+    bool bDoctorReviewDone=false;
+    int32 DoctorReviewView=INDEX_NONE;
+    bool bDoctorJointsIntact=true;
+    double DoctorMaxArmAngle=0.,DoctorMaxLegAngle=0.;
+    EHumanFishingQTEPhase DoctorPreviousPhase=EHumanFishingQTEPhase::Inactive;
+    double DoctorTrialWear=0.,DoctorNextWheel=0.,DoctorNextClick=0.;
+    FVector DoctorGoal;
+    TArray<FHumanFishingCatch> DoctorAwards;
+    TWeakObjectPtr<ACharacter> Doctor;
+    TWeakObjectPtr<ACameraActor> DoctorCamera;
+    TWeakObjectPtr<UPointLightComponent> DoctorReviewLight;
+    int32 DoctorLegacyId=INDEX_NONE,DoctorFrame=0;
+    FString DoctorClip;
+    double DoctorClipUntil=0.,DoctorNextFrame=0.;
+    TWeakObjectPtr<ACameraActor> EnvironmentCamera;
+    TArray<FString> EnvironmentGalleryStages;
     double PopulationStarted=-1.;
     int32 PopulationOpening[3]={},PopulationSteady[3]={};
     bool bPopulationOpeningRecorded=false;
@@ -133,6 +162,146 @@ struct FStandaloneValidation
         if (!Condition) { bFailed=true; UE_LOG(LogTemp,Error,TEXT("HF_STANDALONE_FAIL %s"),Message); }
         else UE_LOG(LogTemp,Display,TEXT("HF_STANDALONE_OK %s"),Message);
     }
+    void DriveDoctor(double Now)
+    {
+        if(!bDoctorDriving || !QTECrowd.IsValid())return;
+        auto* W=World();if(!W || W->IsPaused())return;auto* PC=W->GetFirstPlayerController();auto* Fish=PC?PC->GetPawn():nullptr;
+        auto* UI=Fish?Fish->FindComponentByClass<UHumanFishingPlayerUI>():nullptr;if(!UI)return;
+        auto* I=UI->GetInventory();auto* Crowd=QTECrowd.Get();
+        if(bDoctorNetTrial && I->GetCatches().Num()>=DoctorBeforeNet+2)
+        {
+            Check(DoctorSuccesses==6 && DoctorMisses==1 && bDoctorSecondSeen,TEXT("Real Blueprint Net passes six trials after one miss"));
+            for(const auto& C:I->GetCatches())if(C.Id!=DoctorLegacyId && C.Type==TEXT("Elijah"))Check(C.Appearance==EHumanFishingCatchAppearance::Ragged,TEXT("Actual Blueprint haul keeps second outfit"));
+            Check(!Crowd->LandReeledNet(),TEXT("Completed real Net cannot award twice"));bDoctorDriving=false;Next=Now+.2;return;
+        }
+        if(!Doctor.IsValid()){Check(false,TEXT("Doctor remains valid until capture"));bDoctorDriving=false;return;}
+        auto* Pawn=Doctor.Get();
+        if(bDoctorNetTrial && !Crowd->HasActiveReel())return;
+        if(bDoctorNetTrial && !bDoctorNetHookChecked)
+        {
+            bDoctorNetHookChecked=true;Check(Number(Fishing(W),TEXT("LineDurability"))>0,TEXT("Real Blueprint hook initializes actual line durability"));
+            Check(Crowd->GetReeledPassenger()!=nullptr,TEXT("Normal passenger stays in the closed Net"));
+            Check(!Crowd->LandReeledNet(),TEXT("Real Net cannot skip Doctor trials"));
+        }
+        if(!DoctorCamera.IsValid())DoctorCamera=W->SpawnActor<ACameraActor>();
+        const FVector Center=Pawn->GetActorLocation()+FVector(0,0,15),At=Center+Pawn->GetActorForwardVector()*570+FVector(0,0,45);
+        DoctorCamera->SetActorLocation(At);DoctorCamera->SetActorRotation((Center-At).Rotation());DoctorCamera->GetCameraComponent()->SetFieldOfView(62);PC->SetViewTarget(DoctorCamera.Get());Fish->SetActorHiddenInGame(true);
+        const bool Second=Pawn->GetMesh()->GetSkeletalMeshAsset()->GetName()==TEXT("SK_DoctorPhaseTwo");
+        if(Second && !bDoctorSecondSeen)
+        {
+            bDoctorSecondSeen=true;Check(FVector::Dist2D(Pawn->GetActorLocation(),DoctorGoal)>=750.,TEXT("Phase-two warp restores a distant reachable challenge"));
+            if(!bDoctorNetTrial){DoctorSecondAt=Now;Crowd->SetActorTickEnabled(false);}
+            auto* Actual=Pawn->GetMesh()->GetMaterial(0);
+            Check(Actual && Actual->GetMaterial()->GetPathName().Contains(TEXT("/PhaseTwo/")),TEXT("Second outfit uses its own material, not the first outfit MID"));
+            Screenshot(bDoctorNetTrial?TEXT("DoctorNetStageTwo1280"):TEXT("DoctorStageTwo1280"));
+            if(!bDoctorNetTrial){DoctorClip=TEXT("Encounter");DoctorFrame=0;DoctorNextFrame=Now+1.;DoctorClipUntil=Now+5.;}
+        }
+        if(Second && !bDoctorNetTrial && DoctorSecondAt>=0. && Now-DoctorSecondAt<(bDoctorMotion?20.2:16.2))
+        {
+            // Hold only the encounter logic while the actual skeletal component
+            // and cape shader continue animating for the multi-angle review.
+            const int32 View=FMath::Min(bDoctorMotion?9:7,int32((Now-DoctorSecondAt)/2.));
+            const bool Face=View==1;const float Angle=View==2 || View==5?90.f:View==3 || View==9?180.f:View==4 || View==7?35.f:0.f;
+            if(bDoctorReview && !DoctorReviewLight.IsValid())
+            {
+                // Inspection-only fill makes dark cape/skin seams readable.
+                // It is never saved into a map or enabled in regular play.
+                auto* Light=NewObject<UPointLightComponent>(DoctorCamera.Get());DoctorCamera->AddInstanceComponent(Light);
+                Light->SetupAttachment(DoctorCamera->GetRootComponent());Light->SetIntensity(1800.f);Light->SetAttenuationRadius(1000.f);Light->SetCastShadows(false);Light->SetSourceRadius(100.f);Light->RegisterComponent();Light->SetRelativeLocation(FVector(-80,0,100));DoctorReviewLight=Light;
+            }
+            if(auto* Anim=Cast<UHumanFishingVisitorAnimation>(Pawn->GetMesh()->GetAnimInstance()))
+            {Anim->SetPreviewWalkSpeed(View==5 || View==6 || View>=8?160.f:0.f);Anim->ShowStruggle(View>=7?FMath::Fmod(Now-DoctorSecondAt,1.7):-1.);}
+            if(auto* HUD=PC->GetHUD())HUD->bShowHUD=false;
+            const FVector Look=Pawn->GetActorLocation()+FVector(0,0,Face?72:8);
+            const FVector From=Look+Pawn->GetActorForwardVector().RotateAngleAxis(Angle,FVector::UpVector)*(Face?230.f:405.f)+FVector(0,0,Face?5:14);
+            DoctorCamera->SetActorLocation(From);DoctorCamera->SetActorRotation((Look-From).Rotation());DoctorCamera->GetCameraComponent()->SetFieldOfView(Face?40:48);
+            if(bDoctorMotion && Now-DoctorSecondAt>.3)
+            {
+                const auto* C=Pawn->GetMesh();const auto& R=C->GetSkeletalMeshAsset()->GetRefSkeleton();const auto& Poses=C->GetComponentSpaceTransforms();TArray<FTransform> Rest;
+                for(int32 N=0;N<R.GetNum();++N){const int32 Parent=R.GetParentIndex(N);Rest.Add(Parent==INDEX_NONE?R.GetRefBonePose()[N]:R.GetRefBonePose()[N]*Rest[Parent]);}
+                bool Intact=Poses.Num()==Rest.Num();
+                for(int32 N=0;Intact && N<Rest.Num();++N)
+                {
+                    const int32 Parent=R.GetParentIndex(N);
+                    Intact=Poses[N].GetScale3D().Equals(Rest[N].GetScale3D(),.001);
+                    if(Parent!=INDEX_NONE)Intact&=FMath::Abs(FVector::Distance(Poses[N].GetLocation(),Poses[Parent].GetLocation())-FVector::Distance(Rest[N].GetLocation(),Rest[Parent].GetLocation()))<.05;
+                }
+                if(!Intact && bDoctorJointsIntact){Check(false,TEXT("Motion preserves every joint distance and bone scale"));bDoctorJointsIntact=false;}
+                for(const FName Name:{FName(TEXT("UpperArm_R")),FName(TEXT("UpperLeg_L"))})
+                {const int32 B=R.FindBoneIndex(Name);const double Degrees=FMath::RadiansToDegrees(Poses[B].GetRotation().AngularDistance(Rest[B].GetRotation()));
+                 if(Name==TEXT("UpperArm_R"))DoctorMaxArmAngle=FMath::Max(DoctorMaxArmAngle,Degrees);else DoctorMaxLegAngle=FMath::Max(DoctorMaxLegAngle,Degrees);}
+            }
+            if(View!=DoctorReviewView)
+            {
+                DoctorReviewView=View;
+                const TCHAR* Names[]={TEXT("DoctorSecondFront1280"),TEXT("DoctorSecondFace1280"),TEXT("DoctorSecondSide1280"),TEXT("DoctorSecondBack1280"),TEXT("DoctorSecondQuarter1280"),TEXT("DoctorSecondWalkSide1280"),TEXT("DoctorSecondWalkFront1280"),TEXT("DoctorSecondStruggle1280"),TEXT("DoctorSecondMaxFront1280"),TEXT("DoctorSecondMaxBack1280")};
+                Screenshot(Names[View],.7);
+                if(bDoctorMotion)
+                {DoctorClip=View==5?TEXT("MotionWalk"):View==7?TEXT("MotionStruggle"):View==8?TEXT("MotionMaximum"):TEXT("");DoctorFrame=0;DoctorNextFrame=Now+.1;DoctorClipUntil=Now+1.95;}
+                const auto* Component=Pawn->GetMesh();const auto& Ref=Component->GetSkeletalMeshAsset()->GetRefSkeleton();TArray<FTransform> Rest;
+                for(int32 N=0;N<Ref.GetNum();++N){const int32 Parent=Ref.GetParentIndex(N);Rest.Add(Parent==INDEX_NONE?Ref.GetRefBonePose()[N]:Ref.GetRefBonePose()[N]*Rest[Parent]);}
+                const auto& Pose=Component->GetComponentSpaceTransforms();const int32 Chest=Ref.FindBoneIndex(TEXT("Chest"));
+                // The swap frame can still contain the previous mesh's pose;
+                // check settled animation on the subsequent views.
+                if(View>0)for(const FName Name:{FName(TEXT("Neck")),FName(TEXT("Head"))})
+                {const int32 Bone=Ref.FindBoneIndex(Name);const auto Expected=Rest[Bone].GetRelativeTransform(Rest[Chest])*Pose[Chest];
+                 Check(Pose[Bone].GetLocation().Equals(Expected.GetLocation(),.02) && Pose[Bone].GetScale3D().Equals(Expected.GetScale3D(),.001),TEXT("Second-outfit head/neck retain authored position and scale"));
+                 Check(Pose[Bone].GetRotation().AngularDistance(Expected.GetRotation())<FMath::DegreesToRadians(3.5f),TEXT("Second-outfit head motion stays within small nod/turn bounds"));}
+            }
+            return;
+        }
+        if(Second && !bDoctorNetTrial && DoctorSecondAt>=0.)
+        {
+            if(bDoctorMotion)
+            {Check(bDoctorJointsIntact,TEXT("All reviewed motion preserves bone scales and joint distances"));Check(DoctorMaxArmAngle>5. && DoctorMaxLegAngle>8.,TEXT("Larger arm and leg motion is present"));UE_LOG(LogTemp,Display,TEXT("HF_DOCTOR_MOTION arm=%.2f leg=%.2f degrees"),DoctorMaxArmAngle,DoctorMaxLegAngle);}
+            if(auto* HUD=PC->GetHUD())HUD->bShowHUD=true;
+            if(auto* Anim=Cast<UHumanFishingVisitorAnimation>(Pawn->GetMesh()->GetAnimInstance())){Anim->SetPreviewWalkSpeed(-1.f);Anim->ShowStruggle(-1.);}
+            Crowd->SetActorTickEnabled(true);DoctorSecondAt=-1.;
+            if(bDoctorReview){bDoctorDriving=false;bDoctorReviewDone=true;return;}
+        }
+        const auto* Q=Crowd->GetActiveClickQTE();const auto Phase=Q?Q->Phase:EHumanFishingQTEPhase::Inactive;
+        if(Phase!=DoctorPreviousPhase)
+        {
+            if(Phase==EHumanFishingQTEPhase::Prepare)DoctorTrialWear=Crowd->SampleLineWear(Pawn);
+            if(Phase==EHumanFishingQTEPhase::Feedback)
+            {
+                if(Q->bSucceeded)++DoctorSuccesses;
+                else{++DoctorMisses;Check(FMath::Abs(Crowd->SampleLineWear(Pawn)-DoctorTrialWear-45.)<.1,TEXT("One real failed trial costs exactly 45 once"));}
+                UE_LOG(LogTemp,Display,TEXT("HF_DOCTOR_TRIAL kind=%d hits=%d errors=%d success=%d"),int(Q->Kind),Q->Clicks,Q->Errors,Q->bSucceeded);
+            }
+            DoctorPreviousPhase=Phase;
+        }
+        if(Q && Phase==EHumanFishingQTEPhase::Active && !(DoctorSuccesses==0 && DoctorMisses==0))
+        {
+            bool Click=Q->Kind==EHumanFishingQTEKind::Burst && Now>=DoctorNextClick;
+            if(Q->Kind==EHumanFishingQTEKind::Rhythm)for(int32 N=0;N<4;++N)
+                if(Q->Beats[N]==0 && (Q->Window-Q->Left)>=.8*(N+1)-.18 && (Q->Window-Q->Left)<=.8*(N+1)+.12)Click=true;
+            if(Click){PC->InputKey(FInputKeyParams(EKeys::LeftMouseButton,IE_Pressed,1.));PC->InputKey(FInputKeyParams(EKeys::LeftMouseButton,IE_Released,0.));DoctorNextClick=Now+.18;}
+        }
+        // Native encounter fixture: the old Blueprint hook state is not active.
+        // Its wheel adapter calls StartReeling, so drive this native session
+        // directly; the separate Net fixture checks the real wheel/BP adapter.
+        if(Now>=DoctorNextWheel && !Q)
+        {
+            if(bDoctorNetTrial){PC->InputKey(FInputKeyParams(EKeys::MouseScrollUp,IE_Pressed,1.));PC->InputKey(FInputKeyParams(EKeys::MouseWheelAxis,1.,.016,1));PC->InputKey(FInputKeyParams(EKeys::MouseScrollUp,IE_Released,0.));}
+            else Crowd->SetReelInput(Pawn,true);
+            DoctorNextWheel=Now+.12;
+        }
+        double Progress=0.;const int32 Result=bDoctorNetTrial?0:Crowd->AdvanceSpecialReel(Pawn,Cast<ACharacter>(Fish),Progress);
+        if(Crowd->SampleLineWear(Pawn)>=I->GetLineCapacity() || Result<0)
+        {Check(false,TEXT("Max-tier line must complete the actual encounter after one miss"));bDoctorDriving=false;return;}
+        if(Result==1)
+        {
+            Check(DoctorSuccesses==6 && DoctorMisses==1 && bDoctorSecondSeen,TEXT("Both phases require all six trials and survive one miss"));
+            const int32 Before=I->GetCatches().Num();bDoctorDriving=false;
+            if(bDoctorNetTrial)
+            {Check(Crowd->LandReeledNet(),TEXT("Completed Doctor Net lands"));Check(I->GetCatches().Num()==Before+2,TEXT("Doctor and passenger are both stored"));Check(!Crowd->LandReeledNet(),TEXT("Doctor Net cannot award twice"));}
+            else
+            {Check(UI->TryStoreCatch(TEXT("Elijah")),TEXT("Completed encounter awards a real catch"));DoctorNewId=I->GetCatches().Last().Id;Crowd->ReleaseTarget(Pawn);Pawn->Destroy();}
+            for(const auto& C:I->GetCatches())if(C.Id!=DoctorLegacyId && C.Type==TEXT("Elijah"))Check(C.Appearance==EHumanFishingCatchAppearance::Ragged,TEXT("Successful encounter retains second outfit"));
+            Next=Now+.2;
+        }
+    }
     void Screenshot(const TCHAR* Name,double Delay=.75)
     {
         if(bReadmeCapture)return;
@@ -145,7 +314,7 @@ struct FStandaloneValidation
     {
         const FString Dir=FPaths::ProjectSavedDir()/TEXT("Validation/Images");
         IFileManager::Get().MakeDirectory(*Dir,true);
-        FScreenshotRequest::RequestScreenshot(Dir/(PendingScreenshot+TEXT(".png")),true,false);
+        FScreenshotRequest::RequestScreenshot(Dir/(PendingScreenshot+TEXT(".png")),!PendingScreenshot.StartsWith(TEXT("DoctorSecond")),false);
         if (GEngine->GameViewport && GEngine->GameViewport->Viewport)
         { auto Size=GEngine->GameViewport->Viewport->GetSizeXY(); UE_LOG(LogTemp,Display,TEXT("HF_CAPTURE %s %dx%d"),*PendingScreenshot,Size.X,Size.Y); }
         PendingScreenshot.Reset();
@@ -319,7 +488,7 @@ struct FStandaloneValidation
     {
         const double Now=FPlatformTime::Seconds();
         if(bMoon && Step==6 && Delta>0 && Delta<.25f)MoonFrameMs.Add(Delta*1000.);
-        if (Now-Started>600) { Check(false,TEXT("Fixture timed out")); Finish(); return false; }
+        if (Now-Started>(bDoctorEncounter?240.:bDoctor?150.:600.)) { Check(false,TEXT("Fixture timed out")); Finish(); return false; }
         if(GShaderCompilingManager)
         {
             // Uncooked -game sessions do not have the editor's shader finalize tick.
@@ -333,9 +502,17 @@ struct FStandaloneValidation
             if(ShaderWarmWorld.IsValid())
             {UGameplayStatics::SetGamePaused(ShaderWarmWorld.Get(),bPausedBeforeWarm);ShaderWarmWorld.Reset();Next=Now+DelayBeforeWarm;}
         }
-        if(!PendingScreenshot.IsEmpty() && Now>=ScreenshotAt)CapturePending();
+        const bool bCapturedStill=!PendingScreenshot.IsEmpty() && Now>=ScreenshotAt;
+        if(bCapturedStill)CapturePending();
         if(bPointerTween)Mouse(FMath::Lerp(PointerStart,DragDestination,FMath::Clamp((Now-PointerAt)/1.2,0.,1.)),true);
         CaptureDemo(Now);
+        if((bDoctor || bDoctorEncounter) && !bCapturedStill && !DoctorClip.IsEmpty() && Now>=DoctorNextFrame && Now<DoctorClipUntil)
+        {
+            const FString Dir=FPaths::ProjectSavedDir()/TEXT("Validation/Images/DoctorFrames")/DoctorClip;
+            IFileManager::Get().MakeDirectory(*Dir,true);
+            FScreenshotRequest::RequestScreenshot(Dir/FString::Printf(TEXT("%04d.png"),DoctorFrame++),false,false);
+            DoctorNextFrame=Now+.18;
+        }
         if(bGallery && bAutoQTEClick && QTECrowd.IsValid() && QTECrowd->GetActiveClickQTE() && !bRecordedQTE)
         {StartTutorialClip(TEXT("QTE"),Now);bRecordedQTE=true;}
         if((bUpdate || bGallery || bNet) && bAutoQTEClick && QTECrowd.IsValid())
@@ -345,6 +522,8 @@ struct FStandaloneValidation
         if((bGallery || bNet) && bSendGalleryWheel && Now>=NextGalleryWheel)
             if(auto* Controller=World()?World()->GetFirstPlayerController():nullptr)
             {Controller->InputKey(FInputKeyParams(EKeys::MouseScrollUp,IE_Pressed,1.));Controller->InputKey(FInputKeyParams(EKeys::MouseWheelAxis,1.,Delta,1));Controller->InputKey(FInputKeyParams(EKeys::MouseScrollUp,IE_Released,0.));NextGalleryWheel=Now+.32;}
+        if(bDoctorEncounter)DriveDoctor(Now);
+        if(bDoctorReviewDone){Finish();return false;}
         if (Now<Next) return true;
         UWorld* W=World(); if (!W || !W->GetGameInstance()) return true;
         auto* PC=UGameplayStatics::GetPlayerController(W,0);
@@ -354,6 +533,229 @@ struct FStandaloneValidation
         auto* Save=W->GetGameInstance()->GetSubsystem<UHumanFishingSaveSubsystem>();
         const FName Level(*UGameplayStatics::GetCurrentLevelName(W));
         if (!PC || !I || !Save) return true;
+        if(bDoctorEncounter)
+        {
+            if(Step==0){Check(Save->StartSlot(W,0,true),TEXT("Create isolated two-stage slot"));++Step;Next=Now+3.;return true;}
+            if(!UI && Step!=11)return true;
+            const auto* P=UI?UI->GetCatalog()->Types.Find(TEXT("Elijah")):nullptr;
+            auto Call=[&](const TCHAR* Name)
+            {auto* A=Fishing(W);auto* Function=A?A->FindFunction(Name):nullptr;Check(Function!=nullptr,TEXT("Doctor fixture finds Blueprint function"));if(Function)A->ProcessEvent(Function,nullptr);};
+            auto Vector=[&](const TCHAR* Name,FVector Value)
+            {auto* A=Fishing(W);auto* Property=A?FindFProperty<FStructProperty>(A->GetClass(),Name):nullptr;Check(Property!=nullptr,TEXT("Doctor fixture finds Blueprint vector"));if(Property)*Property->ContainerPtrToValuePtr<FVector>(A)=Value;};
+            auto NetMesh=[&]()->UStaticMeshComponent*
+            {if(!QTECrowd.IsValid() || !UI)return nullptr;TArray<UStaticMeshComponent*> Parts;QTECrowd->GetComponents(Parts);for(auto* C:Parts)if(C->GetStaticMesh()==UI->GetCatalog()->NetMesh || C->GetStaticMesh()==UI->GetCatalog()->ClosedNetMesh)return C;return nullptr;};
+            switch(Step)
+            {
+            case 1:
+                if(Level!=Save->ShoreLevel)return true;
+                Check(P && P->PhaseTwoMesh && P->PhaseTwoPortrait,TEXT("Both outfits and portraits are installed"));
+                if(!bDoctorMotion)
+                {I->SetSeaweed(10000);for(int N=0;N<7;++N)I->BuyBraidedLine();for(int N=0;N<4;++N)I->BuyBackpackUpgrade();
+                 Check(I->GetLineCapacity()==210,TEXT("Use actual maximum line"));I->TryAddCatch(TEXT("Elijah"),{3,3});DoctorLegacyId=I->GetCatches().Last().Id;}
+                UGameplayStatics::OpenLevel(W,Save->MoonlitRuinsLevel);break;
+            case 2:
+                if(Level!=Save->MoonlitRuinsLevel)return true;
+                Check(Save->EnterDeveloperMode(W),TEXT("Begin isolated scripted arrivals"));
+                for(TActorIterator<AHumanFishingBeachCrowd> C(W);C;++C){QTECrowd=*C;for(TActorIterator<ACharacter> A(W,C->PedestrianClass);A;++A)A->Destroy();}
+                Fish->SetActorLocation(FVector(-450,0,-120));PC->ConsoleCommand(TEXT("hf.dev spawn Elijah"));break;
+            case 3:
+                for(TActorIterator<ACharacter> A(W);A;++A)if(QTECrowd->GetCatchType(*A)==TEXT("Elijah"))Doctor=*A;
+                Check(Doctor.IsValid(),TEXT("Spawn the actual Doctor"));if(!Doctor.IsValid()){Finish();return false;}
+                if(bDoctorMotion)
+                {
+                    auto* C=Doctor->GetMesh();C->EmptyOverrideMaterials();C->SetSkeletalMeshAsset(P->PhaseTwoMesh.Get());
+                    if(auto* Anim=Cast<UHumanFishingVisitorAnimation>(C->GetAnimInstance())){Anim->Configure(P);Anim->SetDoctorPhaseTwo(true);}
+                    if(auto* AI=Cast<AAIController>(Doctor->GetController()))AI->StopMovement();Doctor->GetCharacterMovement()->DisableMovement();
+                    Doctor->SetActorLocationAndRotation(FVector(650,0,80.15),FRotator(0,180,0));QTECrowd->SetActorTickEnabled(false);
+                    bDoctorDriving=bDoctorSecondSeen=true;DoctorSecondAt=Now;break;
+                }
+                DoctorGoal=FVector(140,0,80.15);Doctor->SetActorLocation(DoctorGoal+FVector(20,0,0));
+                QTECrowd->BeginReelSession(Doctor.Get(),Cast<ACharacter>(Fish),DoctorGoal);
+                Check(FVector::Dist2D(Doctor->GetActorLocation(),DoctorGoal)>=750.,TEXT("Point-blank hook warps to a distant NavMesh location"));
+                bDoctorDriving=true;DoctorSuccesses=DoctorMisses=0;DoctorPreviousPhase=EHumanFishingQTEPhase::Inactive;break;
+            case 4:
+                if(bDoctorDriving){Next=Now+.2;return true;}if(DoctorNewId==INDEX_NONE){Finish();return false;}
+                I->BuyNet();I->BuyBait(EHumanFishingBait::HundredDollarBill,2);I->EquipNet();I->ReserveSelectedBait();
+                {auto* Nav=FNavigationSystem::GetCurrent<UNavigationSystemV1>(W);FNavLocation Sand;Check(Nav && Nav->ProjectPointToNavigation(FVector(500,0,0),Sand,FVector(150)),TEXT("Doctor Net uses reachable open sand"));NetLanding=Sand.Location;}
+                Fish->SetActorLocation(FVector(-300,NetLanding.Y,-40));PC->SetControlRotation(FRotator(0,0,0));
+                {auto* A=Fishing(W);SetNumber(A,TEXT("Phase"),2);SetNumber(A,TEXT("PhaseTime"),W->GetTimeSeconds()-2.);SetNumber(A,TEXT("CastDuration"),.1);Vector(TEXT("CastEnd"),NetLanding);Call(TEXT("UpdateBaitFlight"));}
+                Check(NetMesh()!=nullptr,TEXT("Actual Blueprint deploys Doctor Net"));break;
+            case 5:
+                Call(TEXT("ResetFishing"));I->EquipNet();I->ToggleBait();I->ToggleBait();Check(I->ReserveSelectedBait(),TEXT("Reserve purchased bait for Doctor Net"));
+                PC->ConsoleCommand(TEXT("hf.dev spawn Worker"));PC->ConsoleCommand(TEXT("hf.dev spawn Elijah"));
+                {ACharacter* Candidate=nullptr;double Interest=0.;QTECrowd->ObserveBait(9001,NetLanding,FVector(140,NetLanding.Y,0),1.,Candidate,Interest);
+                 auto* A=Fishing(W);SetNumber(A,TEXT("CastId"),9001);Vector(TEXT("CastEnd"),NetLanding);SetNumber(A,TEXT("Phase"),3);}
+                UE_LOG(LogTemp,Display,TEXT("HF_DOCTOR_NET_BAIT %s net=%s"),*QTECrowd->GetReelPrompt(nullptr,TEXT("not baited")),*GetNameSafe(NetMesh()));break;
+            case 6:
+                for(const FName Type:{FName(TEXT("Worker")),FName(TEXT("Elijah"))})for(TActorIterator<ACharacter> A(W);A;++A)if(QTECrowd->GetCatchType(*A)==Type)
+                {if(auto* AI=Cast<AAIController>(A->GetController()))AI->StopMovement();A->SetActorLocation(NetLanding+FVector(0,Type==TEXT("Worker")?-25:25,A->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+2));}
+                break;
+            case 7:
+                Doctor=QTECrowd->GetNetHookTarget();Check(Doctor.IsValid() && QTECrowd->GetCatchType(Doctor.Get())==TEXT("Elijah"),TEXT("Doctor becomes Net lead even when he enters second"));
+                UE_LOG(LogTemp,Display,TEXT("HF_DOCTOR_NET_STATE %s lead=%s"),*QTECrowd->GetReelPrompt(nullptr,TEXT("not baited")),*GetNameSafe(Doctor.Get()));
+                if(!Doctor.IsValid()){Finish();return false;}DoctorGoal=FVector(140,NetLanding.Y,80.15);
+                DoctorBeforeNet=I->GetCatches().Num();PC->InputKey(FInputKeyParams(EKeys::LeftMouseButton,IE_Pressed,1.));PC->InputKey(FInputKeyParams(EKeys::LeftMouseButton,IE_Released,0.));
+                bDoctorNetTrial=bDoctorDriving=true;bDoctorSecondSeen=false;DoctorSuccesses=DoctorMisses=0;DoctorPreviousPhase=EHumanFishingQTEPhase::Inactive;break;
+            case 8:
+                if(bDoctorDriving){Next=Now+.2;return true;}
+                DoctorAwards.Reset();for(const auto& C:I->GetCatches())if(C.Id!=DoctorLegacyId)DoctorAwards.Add(C);
+                Check(DoctorAwards.Num()==3,TEXT("Both encounters keep unique awards"));Check(Save->LeaveDeveloperMode(W),TEXT("Leave scripted-arrival sandbox"));break;
+            case 9:
+                if(Level!=Save->MoonlitRuinsLevel)return true;
+                for(const auto& C:DoctorAwards){Check(I->TryAddCatchWithAppearance(C.Type,C.Size,C.Appearance),TEXT("Restore validated awards after sandbox checkpoint"));Check(I->GetCatches().Last().Id==C.Id,TEXT("Restored award preserves capture ID"));}
+                UGameplayStatics::OpenLevel(W,Save->OceanLevel);break;
+            case 10:
+                if(Level!=Save->OceanLevel)return true;
+                I->BuyExhibitSlot();Check(I->DepositExhibit(DoctorNewId,0),TEXT("Store new outfit in actual conservatory"));
+                Check(Save->Flush() && Save->ReturnToMenu(W),TEXT("Save v12 collection"));break;
+            case 11:
+                if(Level!=Save->MenuLevel)return true;Check(Save->StartSlot(W,0,false),TEXT("Continue v12 collection"));break;
+            case 12:
+                if(Level!=Save->OceanLevel)return true;
+                Check(I->FindCatch(DoctorLegacyId) && I->FindCatch(DoctorLegacyId)->Appearance==EHumanFishingCatchAppearance::Original,TEXT("Old catch keeps full outfit"));
+                Check(I->GetExhibits().Num()==1 && I->GetExhibits()[0].Catch.Appearance==EHumanFishingCatchAppearance::Ragged,TEXT("Saved exhibit keeps second outfit"));
+                Check(UI->GetCatalog()->GetCatchSeaweedValue(I->GetExhibits()[0].Catch)==900,TEXT("Doctor reward is 900 seaweed"));
+                for(TActorIterator<AHumanFishingGallery> G(W);G;++G)
+                {auto* Camera=W->SpawnActor<ACameraActor>();const auto T=G->GetActorTransform();const FVector At=T.TransformPosition(FVector(332,-290,210)),Position=T.TransformPosition(FVector(-220,-100,240));
+                 Camera->SetActorLocation(Position);Camera->SetActorRotation((At-Position).Rotation());Camera->GetCameraComponent()->SetFieldOfView(62);PC->SetViewTarget(Camera);Fish->SetActorHiddenInGame(true);}
+                Screenshot(TEXT("DoctorExhibit1280"));break;
+            case 13:Finish();return false;
+            }
+            ++Step;Next=Now+(Step==6?.25:Step==7?.35:2.);return true;
+        }
+        if(bDoctor)
+        {
+            if(Step==0){Check(Save->StartSlot(W,0,true),TEXT("Create isolated Doctor slot"));++Step;Next=Now+3.;return true;}
+            if((!UI && Step!=11) || (Step==1 && Level!=Save->ShoreLevel) || (Step>=2 && Step<=8 && Level!=Save->MoonlitRuinsLevel) || ((Step==9 || Step==10 || Step==12) && Level!=Save->OceanLevel) || (Step==11 && Level!=Save->MenuLevel))return true;
+            auto* Catalog=UI?UI->GetCatalog():nullptr;const auto* Profile=Catalog?Catalog->Types.Find(TEXT("Elijah")):nullptr;
+            auto View=[&](bool Close,float Azimuth=0.f)
+            {
+                if(!Doctor.IsValid())return;
+                if(!DoctorCamera.IsValid())DoctorCamera=W->SpawnActor<ACameraActor>();
+                const FVector Center=Doctor->GetActorLocation()+FVector(0,0,Close?72:10);
+                const FVector At=Center+Doctor->GetActorForwardVector().RotateAngleAxis(Azimuth,FVector::UpVector)*(Close?290.f:610.f)+FVector(0,0,Close?8.f:42.f);
+                DoctorCamera->SetActorLocation(At);DoctorCamera->SetActorRotation((Center-At).Rotation());DoctorCamera->GetCameraComponent()->SetFieldOfView(Close?48:62);
+                PC->SetViewTarget(DoctorCamera.Get());Fish->SetActorHiddenInGame(true);
+            };
+            auto Clip=[&](const TCHAR* Name){DoctorClip=Name;DoctorFrame=0;DoctorNextFrame=Now+1.3;DoctorClipUntil=Now+3.8;};
+            float Delay=2.f;
+            switch(Step)
+            {
+            case 1:
+                Check(Profile && Profile->DisplayName.ToString()==TEXT("The Doctor"),TEXT("Legacy Elijah entry displays The Doctor"));
+                Check(Profile && Profile->bAnimatedCape && Profile->bAnimatedOracleArms,TEXT("Doctor enables held-prop arms and masked cape wind"));
+                Check(Profile && I->TryAddCatch(TEXT("Elijah"),Profile->Size),TEXT("Store a catch with the legacy identifier"));
+                if(!I->GetCatches().IsEmpty())DoctorLegacyId=I->GetCatches().Last().Id;
+                Check(Save->Flush(),TEXT("Save legacy catch before appearance review"));UGameplayStatics::OpenLevel(W,Save->MoonlitRuinsLevel);break;
+            case 2:
+                Check(Save->EnterDeveloperMode(W),TEXT("Enter isolated appearance review"));
+                for(TActorIterator<AHumanFishingBeachCrowd> C(W);C;++C)for(TActorIterator<ACharacter> P(W,C->PedestrianClass);P;++P)P->Destroy();
+                Fish->SetActorLocation(FVector(450,0,60));PC->ConsoleCommand(TEXT("hf.dev spawn Elijah"));break;
+            case 3:
+                for(TActorIterator<AHumanFishingBeachCrowd> C(W);C;++C)
+                {C->SetActorTickEnabled(false);for(TActorIterator<ACharacter> P(W,C->PedestrianClass);P;++P)if(C->GetCatchType(*P)==TEXT("Elijah"))Doctor=*P;}
+                Check(Doctor.IsValid(),TEXT("Legacy developer ID spawns the new Doctor in Ruins"));
+                if(Doctor.IsValid())
+                {
+                    if(auto* AI=Cast<AAIController>(Doctor->GetController()))AI->StopMovement();
+                    Doctor->GetCharacterMovement()->DisableMovement();Doctor->SetActorLocationAndRotation(FVector(650,0,80.15),FRotator(0,180,0));
+                    Check(Doctor->GetMesh()->GetSkeletalMeshAsset() && Doctor->GetMesh()->GetSkeletalMeshAsset()->GetName()==TEXT("SK_Doctor"),TEXT("Actual pawn uses SK_Doctor"));
+                    if(auto* Anim=Cast<UHumanFishingVisitorAnimation>(Doctor->GetMesh()->GetAnimInstance()))Anim->SetPreviewWalkSpeed(0);
+                }
+                Fish->SetActorLocation(FVector(-450,0,-120));
+                View(false,-25.f);Screenshot(TEXT("DoctorIdle1280"));Clip(TEXT("Idle"));Delay=4.4f;break;
+            case 4:
+                DoctorClip.Reset();View(true);Screenshot(TEXT("DoctorFace1280"));
+                if(Doctor.IsValid())
+                {
+                    auto* Component=Doctor->GetMesh();const auto& Ref=Component->GetSkeletalMeshAsset()->GetRefSkeleton();
+                    TArray<FTransform> Rest;for(int32 N=0;N<Ref.GetNum();++N)
+                    {const int32 Parent=Ref.GetParentIndex(N);Rest.Add(Parent==INDEX_NONE?Ref.GetRefBonePose()[N]:Ref.GetRefBonePose()[N]*Rest[Parent]);}
+                    const auto& Pose=Component->GetComponentSpaceTransforms();const int32 Chest=Ref.FindBoneIndex(TEXT("Chest"));
+                    for(const FName Name:{FName(TEXT("Neck")),FName(TEXT("Head"))})
+                    {const int32 Bone=Ref.FindBoneIndex(Name);const auto Expected=Rest[Bone].GetRelativeTransform(Rest[Chest])*Pose[Chest];
+                     Check(Pose[Bone].GetLocation().Equals(Expected.GetLocation(),.02) && Pose[Bone].GetScale3D().Equals(Expected.GetScale3D(),.001),TEXT("Head/neck retain authored position and scale relative to Chest"));
+                     Check(Pose[Bone].GetRotation().AngularDistance(Expected.GetRotation())<FMath::DegreesToRadians(3.5f),TEXT("Rigid head motion stays within small nod/turn bounds"));}
+                }
+                break;
+            case 5:
+                if(Doctor.IsValid())if(auto* Anim=Cast<UHumanFishingVisitorAnimation>(Doctor->GetMesh()->GetAnimInstance()))Anim->SetPreviewWalkSpeed(160);
+                View(false,135.f);Screenshot(TEXT("DoctorWalk1280"));Clip(TEXT("Walk"));Delay=4.4f;break;
+            case 6:
+                if(Doctor.IsValid())if(auto* Anim=Cast<UHumanFishingVisitorAnimation>(Doctor->GetMesh()->GetAnimInstance())){Anim->SetPreviewWalkSpeed(0);Anim->BeginNetStruggle();}
+                View(false,25.f);Screenshot(TEXT("DoctorStruggle1280"));Clip(TEXT("Struggle"));Delay=4.4f;break;
+            case 7:
+                DoctorClip.Reset();if(Doctor.IsValid())if(auto* Anim=Cast<UHumanFishingVisitorAnimation>(Doctor->GetMesh()->GetAnimInstance()))Anim->ClearFishingAction();
+                Check(Save->LeaveDeveloperMode(W),TEXT("Restore original catch after review"));break;
+            case 8:UGameplayStatics::OpenLevel(W,Save->OceanLevel);break;
+            case 9:
+                I->SetSeaweed(1000);Check(I->BuyExhibitSlot(),TEXT("Prepare one real display berth"));
+                Check(I->DepositExhibit(DoctorLegacyId,0),TEXT("Legacy catch transfers to display without changing ID"));break;
+            case 10:
+                {AHumanFishingGallery* G=nullptr;for(TActorIterator<AHumanFishingGallery> It(W);It;++It)G=*It;
+                 Check(G && G->GetDisplayComponentCount()==1,TEXT("Doctor renders in the gallery"));}
+                Check(Save->Flush() && Save->ReturnToMenu(W),TEXT("Save Doctor display and return to menu"));break;
+            case 11:Check(Save->StartSlot(W,0,false),TEXT("Continue legacy identifier save"));break;
+            case 12:
+                Check(I->GetExhibits().Num()==1 && I->GetExhibits()[0].Catch.Id==DoctorLegacyId && I->GetExhibits()[0].Catch.Type==TEXT("Elijah"),TEXT("Save/continue preserves display catch ID and legacy type"));
+                Check(Profile && Profile->DisplayName.ToString()==TEXT("The Doctor"),TEXT("Continued legacy catch retains new display name"));Finish();return false;
+            }
+            ++Step;Next=Now+Delay;return true;
+        }
+        if(bEnvironment)
+        {
+            if(Step==0){Check(Save->StartSlot(W,0,true),TEXT("Create isolated environment review slot"));++Step;Next=Now+3.;return true;}
+            if((Step==1 && Level!=Save->ShoreLevel) || (Step>1 && Level!=Save->OceanLevel) || !UI)return true;
+            AHumanFishingGallery* G=nullptr;for(TActorIterator<AHumanFishingGallery> It(W);It;++It)G=*It;
+            auto View=[&](const TCHAR* Name,FVector Position,FVector Target,bool Local=true)
+            {
+                Check(G!=nullptr,TEXT("Gallery exists in the actual game"));if(!G)return;
+                if(!EnvironmentCamera.IsValid())EnvironmentCamera=W->SpawnActor<ACameraActor>();
+                auto* Camera=EnvironmentCamera.Get();const auto T=G->GetActorTransform();
+                const FVector P=Local?T.TransformPosition(Position):Position,At=Local?T.TransformPosition(Target):Target;
+                Camera->SetActorLocation(P);Camera->SetActorRotation((At-P).Rotation());Camera->GetCameraComponent()->SetFieldOfView(72);
+                PC->SetViewTarget(Camera);Fish->SetActorLocation(T.TransformPosition(FVector(450,0,170)));Fish->SetActorHiddenInGame(true);
+                if(auto* HUD=PC->GetHUD())HUD->bShowHUD=false;Screenshot(Name);
+            };
+            auto GroundAndAisle=[&](int32 Capacity)
+            {
+                Check(G && I->GetExhibitCapacity()==Capacity,TEXT("Actual gallery has the expected capacity"));if(!G)return;
+                TArray<UStaticMeshComponent*> Meshes;G->GetComponents(Meshes);int32 Foundations=0;double Lowest=0.;bool Grounded=true;
+                for(auto* C:Meshes)if(C->GetMaterial(0) && C->GetMaterial(0)->GetName().Contains(TEXT("M_GalleryPlinth")))
+                {++Foundations;const double Z=C->Bounds.Origin.Z-C->Bounds.BoxExtent.Z;Lowest=FMath::Min(Lowest,Z);Grounded&=Z<=-1800.1;}
+                Check(Foundations>0 && Grounded,TEXT("Every gallery foundation embeds into the seabed"));
+                bool Aisle=true;
+                const auto* FishCharacter=Cast<ACharacter>(Fish);const auto* FishCapsule=FishCharacter?FishCharacter->GetCapsuleComponent():nullptr;
+                const float Radius=FishCapsule?FishCapsule->GetScaledCapsuleRadius():35.f,HalfHeight=FishCapsule?FishCapsule->GetScaledCapsuleHalfHeight():75.f;
+                if(Capacity)for(float Y:{-65.f,0.f,65.f})
+                {FHitResult Hit;FCollisionQueryParams Params(SCENE_QUERY_STAT(GalleryArtAisle),false,Fish);
+                 const auto T=G->GetActorTransform();const float Last=165.f+((Capacity+1)/2)*335.f;
+                 Aisle&=!W->SweepSingleByChannel(Hit,T.TransformPosition(FVector(-260,Y,165)),T.TransformPosition(FVector(Last-180,Y,165)),FQuat::Identity,ECC_Visibility,FCollisionShape::MakeCapsule(Radius,HalfHeight),Params);}
+                Check(Aisle,TEXT("Three capsule sweeps clear the visible central swimming aisle"));
+                TArray<UPointLightComponent*> Lights;G->GetComponents(Lights);int32 Shadows=0;for(auto* L:Lights)Shadows+=L->CastShadows;
+                Check(Shadows==0,TEXT("Pearl accent lights do not add dynamic shadow maps"));
+                EnvironmentGalleryStages.Add(FString::Printf(TEXT("{\"capacity\":%d,\"foundations\":%d,\"lowest_base_z\":%.2f,\"grounded\":%s,\"aisle_clear\":%s,\"pearl_lights\":%d}"),Capacity,Foundations,Lowest,Grounded?TEXT("true"):TEXT("false"),Aisle?TEXT("true"):TEXT("false"),Lights.Num()));
+            };
+            switch(Step)
+            {
+            case 1:I->SetSeaweed(100000);UGameplayStatics::OpenLevel(W,Save->OceanLevel);break;
+            case 2:GroundAndAisle(0);View(TEXT("AtmosphereGallery0"),FVector(-600,-700,130),FVector(-210,0,35));break;
+            case 3:Check(I->BuyExhibitSlot(),TEXT("Unlock the first supported gallery berth"));break;
+            case 4:GroundAndAisle(1);View(TEXT("AtmosphereGallery1"),FVector(-450,-1250,300),FVector(330,0,160));break;
+            case 5:
+                while(I->GetExhibitCapacity()<12)Check(I->BuyExhibitSlot(),TEXT("Buy the remaining real berths"));
+                {int32 Slot=0;for(const FName Type:{FName(TEXT("TideOracle")),FName(TEXT("AstralNavigator")),FName(TEXT("MoonCurator")),FName(TEXT("Farmer")),FName(TEXT("RelicSurveyor")),FName(TEXT("BeachTourist")),FName(TEXT("BusinessMan")),FName(TEXT("Worker")),FName(TEXT("AnimatedWoman")),FName(TEXT("Diver")),FName(TEXT("Lifeguard")),FName(TEXT("DeliveryRider"))})
+                 {const auto& Profile=UI->GetCatalog()->Types[Type];Check(I->TryAddCatch(Type,Profile.Size),TEXT("Prepare an actual catalog display"));const int32 Id=I->GetCatches().Last().Id;Check(I->DepositExhibit(Id,Slot++),TEXT("Transfer the real catch to its berth"));}}break;
+            case 6:GroundAndAisle(12);Check(G && G->GetDisplayComponentCount()==12,TEXT("All twelve original character models render"));View(TEXT("AtmosphereGalleryExterior"),FVector(1100,-1850,800),FVector(1100,0,170));break;
+            case 7:View(TEXT("AtmosphereGalleryInterior"),FVector(-460,0,260),FVector(1500,0,220));break;
+            case 8:View(TEXT("AtmosphereGalleryGround"),FVector(600,-1000,70),FVector(850,0,0));break;
+            case 9:View(TEXT("AtmosphereDeepWithGallery"),FVector(2300,-2400,-380),FVector(0,250,-1270),false);break;
+            case 10:
+                FFileHelper::SaveStringToFile(TEXT("{\"stages\":[")+FString::Join(EnvironmentGalleryStages,TEXT(","))+TEXT("]}"),*(FPaths::ProjectSavedDir()/TEXT("Validation/EnvironmentGalleryRuntime.json")));
+                Finish();return false;
+            }
+            ++Step;Next=Now+2.;return true;
+        }
         if(bPopulation)
         {
             if(Step==0){Check(Save->StartSlot(W,0,true),TEXT("Create isolated population slot"));++Step;Next=Now+3.;return true;}

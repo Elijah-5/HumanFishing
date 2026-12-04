@@ -13,6 +13,7 @@ def main():
     parser.add_argument('--render', action='store_true')
     parser.add_argument('--commandlet', action='store_true', help='Use the headless Python commandlet for asset-only tasks')
     parser.add_argument('--async-task', action='store_true', help='Task owns its tick callbacks and calls quit_editor when done')
+    parser.add_argument('--user-dir', type=Path, help='Optional isolated runtime profile for a PIE inspection')
     args=parser.parse_args()
     project=Path(__file__).resolve().parents[1]
     engine=Path(os.environ.get('UE_ROOT','/Users/Shared/Epic Games/UE_5.2'))/'Engine'
@@ -27,6 +28,7 @@ def main():
              "-ExecCmds=py exec(__import__('base64').b64decode('"+payload+"'))", '-abslog='+args.log]
     if not args.render: command.append('-NullRHI')
     else: command+=['-RenderOffscreen','-Windowed','-ResX=1280','-ResY=720','-NoPause']
+    if args.user_dir: command.append('-UserDir='+str(args.user_dir.resolve()))
     if args.commandlet:
         if args.render or args.async_task:parser.error('--commandlet requires a synchronous asset-only task')
         command=[part for part in command if not part.startswith('-ExecCmds=')]

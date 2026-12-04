@@ -1,0 +1,350 @@
+{
+  "date": "2026-12-04",
+  "policy_changed": false,
+  "baseline_picker": {
+    "samples": 200000,
+    "region": "MoonlitRuins",
+    "context": "editor snapshot; zero captures; no visitors present",
+    "types": {
+      "BeachTourist": {
+        "count": 10058,
+        "fraction": 0.05029,
+        "rarity": 0,
+        "eligible_new": true,
+        "eligible_after_capture": true,
+        "eligible_while_present": true
+      },
+      "Farmer": {
+        "count": 12030,
+        "fraction": 0.06015,
+        "rarity": 1,
+        "eligible_new": true,
+        "eligible_after_capture": true,
+        "eligible_while_present": true
+      },
+      "Worker": {
+        "count": 15279,
+        "fraction": 0.076395,
+        "rarity": 2,
+        "eligible_new": true,
+        "eligible_after_capture": true,
+        "eligible_while_present": true
+      },
+      "AnimatedWoman": {
+        "count": 10050,
+        "fraction": 0.05025,
+        "rarity": 0,
+        "eligible_new": true,
+        "eligible_after_capture": true,
+        "eligible_while_present": true
+      },
+      "BusinessMan": {
+        "count": 18569,
+        "fraction": 0.092845,
+        "rarity": 3,
+        "eligible_new": true,
+        "eligible_after_capture": true,
+        "eligible_while_present": true
+      },
+      "Photographer": {
+        "count": 15892,
+        "fraction": 0.07946,
+        "rarity": 4,
+        "eligible_new": true,
+        "eligible_after_capture": true,
+        "eligible_while_present": false
+      },
+      "Lifeguard": {
+        "count": 12147,
+        "fraction": 0.060735,
+        "rarity": 1,
+        "eligible_new": true,
+        "eligible_after_capture": true,
+        "eligible_while_present": true
+      },
+      "DeliveryRider": {
+        "count": 15212,
+        "fraction": 0.07606,
+        "rarity": 2,
+        "eligible_new": true,
+        "eligible_after_capture": true,
+        "eligible_while_present": true
+      },
+      "SurfInstructor": {
+        "count": 18688,
+        "fraction": 0.09344,
+        "rarity": 3,
+        "eligible_new": true,
+        "eligible_after_capture": true,
+        "eligible_while_present": true
+      },
+      "Diver": {
+        "count": 16046,
+        "fraction": 0.08023,
+        "rarity": 4,
+        "eligible_new": true,
+        "eligible_after_capture": true,
+        "eligible_while_present": true
+      },
+      "Elijah": {
+        "count": 2954,
+        "fraction": 0.01477,
+        "rarity": 5,
+        "eligible_new": true,
+        "eligible_after_capture": true,
+        "eligible_while_present": false
+      },
+      "RelicSurveyor": {
+        "count": 15472,
+        "fraction": 0.07736,
+        "rarity": 2,
+        "eligible_new": true,
+        "eligible_after_capture": true,
+        "eligible_while_present": true
+      },
+      "MoonCurator": {
+        "count": 18578,
+        "fraction": 0.09289,
+        "rarity": 3,
+        "eligible_new": true,
+        "eligible_after_capture": true,
+        "eligible_while_present": true
+      },
+      "AstralNavigator": {
+        "count": 15982,
+        "fraction": 0.07991,
+        "rarity": 4,
+        "eligible_new": true,
+        "eligible_after_capture": true,
+        "eligible_while_present": true
+      },
+      "TideOracle": {
+        "count": 3043,
+        "fraction": 0.015215,
+        "rarity": 5,
+        "eligible_new": true,
+        "eligible_after_capture": true,
+        "eligible_while_present": false
+      }
+    }
+  },
+  "natural_arrivals": {
+    "method": "Real SIE natural crowd at 8x time; no forced people or modified odds",
+    "game_seconds": 1800.19,
+    "total": 181,
+    "counts": {
+      "MoonCurator": 16,
+      "Diver": 17,
+      "Photographer": 10,
+      "Farmer": 18,
+      "RelicSurveyor": 17,
+      "SurfInstructor": 18,
+      "Worker": 15,
+      "Elijah": 1,
+      "AstralNavigator": 21,
+      "Lifeguard": 4,
+      "AnimatedWoman": 8,
+      "BeachTourist": 11,
+      "DeliveryRider": 11,
+      "BusinessMan": 12,
+      "TideOracle": 2
+    },
+    "rare_instances": [
+      {
+        "type": "Elijah",
+        "first_time": 5.64,
+        "first": [
+          2096.48,
+          1157.161,
+          80.15
+        ],
+        "last": [
+          1704.095,
+          626.756,
+          80.15
+        ],
+        "mesh": "/Game/HumanFishing/Fishing/Visitors/Elijah/SK_Elijah.SK_Elijah",
+        "body_visible": true,
+        "body_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "bounds_origin": [
+          2096.48,
+          1054.161,
+          88.256
+        ],
+        "bounds_extent": [
+          83.773,
+          137.0,
+          96.106
+        ],
+        "props": [
+          "/Game/HumanFishing/Fishing/Visitors/Elijah/SM_ElijahHairAndGlasses.SM_ElijahHairAndGlasses",
+          "/Game/HumanFishing/Fishing/Visitors/Elijah/SM_ElijahGraduationRobe.SM_ElijahGraduationRobe",
+          "/Game/HumanFishing/Fishing/Visitors/Elijah/SM_ElijahGownHem.SM_ElijahGownHem",
+          "/Game/HumanFishing/Fishing/Visitors/Elijah/SM_ElijahCap.SM_ElijahCap",
+          "/Game/HumanFishing/Fishing/Visitors/Elijah/SM_ElijahBear.SM_ElijahBear",
+          "/Game/HumanFishing/Fishing/Visitors/Elijah/SM_ElijahUpperSleeve_L.SM_ElijahUpperSleeve_L",
+          "/Game/HumanFishing/Fishing/Visitors/Elijah/SM_ElijahLowerSleeve_L.SM_ElijahLowerSleeve_L",
+          "/Game/HumanFishing/Fishing/Visitors/Elijah/SM_ElijahUpperSleeve_R.SM_ElijahUpperSleeve_R",
+          "/Game/HumanFishing/Fishing/Visitors/Elijah/SM_ElijahLowerSleeve_R.SM_ElijahLowerSleeve_R"
+        ]
+      },
+      {
+        "type": "TideOracle",
+        "first_time": 557.1,
+        "first": [
+          864.276,
+          -2885.0,
+          80.15
+        ],
+        "last": [
+          1219.03,
+          2792.546,
+          80.15
+        ],
+        "mesh": "/Game/HumanFishing/MoonlitRuins/Visitors/SK_TideOracle.SK_TideOracle",
+        "body_visible": true,
+        "body_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "bounds_origin": [
+          864.276,
+          -2782.0,
+          86.157
+        ],
+        "bounds_extent": [
+          80.0,
+          137.0,
+          94.007
+        ],
+        "props": []
+      },
+      {
+        "type": "TideOracle",
+        "first_time": 1744.48,
+        "first": [
+          936.295,
+          -2878.737,
+          80.15
+        ],
+        "last": [
+          1425.349,
+          -510.61,
+          80.15
+        ],
+        "mesh": "/Game/HumanFishing/MoonlitRuins/Visitors/SK_TideOracle.SK_TideOracle",
+        "body_visible": true,
+        "body_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "bounds_origin": [
+          928.686,
+          -2774.486,
+          86.157
+        ],
+        "bounds_extent": [
+          87.448,
+          140.339,
+          94.007
+        ],
+        "props": []
+      }
+    ]
+  },
+  "models": {
+    "Elijah": {
+      "name": "Elijah",
+      "rarity": "RED",
+      "rarity_index": 5,
+      "required_catches": 6,
+      "regions": [],
+      "unique": true,
+      "stay_override": "<Struct 'Vector2D' (0x37ff1ec88) {x: 45.000000, y: 60.000000}>",
+      "mesh": "/Game/HumanFishing/Fishing/Visitors/Elijah/SK_Elijah.SK_Elijah"
+    },
+    "TideOracle": {
+      "name": "Tide Oracle",
+      "rarity": "RED",
+      "rarity_index": 5,
+      "required_catches": 0,
+      "regions": [
+        "MoonlitRuins"
+      ],
+      "unique": true,
+      "stay_override": "<Struct 'Vector2D' (0x37ff1ec88) {x: 45.000000, y: 60.000000}>",
+      "mesh": "/Game/HumanFishing/MoonlitRuins/Visitors/SK_TideOracle.SK_TideOracle"
+    },
+    "MoonCurator": {
+      "name": "Moon Curator",
+      "rarity": "PURPLE",
+      "rarity_index": 3,
+      "required_catches": 0,
+      "regions": [
+        "MoonlitRuins"
+      ],
+      "unique": false,
+      "stay_override": "<Struct 'Vector2D' (0x37ff1ec88) {x: 60.000000, y: 85.000000}>",
+      "mesh": "/Game/HumanFishing/MoonlitRuins/Visitors/SK_MoonCurator.SK_MoonCurator"
+    },
+    "AstralNavigator": {
+      "name": "Astral Navigator",
+      "rarity": "GOLD",
+      "rarity_index": 4,
+      "required_catches": 0,
+      "regions": [
+        "MoonlitRuins"
+      ],
+      "unique": false,
+      "stay_override": "<Struct 'Vector2D' (0x37ff1eb88) {x: 50.000000, y: 75.000000}>",
+      "mesh": "/Game/HumanFishing/MoonlitRuins/Visitors/SK_AstralNavigator.SK_AstralNavigator"
+    },
+    "Photographer": {
+      "name": "Photographer",
+      "rarity": "GOLD",
+      "rarity_index": 4,
+      "required_catches": 3,
+      "regions": [],
+      "unique": true,
+      "stay_override": "<Struct 'Vector2D' (0x37ff1eb88) {x: 50.000000, y: 75.000000}>",
+      "mesh": "/Game/HumanFishing/Fishing/Visitors/Photographer/SK_Photographer.SK_Photographer"
+    },
+    "Diver": {
+      "name": "Diver",
+      "rarity": "GOLD",
+      "rarity_index": 4,
+      "required_catches": 3,
+      "regions": [],
+      "unique": false,
+      "stay_override": "<Struct 'Vector2D' (0x37ff1eb88) {x: 50.000000, y: 75.000000}>",
+      "mesh": "/Game/HumanFishing/Fishing/Visitors/Diver/SK_Diver.SK_Diver"
+    }
+  },
+  "images": [
+    {
+      "file": "media/visitor-identity-red.png",
+      "left_to_right": [
+        "Elijah",
+        "TideOracle"
+      ],
+      "sha256": "2396adf82d7e38c9f6776e362615991d9d6be5021a121c53e0ef82e94fb9f711",
+      "method": "Actual transient SIE visitors, forced IDs for appearance only; no saved assets/maps changed"
+    },
+    {
+      "file": "media/visitor-identity-curator.png",
+      "left_to_right": [
+        "Elijah",
+        "MoonCurator",
+        "AstralNavigator"
+      ],
+      "sha256": "ba357fdb26a3d9d46aca093a3403b17e01b677bfc0a0557db676ceb6bb88399c",
+      "method": "Actual transient SIE visitors, forced IDs for appearance only; no saved assets/maps changed"
+    }
+  ]
+}

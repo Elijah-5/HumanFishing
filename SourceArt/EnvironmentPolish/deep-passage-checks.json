@@ -1,0 +1,150 @@
+{
+  "passages": [
+    {
+      "route": "east",
+      "start": [
+        2180,
+        -90,
+        -950
+      ],
+      "end": [
+        2940,
+        -90,
+        -950
+      ],
+      "radius": 40,
+      "half_height": 75,
+      "clear": true
+    },
+    {
+      "route": "east",
+      "start": [
+        2180,
+        0,
+        -950
+      ],
+      "end": [
+        2940,
+        0,
+        -950
+      ],
+      "radius": 40,
+      "half_height": 75,
+      "clear": true
+    },
+    {
+      "route": "east",
+      "start": [
+        2180,
+        90,
+        -950
+      ],
+      "end": [
+        2940,
+        90,
+        -950
+      ],
+      "radius": 40,
+      "half_height": 75,
+      "clear": true
+    },
+    {
+      "route": "west",
+      "start": [
+        -2180,
+        -90,
+        -950
+      ],
+      "end": [
+        -2940,
+        -90,
+        -950
+      ],
+      "radius": 40,
+      "half_height": 75,
+      "clear": true
+    },
+    {
+      "route": "west",
+      "start": [
+        -2180,
+        0,
+        -950
+      ],
+      "end": [
+        -2940,
+        0,
+        -950
+      ],
+      "radius": 40,
+      "half_height": 75,
+      "clear": true
+    },
+    {
+      "route": "west",
+      "start": [
+        -2180,
+        90,
+        -950
+      ],
+      "end": [
+        -2940,
+        90,
+        -950
+      ],
+      "radius": 40,
+      "half_height": 75,
+      "clear": true
+    },
+    {
+      "route": "north",
+      "start": [
+        -90,
+        2300,
+        -950
+      ],
+      "end": [
+        -90,
+        2940,
+        -950
+      ],
+      "radius": 40,
+      "half_height": 75,
+      "clear": true
+    },
+    {
+      "route": "north",
+      "start": [
+        0,
+        2300,
+        -950
+      ],
+      "end": [
+        0,
+        2940,
+        -950
+      ],
+      "radius": 40,
+      "half_height": 75,
+      "clear": true
+    },
+    {
+      "route": "north",
+      "start": [
+        90,
+        2300,
+        -950
+      ],
+      "end": [
+        90,
+        2940,
+        -950
+      ],
+      "radius": 40,
+      "half_height": 75,
+      "clear": true
+    }
+  ],
+  "visible_water_ceiling": false,
+  "fixed_frame_only": true
+}

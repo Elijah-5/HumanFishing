@@ -51,6 +51,8 @@ const FHumanFishingClickQTE* ActiveReelQTE(const UHumanFishingPlayerUI* UI)
         if(const auto* Q=It->GetActiveClickQTE())return Q;
     return nullptr;
 }
+FName PortraitKey(FName Type,EHumanFishingCatchAppearance Appearance)
+{return Appearance==EHumanFishingCatchAppearance::Ragged?FName(Type.ToString()+TEXT("_Ragged")):Type;}
 FLinearColor ReelQTEColor(const UHumanFishingPlayerUI* UI)
 {
     const auto* Q=ActiveReelQTE(UI);
@@ -162,6 +164,32 @@ private:
     TWeakObjectPtr<UHumanFishingPlayerUI> UI;
 };
 
+class SReelRhythm : public SLeafWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SReelRhythm){}SLATE_END_ARGS()
+    void Construct(const FArguments&,UHumanFishingPlayerUI* InUI){UI=InUI;}
+    virtual FVector2D ComputeDesiredSize(float)const override{return FVector2D(520,38);}
+    virtual void Tick(const FGeometry& G,double T,float D)override{SLeafWidget::Tick(G,T,D);Invalidate(EInvalidateWidgetReason::Paint);}
+    virtual int32 OnPaint(const FPaintArgs&,const FGeometry& G,const FSlateRect&,FSlateWindowElementList& Out,int32 Layer,const FWidgetStyle&,bool)const override
+    {
+        const auto* Q=ActiveReelQTE(UI.Get());if(!Q || Q->Kind!=EHumanFishingQTEKind::Rhythm)return Layer;
+        const double W=G.GetLocalSize().X;
+        auto Box=[&](double X,double Y,double Width,double Height,FLinearColor Color)
+        {FSlateDrawElement::MakeBox(Out,Layer,G.ToPaintGeometry(FVector2D(Width,Height),FSlateLayoutTransform(FVector2D(X,Y))),WhiteBrush(),ESlateDrawEffect::None,Color);};
+        Box(0,18,W,3,FLinearColor(.25f,.35f,.4f));
+        for(int32 N=0;N<4;++N)
+        {
+            const double X=W*(.8*(N+1)-.2)/Q->Window,Width=W*.4/Q->Window;
+            const FLinearColor Color=Q->Beats[N]>0?FLinearColor(.2f,.95f,.65f):Q->Beats[N]<0?FLinearColor(1,.3f,.2f):FLinearColor(1,.78f,.25f);
+            Box(X,7,Width,25,FLinearColor(Color.R,Color.G,Color.B,.26f));Box(X+Width*.5-2,8,4,23,Color);
+        }
+        const double At=Q->Phase==EHumanFishingQTEPhase::Active?W*(1.-Q->Fraction()):Q->Phase==EHumanFishingQTEPhase::Feedback?W:0.;
+        Box(FMath::Clamp(At,0.,W-3.),1,3,36,FLinearColor(.75f,.98f,1.f));return Layer+1;
+    }
+private:TWeakObjectPtr<UHumanFishingPlayerUI> UI;
+};
+
 class SBackpackGrid : public SLeafWidget
 {
 public:
@@ -183,6 +211,8 @@ public:
                     Brush.SetResourceObject(Pair.Value.Portrait.Get());
                     Brush.SetImageSize(FVector2D(Texture->GetSizeX(), Texture->GetSizeY()));
                 }
+                if(const auto* Texture=Pair.Value.PhaseTwoPortrait.Get())
+                {auto& Brush=Portraits.Add(PortraitKey(Pair.Key,EHumanFishingCatchAppearance::Ragged));Brush.SetResourceObject(Pair.Value.PhaseTwoPortrait.Get());Brush.SetImageSize(FVector2D(Texture->GetSizeX(),Texture->GetSizeY()));}
             }
         }
     }
@@ -262,7 +292,8 @@ public:
                 Profile ? Profile->Rarity : EHumanFishingRarity::White).BackpackColor;
             Color.A = Opacity;
             Draw(1, Origin + FVector2D(3), Size - FVector2D(6), WhiteBrush(), Color);
-            if (const FSlateBrush* Portrait = Portraits.Find(Item.Type))
+            const FSlateBrush* SelectedPortrait=Portraits.Find(PortraitKey(Item.Type,Item.Appearance));
+            if (const FSlateBrush* Portrait = SelectedPortrait?SelectedPortrait:Portraits.Find(Item.Type))
             {
                 const FVector2D Pixels(Portrait->GetImageSize());
                 const FVector2D Interior = Size - FVector2D(8);
@@ -878,6 +909,8 @@ public:
                     Brush.SetResourceObject(Pair.Value.Portrait.Get());
                     Brush.SetImageSize(FVector2D(Texture->GetSizeX(), Texture->GetSizeY()));
                 }
+                if(const auto* Texture=Pair.Value.PhaseTwoPortrait.Get())
+                {auto& Brush=Portraits.Add(PortraitKey(Pair.Key,EHumanFishingCatchAppearance::Ragged));Brush.SetResourceObject(Pair.Value.PhaseTwoPortrait.Get());Brush.SetImageSize(FVector2D(Texture->GetSizeX(),Texture->GetSizeY()));}
             }
         }
 
@@ -913,7 +946,7 @@ private:
             SNew(SBox).WidthOverride(64).HeightOverride(64)
             [
                 SNew(SScaleBox).Stretch(EStretch::ScaleToFit)
-                [ SNew(SImage).Image_Lambda([this, Index]() { return Portraits.Find(ActiveType(Index)); }) ]
+                [ SNew(SImage).Image_Lambda([this, Index]() { const auto* P=Portraits.Find(PortraitKey(ActiveType(Index),PlayerUI.IsValid()?PlayerUI->GetToastAppearance(Index):EHumanFishingCatchAppearance::Original));return P?P:Portraits.Find(ActiveType(Index)); }) ]
             ]
         ]
         + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
@@ -1172,7 +1205,9 @@ void SHumanFishingHUD::Construct(const FArguments&, UHumanFishingPlayerUI* InPla
                         .Text_Lambda([Weak](){const auto* Q=ActiveReelQTE(Weak.Get());return Q?Q->Label():FText::GetEmpty();})]
                     +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,10,0,12)
                     [SNew(STextBlock).Font(HumanFishingUI::Font(18)).ColorAndOpacity(HumanFishingUI::Cream())
-                        .Text(LOCTEXT("QTEAnywhere","LEFT CLICK — anywhere"))]
+                        .Text_Lambda([Weak](){const auto* Q=ActiveReelQTE(Weak.Get());return Q?Q->Instruction():FText::GetEmpty();})]
+                    +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,8)
+                    [SNew(SReelRhythm,Weak.Get()).Visibility_Lambda([Weak](){const auto* Q=ActiveReelQTE(Weak.Get());return Q && Q->Kind==EHumanFishingQTEKind::Rhythm?EVisibility::HitTestInvisible:EVisibility::Collapsed;})]
                     +SVerticalBox::Slot().AutoHeight()
                     [SNew(SBox).HeightOverride(12)[SNew(SProgressBar)
                         .FillColorAndOpacity_Lambda([Weak](){return ReelQTEColor(Weak.Get());})

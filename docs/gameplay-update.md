@@ -5,7 +5,9 @@
 Scroll remains the normal reel input. Each challenge shows a 0.6s preparation
 cue, then a large left-click count and countdown. Click anywhere in the viewport;
 holding/repeat events do not count. Normal line wear and pulling pause during
-preparation, input and the 0.45s result feedback. Failure costs 20 line once.
+preparation, input and the 0.45s result feedback. Failure normally costs 20 line
+once. The Doctor's two-stage trials cost **45**, retry on failure, and include
+rhythm windows; see [the current encounter](doctor-encounter.md).
 Scroll is consumed throughout. The next wheel pulse after feedback resumes
 reeling; no quiet interval is required. The later conservatory update adds a
 0.4s touchpad intent window; see [current controls](pearl-conservatory.md).
@@ -14,7 +16,9 @@ reeling; no quiet interval is required. The later conservatory update adds a
 | --- | --- |
 | Ordinary shore tension, 4s of sustained effective pulling | 4 clicks / 2s |
 | Pulse visitors, each 4s of effective pulling | 5 clicks / 2.5s |
-| Elijah, at 20/40/60/80 percent | 6 clicks / 3s |
+| The Doctor, at 20/40 percent | 8 clicks / 3s |
+| The Doctor, at 55/85 percent | Four beats, at least three hits, ±0.20s |
+| The Doctor, at 70/95 percent | 10 clicks / 3s |
 | Oracle, after 2.4s of effective pulling | 6 clicks / 3s |
 
 The shared `FHumanFishingClickQTE` state owns preparation, count, timeout and
@@ -37,7 +41,7 @@ query. Existing backpack contents use the updated values without random rerolls.
 | Blue | 70–95 | Worker 5; Delivery Rider 6; Surveyor 7 |
 | Purple | 60–85 | Businessman 8; Surf Instructor 9; Curator 10 |
 | Gold | 50–75 | Diver 15; Photographer 18; Navigator 20 |
-| Red | 45–60 | Elijah 40; Tide Oracle 48 |
+| Red | 45–60 | The Doctor 100 (two-stage encounter); Tide Oracle 48 |
 
 ## Persistent ocean population
 

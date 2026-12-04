@@ -1,0 +1,122 @@
+{
+  "measured_utc": "2026-12-04T19:53:54.229194+00:00",
+  "legacy_id": "Elijah",
+  "display_name": "The Doctor",
+  "triangles": 4934,
+  "source_smoke": "PASS",
+  "packaged_smoke": "PASS",
+  "blueprints": "0 errors; 0 warnings",
+  "maps_cooked": [
+    "L_SaveMenu",
+    "L_ShorePrototype",
+    "L_DeepOcean",
+    "L_ScenicCove",
+    "L_MoonlitRuins"
+  ],
+  "cooked_bytes": 11161002,
+  "cooked_files": [
+    {
+      "file": "M_Doctor.uasset",
+      "bytes": 1352
+    },
+    {
+      "file": "M_Doctor.uexp",
+      "bytes": 19617
+    },
+    {
+      "file": "SK_Doctor.uasset",
+      "bytes": 2463
+    },
+    {
+      "file": "SK_Doctor.uexp",
+      "bytes": 295084
+    },
+    {
+      "file": "T_DoctorBase.uasset",
+      "bytes": 1256
+    },
+    {
+      "file": "T_DoctorBase.ubulk",
+      "bytes": 2793472
+    },
+    {
+      "file": "T_DoctorBase.uexp",
+      "bytes": 3057
+    },
+    {
+      "file": "T_DoctorFacePaint.uasset",
+      "bytes": 1227
+    },
+    {
+      "file": "T_DoctorFacePaint.ubulk",
+      "bytes": 696320
+    },
+    {
+      "file": "T_DoctorFacePaint.uexp",
+      "bytes": 3041
+    },
+    {
+      "file": "T_DoctorNormal.uasset",
+      "bytes": 1261
+    },
+    {
+      "file": "T_DoctorNormal.ubulk",
+      "bytes": 5586944
+    },
+    {
+      "file": "T_DoctorNormal.uexp",
+      "bytes": 5806
+    },
+    {
+      "file": "T_DoctorPortrait.uasset",
+      "bytes": 788
+    },
+    {
+      "file": "T_DoctorPortrait.uexp",
+      "bytes": 1048723
+    },
+    {
+      "file": "T_DoctorTorsoPaint.uasset",
+      "bytes": 1230
+    },
+    {
+      "file": "T_DoctorTorsoPaint.ubulk",
+      "bytes": 696320
+    },
+    {
+      "file": "T_DoctorTorsoPaint.uexp",
+      "bytes": 3041
+    }
+  ],
+  "source_hashes": {
+    "SK_Doctor.fbx": "713e2f9a99df739fcf6fa889bb9039488903c6e1127ed5f57c8e75824d28422a",
+    "T_DoctorBase.png": "9699043a9916c43f52cf20046bb44547561c3402a76dda80656f7067c7db757e",
+    "T_DoctorFacePaint.png": "c9e6289b5b6cc8d4e9d017347c73e38be8250c14ed5c6cf8bbece7a03255df18",
+    "T_DoctorNormal.png": "1619c06adcd3b4d521d7c3cc0530d05aa7ba397ecf4a529742e26ca6efbabc42",
+    "T_DoctorPortrait.png": "816cf39cf35b44a6167c348fd5210702554cb69c739b9e0768e633f5a290812d",
+    "T_DoctorTorsoPaint.png": "280a65a781291355c5e21932671f033ffabf5523d8d4502b4b9e0354b722f666"
+  },
+  "media": {
+    "doctor-cape.gif": {
+      "bytes": 412830,
+      "sha256": "d4d9a5193ac241ca8fe29ead27f824c2cda8488e0297320511b50eea20bef504",
+      "source": "Packaged Mac Development -HFDoctorSmoke; isolated profile"
+    },
+    "doctor-struggle.gif": {
+      "bytes": 491998,
+      "sha256": "ea2915eee931c42b728400d2b59f0384de3209476727674f4eb5f6959792f42e",
+      "source": "Packaged Mac Development -HFDoctorSmoke; isolated profile"
+    },
+    "doctor-face.png": {
+      "bytes": 1020170,
+      "sha256": "baebbb3f00e93bb6cb19feeac3d38b317ee1aa1fec2995b69efbb8e34bef5db9",
+      "source": "Packaged Mac Development -HFDoctorSmoke; isolated profile"
+    },
+    "doctor-rear-walk.png": {
+      "bytes": 837480,
+      "sha256": "f31a67c66639a38d3fb54473c3199df2e437d441902879921ba47ee2d8e9576a",
+      "source": "Packaged Mac Development -HFDoctorSmoke; isolated profile"
+    }
+  },
+  "limits": "Short isolated appearance, animation, display transfer and save/continue check; no extended gameplay or balance change."
+}

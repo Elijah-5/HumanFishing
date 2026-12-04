@@ -1,0 +1,164 @@
+{
+  "status": "Supplied-model assembly plus five-scene lighting/grounding pass implemented; actual fidelity limits and package evidence in docs/environment-assembly-validation.md",
+  "meshy_budget": {
+    "maximum_new_models": 8,
+    "allocated_new_models": 3,
+    "reserve_unallocated": 5,
+    "received_new_models": 3
+  },
+  "allocated_modules": [
+    {
+      "id": "01_Cove_Pavilion_Bay",
+      "title": "Cove Pavilion Bay",
+      "maps": [
+        "Scenic Cove"
+      ],
+      "dimensions_m": [
+        4,
+        3,
+        3.6
+      ],
+      "received": true
+    },
+    {
+      "id": "02_Moon_Colonnade_Bay",
+      "title": "Moon Colonnade Bay",
+      "maps": [
+        "Moonlit Ruins"
+      ],
+      "dimensions_m": [
+        3.2,
+        0.65,
+        3.6
+      ],
+      "received": true
+    },
+    {
+      "id": "03_Moon_Crescent_Gateway",
+      "title": "Moon Crescent Gateway",
+      "maps": [
+        "Moonlit Ruins",
+        "Deep Ocean"
+      ],
+      "dimensions_m": [
+        4.8,
+        1,
+        5.4
+      ],
+      "received": true
+    }
+  ],
+  "existing_cc0_packs": [
+    {
+      "name": "Kenney Pirate Kit",
+      "url": "https://kenney.nl/assets/pirate-kit",
+      "license": "CC0-1.0",
+      "license_file": "SourceArt/Ocean/Kenney/License.txt",
+      "source_folder": "SourceArt/Ocean/Kenney",
+      "runtime_folder": "/Game/HumanFishing/Ocean/Kenney",
+      "use": [
+        "timber platforms",
+        "market frame/roof",
+        "rowboat",
+        "ship wreck",
+        "rocks",
+        "grass",
+        "crates",
+        "barrels"
+      ]
+    },
+    {
+      "name": "Kenney Castle Kit",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "license": "CC0-1.0",
+      "license_file": "SourceArt/MoonlitRuins/Kenney/License.txt",
+      "source_folder": "SourceArt/MoonlitRuins/Kenney",
+      "runtime_folder": "/Game/HumanFishing/MoonlitRuins/Kenney",
+      "use": [
+        "low walls",
+        "pillars",
+        "stone stairs",
+        "banners",
+        "small gates",
+        "bridge pieces"
+      ]
+    }
+  ],
+  "optional_cc0_shortlist": [
+    {
+      "name": "Kenney Nature Kit",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "license": "CC0-1.0",
+      "author_verified": true,
+      "imported_in_this_phase": true,
+      "use": "Nine selected rocks, palms, plants and purple flowers; 1063 source triangles combined."
+    },
+    {
+      "name": "Quaternius Ultimate Nature Pack",
+      "url": "https://quaternius.com/packs/ultimatenature.html",
+      "license": "CC0-1.0",
+      "author_verified": true,
+      "imported_in_this_phase": false,
+      "use": "Alternative to Nature Kit, not a request to import both complete packs."
+    }
+  ],
+  "existing_project_reuse": [
+    {
+      "folder": "Content/BeachProps",
+      "use": [
+        "lifeguard tower",
+        "palms",
+        "chairs",
+        "umbrella"
+      ],
+      "license_claim": "Existing project provenance only; no new CC0 claim."
+    },
+    {
+      "folder": "SourceArt/Gallery/Final",
+      "use": [
+        "Pearl Shell entrance",
+        "Emerald Shrine bay",
+        "Pearl Gate corridor rib/terminal arch"
+      ],
+      "license_claim": "User-supplied Meshy models; no CC0 claim."
+    },
+    {
+      "folder": "SourceArt/Ocean/MiniPoly",
+      "use": [
+        "six existing coral variants"
+      ],
+      "license_claim": "Retain existing CC BY attribution, see docs/THIRD_PARTY_ASSETS.md."
+    },
+    {
+      "folder": "Content/BeachSetB",
+      "use": [
+        "cozy chairs",
+        "beach stalls",
+        "menu board",
+        "food tuk-tuk",
+        "umbrella",
+        "rock A/B"
+      ],
+      "license_claim": "Existing project provenance only; no new CC0 claim."
+    }
+  ],
+  "simple_geometry_work": [
+    "wood decking and rails",
+    "moon-disc paving insets",
+    "shared decorative trim",
+    "glass panes",
+    "door leaves fitted to frame",
+    "gallery water-aisle floor",
+    "light fixture emitters",
+    "108-triangle shared harbor lantern",
+    "24-triangle repeatable glass roof",
+    "256-pixel procedural caustic mask"
+  ],
+  "runtime_budget": {
+    "target_additional_cooked_environment_mib": 20,
+    "default_texture_resolution": 1024,
+    "note": "EnvironmentPolish plus four new gallery atmosphere packages; excludes old shared assets and global shader-library delta.",
+    "measured_selected_additional_cooked_bytes": 6276115,
+    "measured_selected_additional_cooked_mib": 5.985
+  }
+}

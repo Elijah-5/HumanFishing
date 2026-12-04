@@ -1,0 +1,104 @@
+{
+  "type": "Actual UE 5.2.1 captures, distinct from concept illustrations",
+  "revision": "Five-scene lighting, rooted reef scenery, connected gallery and no visible Deep Ocean ceiling water",
+  "views": [
+    {
+      "file": "environment-shore.png",
+      "source": "Saved/EnvironmentPolish/AtmosphereCaptures/ShoreOverview.png",
+      "capture": "UE editor, fixed camera, 1280x720",
+      "bytes": 959759,
+      "sha256": "ea41a9e41662025ba01ba158c14d6807c90e9b391590f8e79bedfe7189e0f900"
+    },
+    {
+      "file": "environment-shore-promenade.png",
+      "source": "Saved/EnvironmentPolish/AtmosphereCaptures/ShorePromenade.png",
+      "capture": "UE editor, fixed camera, 1280x720",
+      "bytes": 923429,
+      "sha256": "38749e6f1f4b717282b00d9d845e55e2e6e13f2f3201999823a16fe0280b520f"
+    },
+    {
+      "file": "environment-cove-overview.png",
+      "source": "Saved/EnvironmentPolish/AtmosphereCaptures/CoveOverview.png",
+      "capture": "UE editor, fixed camera, 1280x720",
+      "bytes": 949650,
+      "sha256": "cadf2226535a5ff525f9a665704ec33b7e7e2d2cc0aaec7d5383bd146b09df9e"
+    },
+    {
+      "file": "environment-cove.png",
+      "source": "Saved/EnvironmentPolish/AtmosphereCaptures/CovePromenade.png",
+      "capture": "UE editor, fixed camera, 1280x720",
+      "bytes": 939754,
+      "sha256": "5bb628673122b15e7ac7376e3bea62d425f76785e6cde3cba7a142b252f1141c"
+    },
+    {
+      "file": "environment-ruins-overview.png",
+      "source": "Saved/EnvironmentPolish/AtmosphereCaptures/RuinsOverview.png",
+      "capture": "UE editor, fixed camera, 1280x720",
+      "bytes": 851209,
+      "sha256": "7d996d86e065146e3d1f1ae8225f6d29bef2b22881624eddfab2893cd97a2ee6"
+    },
+    {
+      "file": "environment-ruins.png",
+      "source": "Saved/EnvironmentPolish/AtmosphereCaptures/RuinsArcade.png",
+      "capture": "UE editor, fixed camera, 1280x720",
+      "bytes": 889681,
+      "sha256": "26b81cd12f98409b3f13b257484613e456fa1a75db4b195c2bd7ee348de23ea6"
+    },
+    {
+      "file": "environment-deep.png",
+      "source": "Saved/EnvironmentPolish/AtmosphereCaptures/DeepOverview.png",
+      "capture": "UE editor, fixed camera, 1280x720",
+      "bytes": 1040918,
+      "sha256": "fe614f18798c07859ee931599ceef60661978870430a8d705b7bcd222c98dcb4"
+    },
+    {
+      "file": "environment-deep-market.png",
+      "source": "Saved/EnvironmentPolish/AtmosphereCaptures/DeepMarket.png",
+      "capture": "UE editor, fixed camera, 1280x720",
+      "bytes": 993077,
+      "sha256": "fcd3639fb6777d538074a003374a902fb3637b906e270d276182cbeabeec7e25"
+    },
+    {
+      "file": "environment-deep-wreck.png",
+      "source": "Saved/EnvironmentPolish/AtmosphereCaptures/DeepWreck.png",
+      "capture": "UE editor, fixed camera, 1280x720",
+      "bytes": 1022331,
+      "sha256": "d3b94fddecfa1c846b10fc44f109696b87ab0c630904c442330e8423198735f8"
+    },
+    {
+      "file": "environment-moon-gate.png",
+      "source": "Saved/EnvironmentPolish/AtmosphereCaptures/MoonGateway.png",
+      "capture": "UE editor, fixed camera, 1280x720",
+      "bytes": 873549,
+      "sha256": "f3c96d5e3f208afa9b7eba34f413fbcb6a373e50623a6914676a80277db20bac"
+    },
+    {
+      "file": "environment-gallery-exterior.png",
+      "source": "Saved/Validation/Images/AtmosphereGalleryExterior.png",
+      "capture": "Actual packaged Mac application, 12 purchased berths, 1280x720, isolated profile",
+      "bytes": 1083238,
+      "sha256": "c3f25f7fdb48ad09955c0f756b7e2f2082d4ece50249faf6e6d67c59e1ee6ae4"
+    },
+    {
+      "file": "environment-gallery-interior.png",
+      "source": "Saved/Validation/Images/AtmosphereGalleryInterior.png",
+      "capture": "Actual packaged Mac application, 12 purchased berths, 1280x720, isolated profile",
+      "bytes": 1212071,
+      "sha256": "b0ae979980ecc413089800456f78a91b9495fa5c42b84f13c0740f8290b9b764"
+    },
+    {
+      "file": "environment-gallery-ground.png",
+      "source": "Saved/Validation/Images/AtmosphereGalleryGround.png",
+      "capture": "Actual packaged Mac application, 12 purchased berths, 1280x720, isolated profile",
+      "bytes": 974994,
+      "sha256": "19093d8ed0cbc49e0787aeb1b8650bf8c8c0af31a29e46e7cbe9213d695806e7"
+    },
+    {
+      "file": "environment-deep-reef.png",
+      "source": "Saved/EnvironmentPolish/AtmosphereCaptures/DeepReefSide.png",
+      "capture": "UE editor, clear low-level reef channel camera, 1280x720",
+      "bytes": 864756,
+      "sha256": "4f9c8ee5097a3d539de7ec271d07866aabc6b219ade9c804aaeada4301d214a8"
+    }
+  ]
+}

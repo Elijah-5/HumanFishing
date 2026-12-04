@@ -3,12 +3,23 @@
 #include "HumanFishingEditorLibrary.generated.h"
 class UBlueprint;
 class USkeletalMesh;
+class UMaterial;
+class UMaterialExpression;
 class UAnimSequence;
+class AHumanFishingBeachCrowd;
 UCLASS()
 class HUMANFISHINGEDITOR_API UHumanFishingEditorLibrary : public UBlueprintFunctionLibrary
 {
     GENERATED_BODY()
 public:
+    /** UE 5.2 hides the WPO property enum from Python; keep the connection native. */
+    UFUNCTION(BlueprintCallable, Category="HumanFishing|Art")
+    static bool ConnectWorldPositionOffset(UMaterial* Material,UMaterialExpression* Expression);
+    UFUNCTION(BlueprintCallable, Category="Human Fishing|Editor")
+    static FString AuditBeachSpawnPicker(const AHumanFishingBeachCrowd* Crowd,int32 Samples=200000);
+    /** Samples the real picker with temporary collection snapshots; never writes saves. */
+    UFUNCTION(BlueprintCallable, Category="Human Fishing|Editor")
+    static FString AuditFirstDoctorBoost(const AHumanFishingBeachCrowd* Crowd,int32 Samples=50000);
     UFUNCTION(BlueprintCallable, Category="Human Fishing|Editor")
     static bool RebuildBeachNavigation();
     UFUNCTION(BlueprintCallable,Category="Human Fishing|Editor")

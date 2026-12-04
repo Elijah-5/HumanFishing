@@ -1,0 +1,13 @@
+{
+  "concept_boards": 5,
+  "mesh_modules": 3,
+  "reference_images": 12,
+  "all_reference_files_under_20_mib": true,
+  "largest_reference_mib": 1.47,
+  "reference_images_total_mib": 15.76,
+  "runtime_assets_changed": true,
+  "application_rebuilt": true,
+  "source_game_smoke": "PASS",
+  "complete_coast_paths": 30,
+  "application_status": "Composition revision: five-map package and isolated startup passed"
+}

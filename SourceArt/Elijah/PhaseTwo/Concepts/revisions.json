@@ -1,0 +1,15 @@
+{
+  "tool": "built-in image_gen",
+  "versions": [
+    {
+      "file": "Doctor_PhaseTwo_v2.png",
+      "prompt": "Use case: precise-object-edit.\nEdit target: the supplied second-phase full-body transparent portrait of the clearly adult 25-year-old The Doctor.\nChange ONLY two details:\n1. His black rectangular glasses are visibly battle-damaged: one lens has a few readable fine cracks and a small chipped outer corner; the nearby frame is slightly bent. Keep both lenses and the recognizable glasses on his face. No floating glass shards, blood or facial injuries.\n2. Add a natural warm pink-red blush across both cheeks and very lightly the bridge of the nose. Keep his same confident small smile and mature adult anime face, eyes, jaw and expression.\nKeep absolutely unchanged: hair, identity, adult body proportions, pose, matte low-poly shading, softly athletic body, opaque double-strap blue/gold underwear, black/gold torn cape, hands, bare feet, framing, square canvas and transparency. No new props, text, scenery, wounds or extra effects. Retain a clean genuine alpha edge without red/yellow fringe artifacts."
+    },
+    {
+      "file": "Doctor_PhaseTwo_v3.png",
+      "prompt": "Edit the supplied full-body portrait of the clearly adult 25-year-old man. Preserve his identity, mature adult face and proportions, cheek blush, pose, hair, body, underwear, cape, bare feet, square framing and all colors exactly.\nMake the broken eyeglasses READABLE even at full-body portrait scale. The lens on the LEFT SIDE OF THE IMAGE must have a clear large jagged diagonal fracture, a small missing triangular piece at its outer upper corner, and that half of the black frame bent slightly downward. Use a few pale opaque fracture lines, not a faint transparent scratch. The other lens remains intact, so his eyes and face stay readable. Keep the glasses on his nose. No injury, blood or shards in the air.\nDo not add or remove any clothing, props, body features, text or effects. Matte low-poly game rendering, warm blush and same confident smile. Genuine transparent background with clean alpha edges."
+    }
+  ],
+  "current": "Doctor_PhaseTwo_v3.png",
+  "status": "Awaiting user review; not a runtime asset"
+}

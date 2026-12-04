@@ -1,0 +1,215 @@
+{
+  "policy": "Moonlit Ruins only; all other catalog types caught; Elijah uncaught; exactly 30% while eligible",
+  "regions": {
+    "L_ShorePrototype": {
+      "region": "Shore",
+      "samples_per_case": 50000,
+      "catalog_types": 15,
+      "cases": {
+        "missing_other": {
+          "boost_condition": false,
+          "caught_type_count": 13,
+          "fractions": {
+            "BeachTourist": 0.2648,
+            "Farmer": 0.10964,
+            "Worker": 0.0616,
+            "AnimatedWoman": 0.26284,
+            "BusinessMan": 0.03954,
+            "Photographer": 0,
+            "Lifeguard": 0.10874,
+            "DeliveryRider": 0.06162,
+            "SurfInstructor": 0.0411,
+            "Diver": 0.05012,
+            "Elijah": 0,
+            "RelicSurveyor": 0,
+            "MoonCurator": 0,
+            "AstralNavigator": 0,
+            "TideOracle": 0
+          }
+        },
+        "ready": {
+          "boost_condition": false,
+          "caught_type_count": 14,
+          "fractions": {
+            "BeachTourist": 0.2656,
+            "Farmer": 0.10636,
+            "Worker": 0.06328,
+            "AnimatedWoman": 0.26478,
+            "BusinessMan": 0.04028,
+            "Photographer": 0,
+            "Lifeguard": 0.10738,
+            "DeliveryRider": 0.06002,
+            "SurfInstructor": 0.04128,
+            "Diver": 0.05102,
+            "Elijah": 0,
+            "RelicSurveyor": 0,
+            "MoonCurator": 0,
+            "AstralNavigator": 0,
+            "TideOracle": 0
+          }
+        },
+        "already_caught": {
+          "boost_condition": false,
+          "caught_type_count": 15,
+          "fractions": {
+            "BeachTourist": 0.26508,
+            "Farmer": 0.10638,
+            "Worker": 0.05976,
+            "AnimatedWoman": 0.27064,
+            "BusinessMan": 0.0419,
+            "Photographer": 0,
+            "Lifeguard": 0.10558,
+            "DeliveryRider": 0.06108,
+            "SurfInstructor": 0.04078,
+            "Diver": 0.0488,
+            "Elijah": 0,
+            "RelicSurveyor": 0,
+            "MoonCurator": 0,
+            "AstralNavigator": 0,
+            "TideOracle": 0
+          }
+        }
+      }
+    },
+    "L_ScenicCove": {
+      "region": "ScenicCove",
+      "samples_per_case": 50000,
+      "catalog_types": 15,
+      "cases": {
+        "missing_other": {
+          "boost_condition": false,
+          "caught_type_count": 13,
+          "fractions": {
+            "BeachTourist": 0.13928,
+            "Farmer": 0.088,
+            "Worker": 0.1001,
+            "AnimatedWoman": 0.13994,
+            "BusinessMan": 0.08836,
+            "Photographer": 0,
+            "Lifeguard": 0.08248,
+            "DeliveryRider": 0.10318,
+            "SurfInstructor": 0.09008,
+            "Diver": 0.15424,
+            "Elijah": 0.01434,
+            "RelicSurveyor": 0,
+            "MoonCurator": 0,
+            "AstralNavigator": 0,
+            "TideOracle": 0
+          }
+        },
+        "ready": {
+          "boost_condition": false,
+          "caught_type_count": 14,
+          "fractions": {
+            "BeachTourist": 0.14058,
+            "Farmer": 0.0833,
+            "Worker": 0.09986,
+            "AnimatedWoman": 0.13924,
+            "BusinessMan": 0.09044,
+            "Photographer": 0,
+            "Lifeguard": 0.08482,
+            "DeliveryRider": 0.10062,
+            "SurfInstructor": 0.0921,
+            "Diver": 0.15338,
+            "Elijah": 0.01566,
+            "RelicSurveyor": 0,
+            "MoonCurator": 0,
+            "AstralNavigator": 0,
+            "TideOracle": 0
+          }
+        },
+        "already_caught": {
+          "boost_condition": false,
+          "caught_type_count": 15,
+          "fractions": {
+            "BeachTourist": 0.14132,
+            "Farmer": 0.08752,
+            "Worker": 0.10232,
+            "AnimatedWoman": 0.14252,
+            "BusinessMan": 0.09334,
+            "Photographer": 0,
+            "Lifeguard": 0.08534,
+            "DeliveryRider": 0.10232,
+            "SurfInstructor": 0.09018,
+            "Diver": 0.15514,
+            "Elijah": 0,
+            "RelicSurveyor": 0,
+            "MoonCurator": 0,
+            "AstralNavigator": 0,
+            "TideOracle": 0
+          }
+        }
+      }
+    },
+    "L_MoonlitRuins": {
+      "region": "MoonlitRuins",
+      "samples_per_case": 50000,
+      "catalog_types": 15,
+      "cases": {
+        "missing_other": {
+          "boost_condition": false,
+          "caught_type_count": 13,
+          "fractions": {
+            "BeachTourist": 0.04796,
+            "Farmer": 0.06192,
+            "Worker": 0.07734,
+            "AnimatedWoman": 0.0492,
+            "BusinessMan": 0.09344,
+            "Photographer": 0.08032,
+            "Lifeguard": 0.05972,
+            "DeliveryRider": 0.07708,
+            "SurfInstructor": 0.09274,
+            "Diver": 0.07976,
+            "Elijah": 0.01594,
+            "RelicSurveyor": 0.07712,
+            "MoonCurator": 0.09334,
+            "AstralNavigator": 0.0795,
+            "TideOracle": 0.01462
+          }
+        },
+        "ready": {
+          "boost_condition": true,
+          "caught_type_count": 14,
+          "fractions": {
+            "BeachTourist": 0.03492,
+            "Farmer": 0.04086,
+            "Worker": 0.0565,
+            "AnimatedWoman": 0.03458,
+            "BusinessMan": 0.06516,
+            "Photographer": 0.05584,
+            "Lifeguard": 0.04096,
+            "DeliveryRider": 0.05494,
+            "SurfInstructor": 0.06582,
+            "Diver": 0.05482,
+            "Elijah": 0.29788,
+            "RelicSurveyor": 0.0549,
+            "MoonCurator": 0.06526,
+            "AstralNavigator": 0.05622,
+            "TideOracle": 0.02134
+          }
+        },
+        "already_caught": {
+          "boost_condition": false,
+          "caught_type_count": 15,
+          "fractions": {
+            "BeachTourist": 0.05114,
+            "Farmer": 0.06018,
+            "Worker": 0.0755,
+            "AnimatedWoman": 0.05014,
+            "BusinessMan": 0.09224,
+            "Photographer": 0.07912,
+            "Lifeguard": 0.06038,
+            "DeliveryRider": 0.076,
+            "SurfInstructor": 0.09472,
+            "Diver": 0.07894,
+            "Elijah": 0.01488,
+            "RelicSurveyor": 0.0763,
+            "MoonCurator": 0.09376,
+            "AstralNavigator": 0.08126,
+            "TideOracle": 0.01544
+          }
+        }
+      }
+    }
+  }
+}

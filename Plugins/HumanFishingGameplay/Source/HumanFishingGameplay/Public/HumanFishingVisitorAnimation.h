@@ -26,6 +26,7 @@ public:
     virtual void NativeUpdateAnimation(float DeltaSeconds) override;
     virtual void NativePostEvaluateAnimation() override;
     void SetPreviewWalkSpeed(float Speed) { PreviewWalkSpeed=Speed; }
+    void SetDoctorPhaseTwo(bool Value){bDoctorPhaseTwo=Value;}
 
 protected:
     UPROPERTY(Transient)
@@ -61,6 +62,9 @@ private:
     TWeakObjectPtr<USkeletalMesh> ArmMesh;
     int32 ChestIndex=INDEX_NONE;
     bool bOracleArms=false;
+    bool bWindCape=false;
+    bool bDoctorPhaseTwo=false;
+    float LastCapeMotion=-1.f;
     float ArmTime=0.f,ArmActionWeight=0.f;
     UPROPERTY(Transient)
     TObjectPtr<UAnimSequence> ProfileIdle;

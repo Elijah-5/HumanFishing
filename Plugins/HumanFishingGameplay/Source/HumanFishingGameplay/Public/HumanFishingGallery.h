@@ -11,6 +11,7 @@ class USkeletalMeshComponent;
 class UHumanFishingGalleryMenu;
 class UNiagaraComponent;
 class UDirectionalLightComponent;
+class UPointLightComponent;
 class UStaticMeshComponent;
 struct FHumanFishingGalleryVisual
 {
@@ -41,6 +42,7 @@ private:
     TArray<FHumanFishingGalleryVisual> SlotVisuals;
     TArray<TWeakObjectPtr<UNiagaraComponent>> Particles;
     TArray<TWeakObjectPtr<UDirectionalLightComponent>> FillLights;
+    TArray<TWeakObjectPtr<UPointLightComponent>> PearlLights;
     TArray<TWeakObjectPtr<UStaticMeshComponent>> TrimMeshes,RoomMeshes;
     bool bInputEnabled=false;
     UPROPERTY(Transient) TArray<TObjectPtr<UActorComponent>> Generated;

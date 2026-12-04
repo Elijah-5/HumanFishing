@@ -29,6 +29,10 @@ void UHumanFishingVisitorAnimation::InitializeLocomotion(UAnimSequence* Idle)
 void UHumanFishingVisitorAnimation::Configure(const FHumanFishingCatchType* Profile)
 {
     bOracleArms=Profile && Profile->bAnimatedOracleArms;
+    bWindCape=Profile && Profile->bAnimatedCape;
+    LastCapeMotion=-1.f;
+    bDoctorPhaseTwo=false;
+    if(bWindCape)if(auto* Component=GetSkelMeshComponent())Component->SetBoundsScale(1.15f);
     ProfileIdle = Profile ? Profile->IdleAnimation.Get() : nullptr;
     ActiveIdle = ProfileIdle ? ProfileIdle.Get() : StandingIdle.Get();
     Struggle = Profile ? Profile->StruggleAnimation.Get() : nullptr;
@@ -90,7 +94,7 @@ void UHumanFishingVisitorAnimation::NativeUpdateAnimation(float DeltaSeconds)
     }
 
     const APawn* Pawn = TryGetPawnOwner();
-    if (!Pawn)
+    if (!Pawn && PreviewWalkSpeed<0)
     {
         return;
     }
@@ -101,6 +105,12 @@ void UHumanFishingVisitorAnimation::NativeUpdateAnimation(float DeltaSeconds)
     WalkRate = Speed > 8.f ? FMath::Clamp(Speed / 160.f, 0.f, 1.35f) : 0.f;
     WalkBlendProgress = FMath::FInterpConstantTo(WalkBlendProgress, Target, FMath::Min(DeltaSeconds, .05f), 1.f / BlendTime);
     WalkBlendWeight = FMath::SmoothStep(0.f, 1.f, WalkBlendProgress);
+    if(bWindCape)
+    {
+        const float Motion=.75f+.55f*WalkBlendWeight+.25f*ArmActionWeight;
+        if(FMath::Abs(Motion-LastCapeMotion)>.015f)if(auto* Component=GetSkelMeshComponent())
+        {Component->SetScalarParameterValueOnMaterials(TEXT("CapeMotion"),Motion);LastCapeMotion=Motion;}
+    }
 }
 
 void UHumanFishingVisitorAnimation::NativePostEvaluateAnimation()
@@ -133,11 +143,83 @@ void UHumanFishingVisitorAnimation::NativePostEvaluateAnimation()
     }
     auto& Pose=Component->GetEditableComponentSpaceTransforms();
     if(!Pose.IsValidIndex(ChestIndex))return;
+    if(bDoctorPhaseTwo)
+    {
+        // Keep the fitted stance. Rotate existing joint branches without
+        // inheriting the template character's arm/hip translations.
+        for(int32 B=0;B<Pose.Num();++B)Pose[B]=ReferenceCS[B];
+        auto InBranch=[&](int32 B,int32 Root)
+        {if(B==Root)return true;for(int32 P=Skeleton.GetParentIndex(B);P!=INDEX_NONE;P=Skeleton.GetParentIndex(P))if(P==Root)return true;return false;};
+        auto RotateBranch=[&](int32 Root,const FVector& Axis,float Degrees)
+        {
+            if(!Pose.IsValidIndex(Root))return;
+            const FVector At=Pose[Root].GetLocation();const FQuat Rotation(Axis,FMath::DegreesToRadians(Degrees));
+            for(int32 B=0;B<Pose.Num();++B)if(InBranch(B,Root))
+            {Pose[B].SetLocation(At+Rotation.RotateVector(Pose[B].GetLocation()-At));Pose[B].SetRotation((Rotation*Pose[B].GetRotation()).GetNormalized());}
+        };
+        const int32 Left=Skeleton.FindBoneIndex(TEXT("UpperLeg_L")),Right=Skeleton.FindBoneIndex(TEXT("UpperLeg_R"));
+        if(Pose.IsValidIndex(Left) && Pose.IsValidIndex(Right))
+        {
+            const FVector Across=(ReferenceCS[Left].GetLocation()-ReferenceCS[Right].GetLocation()).GetSafeNormal();
+            const float Cycle=ArmTime*(2.f+WalkBlendWeight*3.f);
+            for(const TCHAR* Side:{TEXT("L"),TEXT("R")})
+            {
+                const float Swing=FMath::Sin(Cycle+(Side[0]=='L'?0.f:PI));
+                RotateBranch(Skeleton.FindBoneIndex(FName(FString(TEXT("UpperLeg_"))+Side)),Across,(11.f*WalkBlendWeight+1.5f*ArmActionWeight)*Swing);
+                RotateBranch(Skeleton.FindBoneIndex(FName(FString(TEXT("LowerLeg_"))+Side)),Across,-(7.f*WalkBlendWeight+ArmActionWeight)*FMath::Max(0.f,Swing));
+            }
+        }
+        const FVector Pivot=Pose[ChestIndex].GetLocation();
+        const float Roll=2.f+WalkBlendWeight+1.5f*ArmActionWeight;
+        const FQuat Lean(FVector::ForwardVector,FMath::DegreesToRadians(Roll*FMath::Sin(ArmTime*(.8f+ArmActionWeight*.6f))));
+        for(int32 B=0;B<Skeleton.GetNum();++B)
+        {
+            bool Upper=B==ChestIndex;
+            for(int32 P=Skeleton.GetParentIndex(B);P!=INDEX_NONE && !Upper;P=Skeleton.GetParentIndex(P))Upper=P==ChestIndex;
+            if(Upper){Pose[B].SetLocation(Pivot+Lean.RotateVector(Pose[B].GetLocation()-Pivot));Pose[B].SetRotation((Lean*Pose[B].GetRotation()).GetNormalized());}
+        }
+    }
+
     const FQuat ChestRotation=Pose[ChestIndex].GetRotation()*ReferenceCS[ChestIndex].GetRotation().Inverse();
     auto FollowChest=[&](const FVector& P){return Pose[ChestIndex].TransformPosition(ReferenceCS[ChestIndex].InverseTransformPosition(P));};
+    // Doctor's sculpted neck/face must retain the approved rigid silhouette.
+    // Legacy idle clips were authored for a different head and neck length.
+    if(bWindCape)
+    {
+        for(int32 Index=0;Index<Skeleton.GetNum();++Index)
+        {
+            const FName Name=Skeleton.GetBoneName(Index);
+            if(Name==TEXT("Neck") || Name==TEXT("Head") || Name==TEXT("Head_end"))
+                Pose[Index]=ReferenceCS[Index].GetRelativeTransform(ReferenceCS[ChestIndex])*Pose[ChestIndex];
+        }
+        const int32 Head=Skeleton.FindBoneIndex(TEXT("Head")),Tip=Skeleton.FindBoneIndex(TEXT("Head_end"));
+        if(Pose.IsValidIndex(Head))
+        {
+            const FQuat Turn(ChestRotation.RotateVector(FVector::UpVector),FMath::DegreesToRadians(2.5f*FMath::Sin(ArmTime*.47f)));
+            const FQuat Nod(ChestRotation.RotateVector(FVector::ForwardVector),FMath::DegreesToRadians(1.2f*FMath::Sin(ArmTime*.73f+.8f)));
+            Pose[Head].SetRotation((Turn*Nod*Pose[Head].GetRotation()).GetNormalized());
+            if(Pose.IsValidIndex(Tip))Pose[Tip]=ReferenceCS[Tip].GetRelativeTransform(ReferenceCS[Head])*Pose[Head];
+        }
+    }
     for(const auto& Arm:ArmBindings)
     {
         if(!Pose.IsValidIndex(Arm.Wrist))continue;
+        if(bDoctorPhaseTwo)
+        {
+            // Keep the authored elbow/wrist frame; the hand-on-hip side uses
+            // a smaller arc so it stays close to the waist.
+            const FVector Pivot=Pose[Arm.Upper].GetLocation();
+            const float SideScale=Arm.Side>0.f?.28f:1.f;
+            const float Degrees=FMath::Sin(ArmTime*(1.1f+WalkBlendWeight*2.f+ArmActionWeight*.7f)+Arm.Side)*(2.f+WalkBlendWeight*3.5f+ArmActionWeight*4.5f)*SideScale;
+            const FQuat Rotation(ChestRotation.RotateVector(FVector::ForwardVector),FMath::DegreesToRadians(Degrees));
+            for(int32 B=0;B<Skeleton.GetNum();++B)
+            {
+                bool InArm=B==Arm.Upper;
+                for(int32 P=Skeleton.GetParentIndex(B);P!=INDEX_NONE && !InArm;P=Skeleton.GetParentIndex(P))InArm=P==Arm.Upper;
+                if(InArm){Pose[B].SetLocation(Pivot+Rotation.RotateVector(Pose[B].GetLocation()-Pivot));Pose[B].SetRotation((Rotation*Pose[B].GetRotation()).GetNormalized());}
+            }
+            continue;
+        }
         const FVector RefShoulder=ReferenceCS[Arm.Upper].GetLocation();
         const FVector RefElbow=ReferenceCS[Arm.Lower].GetLocation();
         const FVector RefHand=ReferenceCS[Arm.Wrist].GetLocation();

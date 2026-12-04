@@ -1,0 +1,68 @@
+{
+  "name": "MoonColonnade",
+  "source_archive": "/Users/linjingyang/Downloads/Meshy_AI_Azure_Keystone_Arch_20261204_texture.zip",
+  "source_sha256": "f5418789995b399e8c427972c03a539389c6823524a002aeb46adb97367b13f7",
+  "triangles": 2350,
+  "dimensions_m": [
+    3.3975143432617188,
+    0.8130804300308228,
+    3.5999999046325684
+  ],
+  "textures": [
+    1024,
+    1024
+  ],
+  "uv_preserved": true,
+  "normal_map_used": false,
+  "roughness_min": 0.68,
+  "metallic_max": 0.2,
+  "collision_hulls": [
+    {
+      "name": "UCX_SM_MoonColonnade_00",
+      "min": [
+        -1.6350510120391846,
+        -0.3736376464366913,
+        0.0
+      ],
+      "max": [
+        -0.8711459636688232,
+        0.37397560477256775,
+        2.7360000610351562
+      ]
+    },
+    {
+      "name": "UCX_SM_MoonColonnade_01",
+      "min": [
+        0.8700776696205139,
+        -0.3749614953994751,
+        0.0
+      ],
+      "max": [
+        1.6344997882843018,
+        0.3758784234523773,
+        2.7360000610351562
+      ]
+    },
+    {
+      "name": "UCX_SM_MoonColonnade_02",
+      "min": [
+        -1.6987571716308594,
+        -0.4065402150154114,
+        3.0959999561309814
+      ],
+      "max": [
+        1.6987571716308594,
+        0.4065402150154114,
+        3.5999999046325684
+      ]
+    }
+  ],
+  "license": "User-supplied Meshy model; no CC0 claim",
+  "files": {
+    "T_MoonColonnade_ORM.png": 579203,
+    "SM_MoonColonnade.fbx": 109276,
+    "MoonColonnade.blend": 642269,
+    "MoonColonnade.glb": 1650064,
+    "T_MoonColonnade_BaseColor.png": 993141
+  }
+}
