@@ -338,11 +338,20 @@ The [UI art set and prompts](docs/ui-assets.md) document the generated ocean the
 
 ![Shipwreck and coral landmarks on the Cove side of the ocean](docs/media/ocean-wreck.png)
 
-Scenic Cove now has a **1800×6000-unit** beach, twice its former area, with a reef
-bay, central viewing beach and wooden promenade. Its six-visitor cap and 10–16s
-arrival interval are unchanged. **Moonlit Ruins** is a separate **3600×6000-unit**
-moonlit beach with an entry shallows, moon-disc plaza and broken-column garden.
-Six visitors arrive in a short opening wave; later arrivals take 8–12s, up to 12.
+Scenic Cove has a **1800×6000-unit** beach, twice its former area, with a reef
+bay, central viewing beach and wooden promenade. **Moonlit Ruins** is a separate
+**3600×6000-unit** moonlit beach with entry shallows, a moon-disc plaza and
+broken-column garden. Population increases as you explore:
+
+| Area | Visitor cap | Opening target | Arrival interval |
+| --- | ---: | ---: | --- |
+| Original Shore | 8 | Existing placed visitor | 10–16 seconds |
+| Scenic Cove | 12 | 8 | 7–10 seconds |
+| Moonlit Ruins | 18 | 12 | 4–7 seconds |
+
+Opening waves count existing visitors and spread along the expanded coast.
+Blocked entries retry promptly without rerolling the selected rarity during
+that attempt. The rarity tables and unlock requirements below are unchanged.
 
 | Rarity | Scenic Cove | Moonlit Ruins |
 | --- | ---: | ---: |

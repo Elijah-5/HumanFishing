@@ -83,8 +83,8 @@ for name in ['L_ScenicCove','L_MoonlitRuins']:
   if isinstance(a,unreal.PlayerStart):a.set_actor_location(unreal.Vector(-600,0,-150),False,False)
   if isinstance(a,unreal.HumanFishingBeachCrowd):
    a.set_editor_property('spawn_region','MoonlitRuins' if moon else 'ScenicCove');a.set_editor_property('ignore_catch_requirements',moon)
-   a.set_editor_property('allow_unique_visitor_recapture',moon);a.set_editor_property('max_pedestrians',12 if moon else 6)
-   a.set_editor_property('initial_visitors',6 if moon else 0);a.set_editor_property('spawn_interval_min',8 if moon else 10);a.set_editor_property('spawn_interval_max',12 if moon else 16)
+   a.set_editor_property('allow_unique_visitor_recapture',moon);a.set_editor_property('max_pedestrians',18 if moon else 12)
+   a.set_editor_property('initial_visitors',12 if moon else 8);a.set_editor_property('spawn_interval_min',4 if moon else 7);a.set_editor_property('spawn_interval_max',7 if moon else 10)
    weights=[100,120,230,280,240,30] if moon else [280,170,200,180,155,15]
    a.set_editor_property('spawn_weight_overrides',{rarity:weights[i] for i,rarity in enumerate([unreal.HumanFishingRarity.WHITE,unreal.HumanFishingRarity.GREEN,unreal.HumanFishingRarity.BLUE,unreal.HumanFishingRarity.PURPLE,unreal.HumanFishingRarity.GOLD,unreal.HumanFishingRarity.RED])})
   if isinstance(a,unreal.DirectionalLight):

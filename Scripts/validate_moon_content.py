@@ -20,7 +20,7 @@ for name in ['RelicSurveyor','MoonCurator','AstralNavigator','TideOracle']:
   for x,y in zip(a[3].split('|')[1:],b[3].split('|')[1:]):
    assert all(abs(float(i)-float(j))<.001 for i,j in zip(x.split(','),y.split(','))),name+' animation-axis mismatch'
  results[name]=dict(mesh=mesh.get_path_name(),portrait=portrait.get_path_name(),regions=['MoonlitRuins'])
-for name,weights,cap in [('L_ScenicCove',[280,170,200,180,155,15],6),('L_MoonlitRuins',[100,120,230,280,240,30],12)]:
+for name,weights,cap in [('L_ScenicCove',[280,170,200,180,155,15],12),('L_MoonlitRuins',[100,120,230,280,240,30],18)]:
  assert levels.load_level('/Game/HumanFishing/Maps/'+name)
  crowd=next(a for a in actors.get_all_level_actors() if isinstance(a,unreal.HumanFishingBeachCrowd))
  table=crowd.get_editor_property('spawn_weight_overrides')

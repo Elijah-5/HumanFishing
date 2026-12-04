@@ -11,8 +11,16 @@ The moon gate uses two hinged mesh leaves and a matching crescent key emblem.
 
 | Beach | Sand dimensions | Population | Arrivals | Landmarks |
 | --- | --- | --- | --- | --- |
-| Scenic Cove | 1800×6000 UE units | 6 | 10–16 seconds | Entry reef bay, central viewing sand, far wooden promenade |
-| Moonlit Ruins | 3600×6000 UE units | 12 | 8–12 seconds; opening wave of 6 | Entry shallows, moon-disc plaza, broken-column garden |
+| Original Shore | 1800×3000 UE units | 8 | 10–16 seconds; existing placed visitor | Original fishing shore |
+| Scenic Cove | 1800×6000 UE units | 12 | 7–10 seconds; opening target 8 | Entry reef bay, central viewing sand, far wooden promenade |
+| Moonlit Ruins | 3600×6000 UE units | 18 | 4–7 seconds; opening target 12 | Entry shallows, moon-disc plaza, broken-column garden |
+
+The expanded beaches have increasing population caps, faster arrivals and a
+short opening wave. The wave fills to its target, counting placed visitors,
+and spreads its visitors along the coast. A blocked entry retries alternate
+positions for the same selected type, then retries after one second if needed,
+instead of losing an entire arrival interval. Rarity weights, capture gates,
+visitor lifetimes and unique-visitor restrictions are independent of this tuning.
 
 Architecture stays behind the visitor route; the fishing edge is continuous.
 Selected Castle Kit props share a small palette and matte materials. Soft blue

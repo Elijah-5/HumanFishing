@@ -1,5 +1,33 @@
 # Validation — 20 November 2026
 
+## Progressive beach population — 4 December 2026
+
+The actual maps previously had caps of **8 / 6 / 12** for the original shore,
+Scenic Cove and Moonlit Ruins. Cove also had no opening top-up despite its
+expanded coastline. The revised caps are **8 / 12 / 18**, with Cove/Ruins opening
+targets of **8 / 12** and arrival intervals **7–10 / 4–7 seconds**. The original
+shore stays at its authored 8-person cap and 10–16-second interval. Rarity,
+capture thresholds, unique-visitor policy and visit durations are unchanged.
+
+The updated source compiles. A real Standalone three-map fixture passed with
+an isolated fresh profile and no developer spawns, modified spawn intervals or
+capture grants. It observes 50 game seconds per map at 2× world time dilation:
+
+| Observation | Original shore | Scenic Cove | Moonlit Ruins |
+| --- | ---: | ---: | ---: |
+| Opening sample | 1 | 8 | 12 |
+| After 50 observed game seconds | 6 | 12 | 18 |
+| Cap | 8 | 12 | 18 |
+
+Both samples satisfy **Shore < Cove < Ruins**, and no live count exceeded its
+cap. This is a short population regression, not a long-session balance study.
+The updated five-map Mac cook/package and isolated startup also pass, with
+0 cook errors and 0 warnings; the current Mac app contains these map settings.
+Reproduce with `python3 Scripts/validate_project.py smoke --population`.
+`Scripts/tune_beach_population.py` changes only the authored crowd settings;
+it does not regenerate map scenery. The opening wave uses coastline bands,
+and failed entries try alternate positions before a one-second retry.
+
 ## Compact backpack HUD — 3 December 2026
 
 The read-only lower-left occupancy preview compiles and the five-map Mac

@@ -332,22 +332,34 @@ void AHumanFishingBeachCrowd::Tick(float DeltaSeconds)
             const bool bNorth = RepeatedSide >= 2 ? !bLastSpawnNorth : FMath::RandBool();
             const bool bInitial = InitialVisitorsRemaining > 0;
             const FName Type=ChooseType();bool bSpawned=false;
-            // Decorations may cover a projected point. The opening wave retries
-            // locations for the same rolled visitor, without rerolling rarity.
-            for(int32 Attempt=0;Attempt<(bInitial?4:1) && !bSpawned;++Attempt)
+            // Retry another position/entry for the same rolled visitor. A prop
+            // blocking one entry must not discard a whole arrival interval.
+            bool bSpawnNorth=bNorth;
+            for(int32 Attempt=0;Attempt<4 && !bSpawned;++Attempt)
             {
-                FVector Point = SidePoint(bNorth);
-                if (bInitial) Point.Y = FMath::FRandRange(BeachBounds.Min.Y + 200., BeachBounds.Max.Y - 200.);
-                bSpawned=SpawnVisitor(Now,bNorth,Type,Point,bInitial);
+                bSpawnNorth=Attempt<2?bNorth:!bNorth;
+                FVector Point = SidePoint(bSpawnNorth);
+                if (bInitial)
+                {
+                    // Spread the opening wave along the expanded coast instead
+                    // of occasionally rolling every visitor at one remote end.
+                    const int32 Target=FMath::Clamp(InitialVisitors,1,MaxPedestrians);
+                    const int32 Index=Target-InitialVisitorsRemaining;
+                    const double Band=(BeachBounds.GetSize().Y-400.)/Target;
+                    Point.Y=BeachBounds.Min.Y+200.+Band*(Index+FMath::FRandRange(.15f,.85f));
+                }
+                bSpawned=SpawnVisitor(Now,bSpawnNorth,Type,Point,bInitial);
             }
             if (bSpawned)
             {
                 if (bInitial) --InitialVisitorsRemaining;
-                RepeatedSide = RepeatedSide > 0 && bNorth == bLastSpawnNorth ? RepeatedSide + 1 : 1;
-                bLastSpawnNorth = bNorth;
+                RepeatedSide = RepeatedSide > 0 && bSpawnNorth == bLastSpawnNorth ? RepeatedSide + 1 : 1;
+                bLastSpawnNorth = bSpawnNorth;
             }
+            QueueSpawn(Now);
+            if(!bSpawned)SpawnAt=Now+1.;
         }
-        QueueSpawn(Now);
+        else QueueSpawn(Now);
     }
 }
 

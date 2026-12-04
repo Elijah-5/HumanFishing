@@ -6,6 +6,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "GameFramework/WorldSettings.h"
 #include "EngineUtils.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -75,6 +76,10 @@ struct FStandaloneValidation
     bool bGallery=FParse::Param(FCommandLine::Get(),TEXT("HFGallerySmoke"));
     bool bOnboarding=FParse::Param(FCommandLine::Get(),TEXT("HFOnboardingSmoke"));
     bool bNet=FParse::Param(FCommandLine::Get(),TEXT("HFNetSmoke"));
+    bool bPopulation=FParse::Param(FCommandLine::Get(),TEXT("HFPopulationSmoke"));
+    double PopulationStarted=-1.;
+    int32 PopulationOpening[3]={},PopulationSteady[3]={};
+    bool bPopulationOpeningRecorded=false;
     FVector NetLanding;
     int32 NetCatchSounds=0;
     bool bNetHookChecked=false;
@@ -349,6 +354,38 @@ struct FStandaloneValidation
         auto* Save=W->GetGameInstance()->GetSubsystem<UHumanFishingSaveSubsystem>();
         const FName Level(*UGameplayStatics::GetCurrentLevelName(W));
         if (!PC || !I || !Save) return true;
+        if(bPopulation)
+        {
+            if(Step==0){Check(Save->StartSlot(W,0,true),TEXT("Create isolated population slot"));++Step;Next=Now+3.;return true;}
+            const FName Maps[]={Save->ShoreLevel,Save->CoveLevel,Save->MoonlitRuinsLevel};const int32 Region=Step-1;
+            if(Level!=Maps[Region])return true;
+            AHumanFishingBeachCrowd* Crowd=nullptr;for(TActorIterator<AHumanFishingBeachCrowd> It(W);It;++It)Crowd=*It;
+            if(!Crowd){Check(false,TEXT("Population map has a crowd director"));Finish();return false;}
+            int32 Count=0;for(TActorIterator<ACharacter> It(W,Crowd->PedestrianClass);It;++It)if(!It->IsActorBeingDestroyed())++Count;
+            if(PopulationStarted<0.)
+            {
+                const int32 Caps[]={8,12,18},Opening[]={0,8,12};const float Low[]={10,7,4},High[]={16,10,7};
+                Check(Crowd->MaxPedestrians==Caps[Region] && Crowd->InitialVisitors==Opening[Region] && Crowd->SpawnIntervalMin==Low[Region] && Crowd->SpawnIntervalMax==High[Region],TEXT("Actual map uses progressive population settings"));
+                PopulationStarted=W->GetTimeSeconds();W->GetWorldSettings()->SetTimeDilation(2.f);
+            }
+            const double Elapsed=W->GetTimeSeconds()-PopulationStarted;
+            if(Elapsed>=5. && !bPopulationOpeningRecorded)
+            {
+                PopulationOpening[Region]=Count;bPopulationOpeningRecorded=true;
+                if(Region>0)Check(Count>=Crowd->InitialVisitors,TEXT("Opening wave actually reaches its target"));
+                UE_LOG(LogTemp,Display,TEXT("HF_POPULATION_OPENING %s %d"),*Level.ToString(),Count);
+            }
+            Check(Count<=Crowd->MaxPedestrians,TEXT("Live population stays below its cap"));
+            if(Elapsed<50.){Next=Now+1.;return true;}
+            PopulationSteady[Region]=Count;W->GetWorldSettings()->SetTimeDilation(1.f);
+            UE_LOG(LogTemp,Display,TEXT("HF_POPULATION_STEADY %s %d"),*Level.ToString(),Count);
+            if(Region<2)
+            {PopulationStarted=-1.;bPopulationOpeningRecorded=false;++Step;UGameplayStatics::OpenLevel(W,Maps[Region+1]);Next=Now+3.;return true;}
+            Check(PopulationOpening[0]<PopulationOpening[1] && PopulationOpening[1]<PopulationOpening[2],TEXT("Opening population: Shore < Cove < Ruins"));
+            Check(PopulationSteady[0]<PopulationSteady[1] && PopulationSteady[1]<PopulationSteady[2],TEXT("Observed arrivals: Shore < Cove < Ruins"));
+            const FString Report=FString::Printf(TEXT("{\"opening\":[%d,%d,%d],\"after_50_game_seconds\":[%d,%d,%d],\"caps\":[8,12,18]}"),PopulationOpening[0],PopulationOpening[1],PopulationOpening[2],PopulationSteady[0],PopulationSteady[1],PopulationSteady[2]);
+            FFileHelper::SaveStringToFile(Report,*(FPaths::ProjectSavedDir()/TEXT("Validation/BeachPopulationRuntime.json")));Finish();return false;
+        }
         if(bNet)
         {
             if(Step>0 && (!UI || Level!=Save->ShoreLevel))return true;
@@ -911,11 +948,11 @@ struct FStandaloneValidation
             case 5:
                 for(TActorIterator<AHumanFishingBeachCrowd> C(W);C;++C)
                 {
-                    Check(C->MaxPedestrians==12 && C->bIgnoreCatchRequirements && C->bAllowUniqueVisitorRecapture,TEXT("Moon population policy is configured"));
+                    Check(C->MaxPedestrians==18 && C->bIgnoreCatchRequirements && C->bAllowUniqueVisitorRecapture,TEXT("Moon population policy is configured"));
                     const auto Bounds=C->Beach->GetComponentsBoundingBox().GetSize();
                     Check(FMath::IsNearlyEqual(Bounds.X,3600.,1.) && FMath::IsNearlyEqual(Bounds.Y,6000.,1.),TEXT("Moon beach is 3600 by 6000"));
                     int32 Count=0;for(TActorIterator<ACharacter> P(W,C->PedestrianClass);P;++P)++Count;
-                    Check(Count>=6 && Count<=12,TEXT("Initial population arrives within the crowd cap"));
+                    Check(Count>=12 && Count<=18,TEXT("Initial population arrives within the crowd cap"));
                 }
                 Check(I->GetLifetimeCatchCount()==0,TEXT("All moon rarities are available before any capture"));
                 Fish->SetActorLocation(FVector(-320,-450,-80));PC->SetControlRotation(FRotator(0,25,0));Screenshot(TEXT("MoonOverview1280"));Delay=6.;break;
