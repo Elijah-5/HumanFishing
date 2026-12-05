@@ -300,6 +300,13 @@ range, the shark gives chase and an alert appears at the top of the screen.
 A fuller backpack draws more attention: with every backpack cell in use,
 sharks notice the fish from 50% farther away and chase 25% faster.
 
+Chasing sharks don't just follow the fish: they read its heading and swim to
+where it is about to be, cutting off straight-line escapes. They look up to
+1.5 seconds ahead with an empty backpack and up to 3 seconds ahead with a full
+one. Sudden turns take the shark a moment to read, so dodging sideways at the
+last second is the best way to make it miss. Set **Intercept Target** to off
+under **Shark|Intercept** for a plain chase, or tune the lead time there.
+
 Each bite costs 25 HP and steals the most valuable catch in the backpack.
 Lifetime captures, Field Guide entries, and seaweed are kept. After a bite,
 the shark ignores the fish for a few seconds and the deep ocean stops healing
@@ -692,6 +699,7 @@ Open the console with the backtick key, below **Esc** on a US keyboard.
 | `hf.dev spawn <type>` | Spawn a visitor of the given catalog type on the beach near the fish. |
 | `hf.dev off` | Restore progress and the area from before the test. |
 | `hf.shark [distance]` | Spawn a test shark ahead of the fish (default 2000 units). Works in any level. |
+| `hf.SharkDebug 1` | Draw where each chasing shark is aiming: a red line and sphere at its intercept point, and a yellow line from the fish. `0` turns it off. |
 | `hf.give <type> [count]` | Add catches of a visitor type to the backpack. Run without arguments to list types. Works in any level. |
 | `hf.seaweed <amount>` | Set the seaweed balance. Works in any level. |
 | `hf.shop` | Open the shop directly for UI checks in a Development game. |

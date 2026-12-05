@@ -10,6 +10,7 @@
 #include "Animation/AnimSequence.h"
 #include "Misc/PackageName.h"
 #include "Components/StaticMeshComponent.h"
+#include "DrawDebugHelpers.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
@@ -28,6 +29,9 @@ constexpr float ReachedPatrolPoint = 200.f;
 constexpr float PatrolPointTimeout = 12.f;
 constexpr float MaxSwimPitch = 40.f;
 const FLinearColor SharkGrey(.32f, .38f, .44f);
+
+TAutoConsoleVariable<bool> CVarSharkDebug(TEXT("hf.SharkDebug"), false,
+    TEXT("Draw where each chasing shark is aiming: red to the intercept point, yellow from the fish."));
 
 UStaticMeshComponent* MakePart(AActor* Owner, USceneComponent* Parent, FName Name, UStaticMesh* Mesh,
     const FVector& Location, const FRotator& Rotation, const FVector& Scale)
@@ -158,6 +162,51 @@ float AHumanFishingShark::ScaleForLoad(float Base, float Load, float FullLoadBon
     return Base * (1.f + FMath::Clamp(Load, 0.f, 1.f) * FMath::Max(FullLoadBonus, 0.f));
 }
 
+FVector AHumanFishingShark::PredictIntercept(const FVector& SharkLocation, float SharkSpeed,
+    const FVector& TargetLocation, const FVector& TargetVelocity, float MaxLeadTime)
+{
+    if (!(MaxLeadTime > 0.f) || !(SharkSpeed > 0.f) || TargetVelocity.IsNearlyZero())
+    {
+        return TargetLocation;
+    }
+
+    // Find the earliest time t > 0 when the target, moving in a straight line, is exactly
+    // SharkSpeed * t away from the shark: |Offset + Velocity * t| = Speed * t.
+    const FVector Offset = TargetLocation - SharkLocation;
+    const double A = TargetVelocity.SizeSquared() - double(SharkSpeed) * SharkSpeed;
+    const double B = 2.0 * FVector::DotProduct(Offset, TargetVelocity);
+    const double C = Offset.SizeSquared();
+
+    double Time = -1.0;
+    if (FMath::Abs(A) < UE_KINDA_SMALL_NUMBER)
+    {
+        // Equal speeds: the equation is linear, and only a target coming closer can be met.
+        if (B < 0.0)
+        {
+            Time = -C / B;
+        }
+    }
+    else
+    {
+        const double Discriminant = B * B - 4.0 * A * C;
+        if (Discriminant >= 0.0)
+        {
+            const double Root = FMath::Sqrt(Discriminant);
+            const double First = (-B - Root) / (2.0 * A);
+            const double Second = (-B + Root) / (2.0 * A);
+            const double Earliest = FMath::Min(First, Second);
+            Time = Earliest > 0.0 ? Earliest : FMath::Max(First, Second);
+        }
+    }
+
+    // The target is too fast to meet: lead by roughly how long the shark needs to get there.
+    if (!(Time > 0.0))
+    {
+        Time = FMath::Sqrt(C) / SharkSpeed;
+    }
+    return TargetLocation + TargetVelocity * float(FMath::Min(Time, double(MaxLeadTime)));
+}
+
 FHumanFishingSharkRanges AHumanFishingShark::GetRanges(float Load) const
 {
     FHumanFishingSharkRanges Ranges;
@@ -254,10 +303,27 @@ void AHumanFishingShark::Tick(float DeltaSeconds)
         SetState(Next, UI);
     }
 
+    // Keep watching how the fish moves even before a chase, so the first intercept aim is already sensible.
+    TargetVelocityEstimate = Target
+        ? FMath::VInterpTo(TargetVelocityEstimate, Target->GetVelocity(), DeltaSeconds, InterceptReaction)
+        : FVector::ZeroVector;
+
     if (State == EHumanFishingSharkState::Chase && Target)
     {
-        SwimToward(ClampToSwimArea(Target->GetActorLocation()),
-            ScaleForLoad(ChaseSpeed, Load, FullLoadChaseSpeedBonus), ChaseTurnRate, DeltaSeconds);
+        const float Speed = ScaleForLoad(ChaseSpeed, Load, FullLoadChaseSpeedBonus);
+        // A heavier backpack makes the shark commit to cutting the fish off from farther ahead.
+        const float LeadTime = bInterceptTarget ? ScaleForLoad(InterceptLeadTime, Load, FullLoadInterceptBonus) : 0.f;
+        const FVector Aim = ClampToSwimArea(PredictIntercept(GetActorLocation(), Speed, Target->GetActorLocation(),
+            TargetVelocityEstimate, LeadTime));
+#if ENABLE_DRAW_DEBUG
+        if (CVarSharkDebug.GetValueOnGameThread())
+        {
+            DrawDebugLine(GetWorld(), GetActorLocation(), Aim, FColor::Red, false, 0.f, 0, 4.f);
+            DrawDebugSphere(GetWorld(), Aim, 60.f, 12, FColor::Red);
+            DrawDebugLine(GetWorld(), Target->GetActorLocation(), Aim, FColor::Yellow, false, 0.f, 0, 2.f);
+        }
+#endif
+        SwimToward(Aim, Speed, ChaseTurnRate, DeltaSeconds);
         return;
     }
 

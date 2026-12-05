@@ -113,4 +113,48 @@ bool FHumanFishingSharkLoad::RunTest(const FString& Parameters)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHumanFishingSharkIntercept,
+    "HumanFishing.Shark.Intercept", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FHumanFishingSharkIntercept::RunTest(const FString& Parameters)
+{
+    const FVector Shark = FVector::ZeroVector;
+    const FVector Fish(1000.f, 0.f, 0.f);
+    auto Aim = [&](const FVector& Velocity, float Speed, float MaxLead, const FVector& From = FVector::ZeroVector)
+    {
+        return AHumanFishingShark::PredictIntercept(From, Speed, Fish, Velocity, MaxLead);
+    };
+    constexpr float Tolerance = .5f;
+
+    TestEqual(TEXT("A still fish is aimed at directly"), Aim(FVector::ZeroVector, 500.f, 3.f), Fish);
+
+    // Crossing at 300 while the shark swims 500: they meet after 2.5 s, 1250 units from the shark.
+    const FVector Crossing(0.f, 300.f, 0.f);
+    const FVector Meet = Aim(Crossing, 500.f, 3.f);
+    TestEqual(TEXT("Aims ahead of a crossing fish"), Meet, FVector(1000.f, 750.f, 0.f), Tolerance);
+    TestEqual(TEXT("The shark reaches the aim point when the fish does"), FVector::Dist(Shark, Meet) / 500.0, 2.5, .01);
+    TestEqual(TEXT("Lead time is capped"), Aim(Crossing, 500.f, 1.f), FVector(1000.f, 300.f, 0.f), Tolerance);
+    TestEqual(TEXT("No lead time means a plain chase"), Aim(Crossing, 500.f, 0.f), Fish);
+
+    // Same speed, head-on: they meet halfway after 1 s.
+    TestEqual(TEXT("Meets a fish swimming toward it"), Aim(FVector(-500.f, 0.f, 0.f), 500.f, 3.f),
+        FVector(500.f, 0.f, 0.f), Tolerance);
+
+    // Fleeing at 600 from a shark at 500 can't be caught: lead by the 2 s it takes to reach the fish.
+    TestEqual(TEXT("Leads a faster fish by the travel time"), Aim(FVector(600.f, 0.f, 0.f), 500.f, 3.f),
+        FVector(2200.f, 0.f, 0.f), Tolerance);
+    TestEqual(TEXT("That lead is capped too"), Aim(FVector(600.f, 0.f, 0.f), 500.f, 1.f),
+        FVector(1600.f, 0.f, 0.f), Tolerance);
+
+    // Slower fish swimming straight away: caught after 1000 / (500 - 200) s.
+    TestEqual(TEXT("Runs down a slower fleeing fish"), Aim(FVector(200.f, 0.f, 0.f), 500.f, 10.f),
+        FVector(1000.f + 200.f * 1000.f / 300.f, 0.f, 0.f), Tolerance);
+
+    TestEqual(TEXT("A stopped shark aims at the fish"), Aim(Crossing, 0.f, 3.f), Fish);
+    TestEqual(TEXT("A shark on top of the fish aims at it"), Aim(Crossing, 500.f, 3.f, Fish), Fish);
+    const FVector Bad = Aim(Crossing, 500.f, TNumericLimits<float>::Max());
+    TestFalse(TEXT("A huge lead cap still gives a finite point"), Bad.ContainsNaN());
+    return true;
+}
+
 #endif

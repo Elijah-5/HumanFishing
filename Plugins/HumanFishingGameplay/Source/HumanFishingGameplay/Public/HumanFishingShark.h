@@ -17,7 +17,7 @@ enum class EHumanFishingSharkState : uint8
 {
     // Swims between random points around its home.
     Patrol,
-    // Swims straight at the fish.
+    // Swims at the fish, aiming ahead of it to cut it off (see bInterceptTarget).
     Chase,
     // Just stole from the fish; patrols and ignores the fish until the cooldown ends.
     Retreat,
@@ -42,7 +42,8 @@ struct FHumanFishingSharkRanges
 
 /**
  * A shark that patrols the deep ocean, chases the fish when it swims within DetectionRadius,
- * steals everything in the backpack on contact, and gives up once the fish is beyond LoseRadius.
+ * aims ahead of the fish to intercept it, takes the most valuable catch on contact, and gives up
+ * once the fish is beyond LoseRadius.
  *
  * Place it (or a Blueprint subclass with the final mesh) in L_DeepOcean. Its placed location is
  * the center of its patrol area.
@@ -61,6 +62,15 @@ public:
 
     /** Base * (1 + Load * FullLoadBonus), with Load clamped to 0..1. */
     static float ScaleForLoad(float Base, float Load, float FullLoadBonus);
+
+    /**
+     * Where a shark at SharkLocation, swimming at SharkSpeed, should aim to meet a target moving at
+     * TargetVelocity. Looks at most MaxLeadTime seconds ahead. If the shark can't catch the target,
+     * it leads by the time it would take to reach the target's current location, capped the same way.
+     * Returns TargetLocation when MaxLeadTime or SharkSpeed is 0.
+     */
+    static FVector PredictIntercept(const FVector& SharkLocation, float SharkSpeed, const FVector& TargetLocation,
+        const FVector& TargetVelocity, float MaxLeadTime);
 
     UFUNCTION(BlueprintPure, Category="Shark")
     EHumanFishingSharkState GetState() const { return State; }
@@ -112,6 +122,28 @@ public:
     /** Distance between the shark and fish centers that counts as contact. */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Shark|Chase", meta=(ClampMin="0"))
     float ContactRadius = 160.f;
+
+    /** If true, the chasing shark aims where the fish is heading instead of where it is, to cut it off. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Shark|Intercept")
+    bool bInterceptTarget = true;
+
+    /**
+     * How far ahead, in seconds of the fish's movement, the shark may aim with an empty backpack.
+     * 0 means a plain chase straight at the fish.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Shark|Intercept", meta=(ClampMin="0", EditCondition="bInterceptTarget"))
+    float InterceptLeadTime = 1.5f;
+
+    /** Extra lead time with a full backpack, as a fraction of InterceptLeadTime. 1 means twice as far ahead when full. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Shark|Intercept", meta=(ClampMin="0", EditCondition="bInterceptTarget"))
+    float FullLoadInterceptBonus = 1.f;
+
+    /**
+     * How quickly the shark's read of the fish's velocity follows sudden turns. Lower values make
+     * the shark slower to react to dodges.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Shark|Intercept", meta=(ClampMin="0.1", EditCondition="bInterceptTarget"))
+    float InterceptReaction = 4.f;
 
     /** If true, the shark ignores a fish whose backpack is empty. */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Shark|Chase")
@@ -184,6 +216,8 @@ private:
     FVector PatrolPoint = FVector::ZeroVector;
     float CurrentSpeed = 0.f;
     float PatrolPointTimeLeft = 0.f;
+    /** Smoothed fish velocity, so the intercept aim doesn't jitter with every input change. */
+    FVector TargetVelocityEstimate = FVector::ZeroVector;
     float CooldownLeft = 0.f;
     float StunLeft = 0.f;
     float JawOpen = 0.f;
