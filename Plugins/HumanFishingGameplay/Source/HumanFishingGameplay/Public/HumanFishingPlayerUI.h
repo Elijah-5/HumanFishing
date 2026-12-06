@@ -74,6 +74,8 @@ public:
     void OpenAudioSettings();
     void UpdateFishingCamera(bool bFishing);
     void ResetFishingCamera();
+    /** True while casting or reeling has taken over the camera's pitch. */
+    bool IsFishingCameraActive() const { return FishingCameraBoom.IsValid(); }
     FText GetTravelPrompt() const;
     int32 GetTravelUnlockCost() const;
 

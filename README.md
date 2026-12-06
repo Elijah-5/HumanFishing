@@ -33,6 +33,7 @@ frame atlases, with one animation referenced by the active card; see
 | Input | Action |
 | --- | --- |
 | WASD + mouse | Move and look; swim toward the camera direction |
+| Hold right mouse button + mouse | Orbit the camera around the fish without changing its heading |
 | Space | Jump on land |
 | B | Cycle bait and the purchased Net |
 | E at a fishing spot | Open the cast preview |
@@ -76,6 +77,16 @@ and [third-party credits](docs/THIRD_PARTY_ASSETS.md).
 
 Move with **WASD** and look with the mouse. In the water, look up or down and
 press **W** to rise or dive. On land, press **Space** to jump.
+
+Hold the **right mouse button** and move the mouse to orbit the camera around the
+fish, for example to check on a shark behind you. The fish keeps swimming in its
+current direction while you look around, and a Jellyshock fires where the camera
+is looking. Release the button and the camera swings back behind the fish. The
+orbit pauses while casting or reeling and while a menu or tutorial card is open.
+Set `hf.OrbitKeepView 1` to have the fish turn to face where you were looking on
+release instead. The key, speed, pitch limits and return speed can be changed in
+`Config/DefaultGame.ini` under `[/Script/HumanFishingGameplay.HumanFishingOrbitCamera]`
+(for example `OrbitKey=MiddleMouseButton`).
 
 The fish has 100 HP and loses 10 HP per second while on the beach, including
 while jumping. The Mudskipper upgrade halves this to 5 HP per second. Returning
@@ -322,6 +333,25 @@ ranges under **Shark** in the Details panel. Both placed sharks and `hf.shark`
 use the Quaternius low-poly skeletal shark and looping swim animation, with
 swim speed matched to movement. Patrol, chase, collision and bite logic are
 unchanged. `OnSharkStateChanged` and `OnCatchesStolen` remain available.
+
+## Giant clams
+
+Up to three giant clams sit on the open seafloor of the deep ocean at a time,
+each in a random spot away from the shop, gates and Pearl Conservatory. A soft
+green glow helps you find them. Each clam stays shut for a few seconds, rattles
+and flickers as a warning, then opens for just under a second before snapping
+shut again.
+
+Swim up to a clam and press **E** while it is open to collect 3 to 8 seaweed.
+Grabbing in the middle of the window is a **Perfect** grab and doubles the
+reward. Pressing too early or too late snaps the clam on you for 5 HP and
+locks it shut, glowing red, for 3 seconds. The prompt at the bottom of the
+screen changes to **E  Grab the seaweed!** while a grab will count.
+
+A collected clam closes and sinks into the sand, and a new one appears
+elsewhere 20 to 40 seconds later. Clams that are left alone for four minutes
+move to a new spot once you are far away. Clams aren't saved: each visit to the
+deep ocean starts with a fresh set.
 
 ## Exploration and saves
 
@@ -699,6 +729,8 @@ Open the console with the backtick key, below **Esc** on a US keyboard.
 | `hf.dev spawn <type>` | Spawn a visitor of the given catalog type on the beach near the fish. |
 | `hf.dev off` | Restore progress and the area from before the test. |
 | `hf.shark [distance]` | Spawn a test shark ahead of the fish (default 2000 units). Works in any level. |
+| `hf.OrbitKeepView 1` | After a right-mouse orbit, turn the fish to face where the camera was looking instead of swinging the camera back. `0` restores the default. |
+| `hf.clam [distance]` | Place a giant clam on the floor ahead of the fish (default 300 units). Works in any level and ignores the three-clam limit. |
 | `hf.SharkDebug 1` | Draw where each chasing shark is aiming: a red line and sphere at its intercept point, and a yellow line from the fish. `0` turns it off. |
 | `hf.give <type> [count]` | Add catches of a visitor type to the backpack. Run without arguments to list types. Works in any level. |
 | `hf.seaweed <amount>` | Set the seaweed balance. Works in any level. |

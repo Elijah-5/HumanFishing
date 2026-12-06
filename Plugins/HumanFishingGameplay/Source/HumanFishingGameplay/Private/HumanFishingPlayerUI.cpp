@@ -3,6 +3,8 @@
 #include "HumanFishingTutorial.h"
 #include "HumanFishingBeachCrowd.h"
 #include "HumanFishingAbilities.h"
+#include "HumanFishingOrbitCamera.h"
+#include "HumanFishingClam.h"
 #include "HumanFishingAudio.h"
 
 #include "Engine/GameViewportClient.h"
@@ -41,6 +43,12 @@ void UHumanFishingPlayerUI::BeginPlay()
     {
         Abilities=NewObject<UHumanFishingAbilities>(GetOwner(),TEXT("OceanAbilities"));
         GetOwner()->AddInstanceComponent(Abilities);Abilities->RegisterComponent();
+    }
+    if (!GetOwner()->FindComponentByClass<UHumanFishingOrbitCamera>())
+    {
+        auto* Orbit = NewObject<UHumanFishingOrbitCamera>(GetOwner(), TEXT("OrbitCamera"));
+        GetOwner()->AddInstanceComponent(Orbit);
+        Orbit->RegisterComponent();
     }
     const FName Level(*UGameplayStatics::GetCurrentLevelName(this));
     bDeepOcean = Level == UHumanFishingSaveSubsystem::OceanLevel;
@@ -364,6 +372,11 @@ void UHumanFishingPlayerUI::UpdateFishingCamera(bool bFishing)
         {
             return;
         }
+        // Give the spring arm back from an orbit first, so the fishing camera saves its real settings.
+        if (auto* Orbit = Pawn->FindComponentByClass<UHumanFishingOrbitCamera>())
+        {
+            Orbit->StopOrbit();
+        }
         Boom = Pawn->FindComponentByClass<USpringArmComponent>();
         if (!Boom || !Boom->bUsePawnControlRotation || !Boom->bInheritPitch || Boom->IsUsingAbsoluteRotation())
         {
@@ -444,6 +457,7 @@ FText UHumanFishingPlayerUI::GetTravelPrompt() const
 {
     const auto* Fish = Cast<APawn>(GetOwner());
     if(bGalleryOpen)return FText::GetEmpty();
+    if(!bShopOpen && !bBackpackOpen)if(const auto* Clam=AHumanFishingClam::FindNearby(Fish))return Clam->GetPrompt();
     if(!bShopOpen && !bBackpackOpen && AHumanFishingGallery::FindNearby(Fish))return NSLOCTEXT("HFGallery","Manage","E  Pearl Conservatory");
     const auto* Zone = AHumanFishingTravelZone::FindNearby(Fish);
     return Zone && !bShopOpen && !bBackpackOpen ? Zone->GetPrompt(Fish) : FText::GetEmpty();
