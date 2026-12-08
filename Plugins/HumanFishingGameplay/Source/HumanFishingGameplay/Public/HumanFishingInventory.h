@@ -317,6 +317,8 @@ struct FHumanFishingProgress
     UPROPERTY()
     bool bHasCastNet_DEPRECATED = false;
 
+    UPROPERTY() TSet<FName> Achievements;
+
     bool IsValid() const;
     int32 GetColumns() const;
     int32 GetRows() const;
@@ -601,6 +603,9 @@ public:
 
     bool HasActiveBaitUse() const { return bBaitReserved; }
     static int32 GetBaitPrice(EHumanFishingBait Bait);
+
+    bool HasAchievement(FName Id) const { return Progress.Achievements.Contains(Id); }
+    bool UnlockAchievement(FName Id);
 
     void ChangeHealth(float Amount);
 

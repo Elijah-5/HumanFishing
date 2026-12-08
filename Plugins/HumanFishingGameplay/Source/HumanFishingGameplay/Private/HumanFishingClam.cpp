@@ -8,6 +8,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "HumanFishingAchievements.h"
 #include "HumanFishingAudio.h"
 #include "HumanFishingGallery.h"
 #include "HumanFishingInventory.h"
@@ -308,6 +309,10 @@ EHumanFishingClamGrab AHumanFishingClam::TryGrab(UHumanFishingPlayerUI* UI)
             Inventory->SetSeaweed(Inventory->GetSeaweed() + Amount);
         }
         HumanFishingAudio::Play(UI, EHumanFishingSFX::Sell);
+        if (Result == EHumanFishingClamGrab::Perfect)
+        {
+            HumanFishingAchievements::Unlock(UI, EHumanFishingAchievement::PerfectClam);
+        }
         UI->ShowAlert(Result == EHumanFishingClamGrab::Perfect
             ? FText::Format(LOCTEXT("Perfect", "Perfect timing! +{0} seaweed"), Amount)
             : FText::Format(LOCTEXT("Collected", "+{0} seaweed from the clam"), Amount), 2.5f);

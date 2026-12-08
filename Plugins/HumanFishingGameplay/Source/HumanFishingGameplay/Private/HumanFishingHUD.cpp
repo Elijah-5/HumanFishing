@@ -721,6 +721,8 @@ public:
                         [ Tab(LOCTEXT("AudioTab", "Audio"), 2) ]
                         + SHorizontalBox::Slot().AutoWidth().Padding(6,0,0,0)
                         [ Tab(LOCTEXT("HelpTab", "Help"), 3) ]
+                        + SHorizontalBox::Slot().AutoWidth().Padding(6,0,0,0)
+                        [ Tab(LOCTEXT("AchievementsTab", "Achievements"), 4) ]
                         + SHorizontalBox::Slot().FillWidth(1)
                         [ SNew(SSpacer) ]
                         + SHorizontalBox::Slot().AutoWidth()
@@ -736,6 +738,7 @@ public:
                         + SWidgetSwitcher::Slot()[MakeHumanFishingGuide(UI)]
                         + SWidgetSwitcher::Slot()[SNew(SAudioSettings,UI)]
                         + SWidgetSwitcher::Slot()[MakeHumanFishingTutorialSettings(UI)]
+                        + SWidgetSwitcher::Slot()[MakeHumanFishingAchievements(UI)]
                     ]
                     + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
                     [
@@ -1259,6 +1262,8 @@ void SHumanFishingHUD::Construct(const FArguments&, UHumanFishingPlayerUI* InPla
         ]
         + SOverlay::Slot()
         [ Panel ]
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0, 104, 0, 0)
+        [ MakeHumanFishingAchievementBanner(InPlayerUI) ]
     ];
 }
 

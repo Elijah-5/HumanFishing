@@ -70,6 +70,9 @@ public:
     /** Shows a short warning at the top of the screen, such as a shark alert. */
     void ShowAlert(const FText& Text, float Seconds = 3.f);
     FText GetAlert() const;
+    /** Queues a banner; banners use real time so they still appear over paused menus. */
+    void ShowAchievement(FName Id);
+    FName GetAchievementBanner();
     void SetBackpackOpen(bool bOpen);
     void OpenAudioSettings();
     void UpdateFishingCamera(bool bFishing);
@@ -128,6 +131,8 @@ private:
     FText AlertText;
     double AlertUntil = 0;
     double HealingPausedUntil = 0;
+    TArray<FName> AchievementQueue;
+    double AchievementShownAt = -1;
 };
 
 UCLASS()

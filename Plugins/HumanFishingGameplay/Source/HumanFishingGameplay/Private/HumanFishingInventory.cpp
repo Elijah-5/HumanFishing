@@ -47,7 +47,8 @@ bool FHumanFishingProgress::IsValid() const
         CaughtTypes.Contains(NAME_None) || CaughtTypes.Num() > NextId ||
         !OceanThreat.IsValid() || BackpackTier<0 || BackpackTier>UHumanFishingInventory::MaxBackpackTier ||
         LineTier<0 || LineTier>UHumanFishingInventory::MaxLineTier || Catches.Num() > GetRows() * GetColumns() ||
-        ExhibitCapacity<0 || ExhibitCapacity>UHumanFishingInventory::MaxExhibitCapacity || Exhibits.Num()>ExhibitCapacity)
+        ExhibitCapacity<0 || ExhibitCapacity>UHumanFishingInventory::MaxExhibitCapacity || Exhibits.Num()>ExhibitCapacity ||
+        Achievements.Contains(NAME_None))
     {
         return false;
     }
@@ -302,6 +303,12 @@ int32 UHumanFishingInventory::RedeemCatch(const UHumanFishingCatalog* Catalog,in
     if(Value<=0 || Progress.Seaweed>MAX_int32-Value)return 0;
     Progress.Catches.RemoveAll([CatchId](const FHumanFishingCatch& C){return C.Id==CatchId;});
     Progress.Seaweed+=Value;NotifyChange();UHumanFishingTutorial::Notify(this,TEXT("Sold"));return Value;
+}
+
+bool UHumanFishingInventory::UnlockAchievement(FName Id)
+{
+    if(Id.IsNone() || Progress.Achievements.Contains(Id))return false;
+    Progress.Achievements.Add(Id);NotifyChange();return true;
 }
 
 void UHumanFishingInventory::ToggleBait()
