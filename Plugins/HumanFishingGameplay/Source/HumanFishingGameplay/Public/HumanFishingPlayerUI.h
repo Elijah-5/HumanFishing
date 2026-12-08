@@ -73,6 +73,9 @@ public:
     /** Queues a banner; banners use real time so they still appear over paused menus. */
     void ShowAchievement(FName Id);
     FName GetAchievementBanner();
+    void ShowEnding();
+    void CloseEnding();
+    bool IsEndingOpen() const { return bEndingOpen; }
     void SetBackpackOpen(bool bOpen);
     void OpenAudioSettings();
     void UpdateFishingCamera(bool bFishing);
@@ -133,6 +136,7 @@ private:
     double HealingPausedUntil = 0;
     TArray<FName> AchievementQueue;
     double AchievementShownAt = -1;
+    bool bEndingOpen = false;
 };
 
 UCLASS()

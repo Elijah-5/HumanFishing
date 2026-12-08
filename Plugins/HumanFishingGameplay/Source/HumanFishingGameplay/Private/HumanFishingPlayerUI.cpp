@@ -119,6 +119,14 @@ void UHumanFishingPlayerUI::TickComponent(float DeltaTime, ELevelTick TickType, 
     {
         SetBackpackOpen(true);
     }
+    if (UHumanFishingInventory* Inventory = GetInventory())
+    {
+        Inventory->AddPlayTime(DeltaTime);
+        if (!Inventory->HasSeenEnding() && Inventory->IsGalleryComplete() && !bBackpackOpen && !bShopOpen && !bGalleryOpen && !IsTutorialOpen())
+        {
+            ShowEnding();
+        }
+    }
 }
 
 bool UHumanFishingPlayerUI::AdvanceBeachHealth(bool bInWater, bool bGrounded)
@@ -268,6 +276,34 @@ FName UHumanFishingPlayerUI::GetAchievementBanner()
     return NAME_None;
 }
 
+void UHumanFishingPlayerUI::ShowEnding()
+{
+    APlayerController* Controller=GetLocalController();
+    if(bEndingOpen || !Controller || !Overlay || bShopOpen || bGalleryOpen)return;
+    if(bBackpackOpen)SetBackpackOpen(false);
+    if(!UGameplayStatics::IsGamePaused(this) && !UGameplayStatics::SetGamePaused(this,true))return;
+    bEndingOpen=true;
+    if(auto* Inventory=GetInventory())Inventory->MarkEndingSeen();
+    if(Abilities)Abilities->CancelSprint();
+    if(auto* Audio=UHumanFishingAudioSubsystem::Get(this))Audio->PlayCatch(EHumanFishingRarity::Red);
+    Controller->FlushPressedKeys();
+    Controller->SetShowMouseCursor(true);
+    FInputModeUIOnly InputMode;
+    InputMode.SetWidgetToFocus(Overlay->GetEndingPanel());
+    Controller->SetInputMode(InputMode);
+}
+
+void UHumanFishingPlayerUI::CloseEnding()
+{
+    if(!bEndingOpen)return;
+    bEndingOpen=false;
+    UGameplayStatics::SetGamePaused(this,false);
+    HumanFishingAudio::Play(this,EHumanFishingSFX::Close);
+    if(auto* Save=GetSaveSubsystem())Save->Flush();
+    if(APlayerController* Controller=GetLocalController())
+    {Controller->FlushPressedKeys();Controller->SetShowMouseCursor(false);Controller->SetInputMode(FInputModeGameOnly());}
+}
+
 FName UHumanFishingPlayerUI::GetToastType(int32 Index) const
 {
     return ToastCatches.IsValidIndex(Index) && GetWorld() && GetWorld()->GetTimeSeconds() < ToastUntil
@@ -300,7 +336,7 @@ void UHumanFishingPlayerUI::SetGalleryOpen(bool bOpen)
 void UHumanFishingPlayerUI::SetBackpackOpen(bool bOpen)
 {
     APlayerController* Controller = GetLocalController();
-    if ((bOpen && (bShopOpen || bGalleryOpen || IsTutorialOpen())) || !Controller || !Overlay || bBackpackOpen == bOpen || !UGameplayStatics::SetGamePaused(this, bOpen))
+    if ((bOpen && (bShopOpen || bGalleryOpen || bEndingOpen || IsTutorialOpen())) || !Controller || !Overlay || bBackpackOpen == bOpen || !UGameplayStatics::SetGamePaused(this, bOpen))
     {
         return;
     }

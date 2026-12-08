@@ -2,8 +2,10 @@
 #include "HumanFishingAchievements.h"
 #include "HumanFishingInventory.h"
 #include "HumanFishingPlayerUI.h"
+#include "HumanFishingUIAction.h"
 #include "HumanFishingUIStyle.h"
 
+#include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
@@ -46,6 +48,10 @@ public:
                         +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(A.Description).Font(HumanFishingUI::Font(13))
                             .ColorAndOpacity(HumanFishingUI::Cream()).AutoWrapText(true)]]]];
         }
+        Rows->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0,4,0,0)
+        [SNew(SButton).ButtonStyle(&HumanFishingUI::Button()).Text(LOCTEXT("Replay","Replay ending")).ContentPadding(FMargin(14,5))
+            .Visibility_Lambda([this](){const auto* I=Inventory();return I && I->HasSeenEnding()?EVisibility::Visible:EVisibility::Collapsed;})
+            .OnClicked_Lambda([this](){return HumanFishingUI::Action(UI.Get(),EHumanFishingSFX::UIConfirm,[this](){if(UI.IsValid())UI->ShowEnding();return FReply::Handled();});})];
         ChildSlot[SNew(SBox).WidthOverride(640).HeightOverride(434)
             [SNew(SBorder).BorderImage(HumanFishingUI::White()).BorderBackgroundColor(HumanFishingUI::Ink()).Padding(24)[Rows]]];
     }

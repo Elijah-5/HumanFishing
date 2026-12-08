@@ -48,7 +48,7 @@ bool FHumanFishingProgress::IsValid() const
         !OceanThreat.IsValid() || BackpackTier<0 || BackpackTier>UHumanFishingInventory::MaxBackpackTier ||
         LineTier<0 || LineTier>UHumanFishingInventory::MaxLineTier || Catches.Num() > GetRows() * GetColumns() ||
         ExhibitCapacity<0 || ExhibitCapacity>UHumanFishingInventory::MaxExhibitCapacity || Exhibits.Num()>ExhibitCapacity ||
-        Achievements.Contains(NAME_None))
+        Achievements.Contains(NAME_None) || !FMath::IsFinite(PlaySeconds) || PlaySeconds<0. || SeaweedEarned<0)
     {
         return false;
     }
@@ -291,6 +291,7 @@ int32 UHumanFishingInventory::RedeemCatches(const UHumanFishingCatalog* Catalog)
     if (Value <= 0 || Progress.Seaweed > MAX_int32 - Value) return 0;
     Progress.Catches.Reset();
     Progress.Seaweed += Value;
+    Progress.SeaweedEarned = static_cast<int32>(FMath::Min<int64>(MAX_int32, static_cast<int64>(Progress.SeaweedEarned) + Value));
     NotifyChange();
     UHumanFishingTutorial::Notify(this,TEXT("Sold"));
     return Value;
@@ -302,8 +303,12 @@ int32 UHumanFishingInventory::RedeemCatch(const UHumanFishingCatalog* Catalog,in
     const int32 Value=Catch && Catalog?Catalog->GetCatchSeaweedValue(*Catch):0;
     if(Value<=0 || Progress.Seaweed>MAX_int32-Value)return 0;
     Progress.Catches.RemoveAll([CatchId](const FHumanFishingCatch& C){return C.Id==CatchId;});
-    Progress.Seaweed+=Value;NotifyChange();UHumanFishingTutorial::Notify(this,TEXT("Sold"));return Value;
+    Progress.Seaweed+=Value;Progress.SeaweedEarned=static_cast<int32>(FMath::Min<int64>(MAX_int32,static_cast<int64>(Progress.SeaweedEarned)+Value));
+    NotifyChange();UHumanFishingTutorial::Notify(this,TEXT("Sold"));return Value;
 }
+
+void UHumanFishingInventory::MarkEndingSeen()
+{if(!Progress.bEndingSeen){Progress.bEndingSeen=true;NotifyChange();}}
 
 bool UHumanFishingInventory::UnlockAchievement(FName Id)
 {

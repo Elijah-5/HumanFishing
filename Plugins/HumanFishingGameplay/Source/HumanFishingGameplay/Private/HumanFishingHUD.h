@@ -15,6 +15,7 @@ int32 PaintHumanFishingDropTargets(UHumanFishingPlayerUI* UI,const FGeometry& Ge
 TSharedRef<SWidget> MakeHumanFishingBackpack(UHumanFishingPlayerUI* UI,TFunction<void(int32)> OnSelected);
 TSharedRef<SWidget> MakeHumanFishingAchievements(UHumanFishingPlayerUI* UI);
 TSharedRef<SWidget> MakeHumanFishingAchievementBanner(UHumanFishingPlayerUI* UI);
+TSharedRef<SWidget> MakeHumanFishingEnding(UHumanFishingPlayerUI* UI);
 
 class SHumanFishingHUD : public SCompoundWidget
 {
@@ -24,6 +25,7 @@ public:
 
     void Construct(const FArguments& Arguments, UHumanFishingPlayerUI* InPlayerUI);
     TSharedPtr<SWidget> GetPausePanel() const { return PausePanel; }
+    TSharedPtr<SWidget> GetEndingPanel() const { return EndingPanel; }
     void ResetPausePage() { ResetPage.ExecuteIfBound(); }
     void ShowAudioPage() { AudioPage.ExecuteIfBound(); }
 
@@ -36,6 +38,7 @@ private:
 
     TArray<FBaitReadout> BaitReadouts;
     TSharedPtr<SWidget> PausePanel;
+    TSharedPtr<SWidget> EndingPanel;
     FSimpleDelegate ResetPage;
     FSimpleDelegate AudioPage;
 };
