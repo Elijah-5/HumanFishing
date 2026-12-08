@@ -155,6 +155,7 @@ bool UHumanFishingPlayerUI::ApplyAttackDamage(float Damage, float HealingDelay)
     Inventory->ChangeHealth(-Damage);
     HumanFishingAudio::Play(this,EHumanFishingSFX::Hurt);
     HealingPausedUntil = GetWorld()->GetTimeSeconds() + HealingDelay;
+    LastHurtAt = GetWorld()->GetTimeSeconds();
     if (!bDeepOcean || Inventory->GetHealth() > 0.f)
     {
         return false;
@@ -179,6 +180,11 @@ bool UHumanFishingPlayerUI::ApplyAttackDamage(float Damage, float HealingDelay)
     if(auto* Audio=UHumanFishingAudioSubsystem::Get(this))Audio->StopWorldAudio();
     HumanFishingAudio::Play(this,EHumanFishingSFX::Respawn);
     return true;
+}
+
+float UHumanFishingPlayerUI::GetHurtFlash() const
+{
+    return GetWorld()?FMath::Clamp(1.f-static_cast<float>(GetWorld()->GetTimeSeconds()-LastHurtAt)/.6f,0.f,1.f):0.f;
 }
 
 bool UHumanFishingPlayerUI::TryStoreCatch(FName Type, TArray<FHumanFishingCaptureNotice>* Haul)
