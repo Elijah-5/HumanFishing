@@ -12,12 +12,15 @@
 #include "HumanFishingSave.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Styling/CoreStyle.h"
+#include "UObject/GCObject.h"
+#include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScaleBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SCompoundWidget.h"
+#include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
 
 #define LOCTEXT_NAMESPACE "HumanFishingSaveMenu"
@@ -28,7 +31,7 @@ const FLinearColor MenuCream(.95f, .89f, .75f);
 const FLinearColor MenuInk(.022f, .07f, .075f);
 const FLinearColor Sea(.28f, .73f, .70f);
 
-class SSaveSlots : public SCompoundWidget
+class SSaveSlots : public SCompoundWidget, public FGCObject
 {
 public:
     SLATE_BEGIN_ARGS(SSaveSlots) {}
@@ -42,6 +45,16 @@ public:
         TypeCount = Catalog ? Catalog->Types.Num() : 0;
         SetGuideBrush(Cover, Catalog ? Catalog->GuideCover.Get() : nullptr, FLinearColor(.03f, .12f, .15f));
         SetGuideBrush(Paper, Catalog ? Catalog->GuidePaper.Get() : nullptr, FLinearColor(.88f, .78f, .61f));
+        const bool bLogo = SetTitleBrush(Logo, TEXT("/Game/HumanFishing/UI/Title/T_TitleLogo.T_TitleLogo"));
+        const bool bBackground = SetTitleBrush(Background, TEXT("/Game/HumanFishing/UI/Title/T_TitleBackground.T_TitleBackground"));
+        TSharedRef<SWidget> Title = Label(LOCTEXT("Title", "HUMAN FISHING"), 34, MenuCream, true);
+        if (bLogo)
+        {
+            // Fixed to the logo's aspect: in the editor the texture may still report its placeholder size here.
+            Logo.SetImageSize(FVector2D(318, 190));
+            Title = SNew(SBox).HAlign(HAlign_Center)
+                [SNew(SBox).WidthOverride(318).HeightOverride(190)[SNew(SImage).Image(&Logo)]];
+        }
 
         auto Slots = SNew(SHorizontalBox);
         for (int32 Slot = 0; Slot < UHumanFishingSaveSubsystem::SlotCount; ++Slot)
@@ -52,8 +65,18 @@ public:
 
         ChildSlot
         [
+            SNew(SOverlay)
+            + SOverlay::Slot()
+            [
+                SNew(SScaleBox).Stretch(EStretch::ScaleToFill)
+                .Visibility(bBackground ? EVisibility::HitTestInvisible : EVisibility::Collapsed)
+                [ SNew(SImage).Image(&Background) ]
+            ]
+            + SOverlay::Slot()
+            [
             SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-            .BorderBackgroundColor(FLinearColor(.007f, .022f, .030f))
+            // A light veil keeps the key art visible while the slots stay readable.
+            .BorderBackgroundColor(bBackground ? FLinearColor(.007f, .022f, .030f, .35f) : FLinearColor(.007f, .022f, .030f))
             .HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(14)
             [
                 SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::DownOnly)
@@ -64,8 +87,8 @@ public:
                         [
                             SNew(SVerticalBox)
                             + SVerticalBox::Slot().AutoHeight().Padding(6, 0, 0, 3)
-                            [ Label(LOCTEXT("Title", "HUMAN FISHING"), 34, MenuCream, true) ]
-                            + SVerticalBox::Slot().AutoHeight().Padding(6, 0, 0, 24)
+                            [ Title ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(6, 0, 0, 24).HAlign(bLogo ? HAlign_Center : HAlign_Fill)
                             [ Label(LOCTEXT("Subtitle", "Choose a save to continue your expedition."), 15, MenuCream) ]
                             + SVerticalBox::Slot().AutoHeight()
                             [ Slots ]
@@ -97,12 +120,35 @@ public:
                     ]
                 ]
             ]
+            ]
         ];
     }
 
     virtual bool SupportsKeyboardFocus() const override { return true; }
+    virtual FString GetReferencerName() const override { return TEXT("SSaveSlots"); }
+    virtual void AddReferencedObjects(FReferenceCollector& Collector) override
+    {
+        for (FSlateBrush* Brush : {&Logo, &Background})
+        {
+            UObject* Texture = Brush->GetResourceObject();
+            Collector.AddReferencedObject(Texture);
+        }
+    }
 
 private:
+    static bool SetTitleBrush(FSlateBrush& Brush, const TCHAR* Path)
+    {
+        UTexture2D* Texture = LoadObject<UTexture2D>(nullptr, Path);
+        if (!Texture)
+        {
+            return false;
+        }
+        Brush.SetResourceObject(Texture);
+        Brush.SetImageSize(FVector2D(Texture->GetSizeX(), Texture->GetSizeY()));
+        Brush.DrawAs = ESlateBrushDrawType::Image;
+        return true;
+    }
+
     static TSharedRef<STextBlock> Label(FText Text, int32 Size, FLinearColor Color, bool bBold = false)
     {
         return SNew(STextBlock).Text(Text).ColorAndOpacity(Color)
@@ -209,6 +255,8 @@ private:
     TArray<FHumanFishingSlotSummary> Summaries;
     FSlateBrush Cover;
     FSlateBrush Paper;
+    FSlateBrush Logo;
+    FSlateBrush Background;
     FText Status;
     int32 TypeCount = 0;
     int32 PendingOverwrite = INDEX_NONE;
