@@ -6,6 +6,7 @@
 #include "HumanFishingOrbitCamera.h"
 #include "HumanFishingClam.h"
 #include "HumanFishingAudio.h"
+#include "HumanFishingAchievements.h"
 
 #include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
@@ -59,6 +60,8 @@ void UHumanFishingPlayerUI::BeginPlay()
     {
         Save->LevelReady(Level);
     }
+    // Saves from before achievements existed earn their progress ones quietly.
+    HumanFishingAchievements::Evaluate(this, false);
     if(bDeepOcean)if(auto* GI=GetWorld()->GetGameInstance())
         if(auto* Threat=GI->GetSubsystem<UHumanFishingOceanThreatSubsystem>())Threat->EnterOcean(GetWorld());
 }
@@ -208,6 +211,7 @@ bool UHumanFishingPlayerUI::TryStoreCatchWithAppearance(FName Type,EHumanFishing
     LastStoredType=Type;LastStoredAppearance=Appearance;
     if (Haul) Haul->Add({Type, !bAlreadyCaught,Appearance});
     else if(auto* Audio=UHumanFishingAudioSubsystem::Get(this))Audio->PlayCatch(Definition->Rarity);
+    HumanFishingAchievements::Evaluate(this);
     return true;
 }
 
@@ -228,6 +232,7 @@ void UHumanFishingPlayerUI::ShowHaulToast(TArray<FHumanFishingCaptureNotice> Cat
         for(const auto& C:Catches)if(const auto* P=Catalog?Catalog->Types.Find(C.Type):nullptr)
             if(static_cast<int32>(P->Rarity)>static_cast<int32>(Best))Best=P->Rarity;
         if(auto* Audio=UHumanFishingAudioSubsystem::Get(this))Audio->PlayCatch(Best);
+        if(Catches.Num()>=2)HumanFishingAchievements::Unlock(this,EHumanFishingAchievement::NetHaul);
     }
     ToastCatches = MoveTemp(Catches);
     bHaulOutOfRoom = bOutOfRoom;
@@ -243,6 +248,24 @@ void UHumanFishingPlayerUI::ShowAlert(const FText& Text, float Seconds)
 FText UHumanFishingPlayerUI::GetAlert() const
 {
     return GetWorld() && GetWorld()->GetTimeSeconds() < AlertUntil ? AlertText : FText::GetEmpty();
+}
+
+void UHumanFishingPlayerUI::ShowAchievement(FName Id)
+{
+    if(!Id.IsNone())AchievementQueue.Add(Id);
+}
+
+FName UHumanFishingPlayerUI::GetAchievementBanner()
+{
+    constexpr double BannerSeconds=4.;
+    const double Now=FPlatformTime::Seconds();
+    while(AchievementQueue.Num()>0)
+    {
+        if(AchievementShownAt<0.)AchievementShownAt=Now;
+        if(Now-AchievementShownAt<BannerSeconds)return AchievementQueue[0];
+        AchievementQueue.RemoveAt(0);AchievementShownAt=-1.;
+    }
+    return NAME_None;
 }
 
 FName UHumanFishingPlayerUI::GetToastType(int32 Index) const

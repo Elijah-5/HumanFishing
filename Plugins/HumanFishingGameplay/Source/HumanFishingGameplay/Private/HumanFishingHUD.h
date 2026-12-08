@@ -13,6 +13,8 @@ int32 PaintHumanFishingDropTargets(UHumanFishingPlayerUI* UI,const FGeometry& Ge
     FSlateWindowElementList& Out,int32 Layer);
 /** Shared live inventory, including purchased expansion, selection and drag behavior. */
 TSharedRef<SWidget> MakeHumanFishingBackpack(UHumanFishingPlayerUI* UI,TFunction<void(int32)> OnSelected);
+TSharedRef<SWidget> MakeHumanFishingAchievements(UHumanFishingPlayerUI* UI);
+TSharedRef<SWidget> MakeHumanFishingAchievementBanner(UHumanFishingPlayerUI* UI);
 
 class SHumanFishingHUD : public SCompoundWidget
 {

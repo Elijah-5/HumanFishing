@@ -1,4 +1,5 @@
 #include "HumanFishingShark.h"
+#include "HumanFishingAchievements.h"
 #include "HumanFishingAudio.h"
 #include "HumanFishingSharkAnimation.h"
 #include "HumanFishingOceanThreat.h"
@@ -537,6 +538,7 @@ void AHumanFishingShark::ApplyStun(float Seconds)
 
 void AHumanFishingShark::Defeat()
 {
+    HumanFishingAchievements::Unlock(this,EHumanFishingAchievement::SharkSlayer);
     if(ManagedId.IsValid())if(auto* GI=GetGameInstance())if(auto* Threat=GI->GetSubsystem<UHumanFishingOceanThreatSubsystem>())
         Threat->Defeat(ManagedId);
     Destroy();
