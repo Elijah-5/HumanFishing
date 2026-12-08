@@ -63,6 +63,8 @@ public:
      * At zero HP in the deep ocean, the fish returns to the level's spawn point. Returns true in that case.
      */
     bool ApplyAttackDamage(float Damage, float HealingDelay);
+    /** 1 right after an attack lands, fading to 0. */
+    float GetHurtFlash() const;
     bool TryStoreCatch(FName Type, TArray<FHumanFishingCaptureNotice>* Haul = nullptr);
     bool TryStoreCatchWithAppearance(FName Type,EHumanFishingCatchAppearance Appearance,TArray<FHumanFishingCaptureNotice>* Haul=nullptr);
     void ShowCaptureToast(FName Type);
@@ -125,6 +127,7 @@ private:
     bool bBackpackOpen = false;
     bool bShopOpen = false;
     bool bGalleryOpen = false;
+    double LastHurtAt = -100;
     TArray<FHumanFishingCaptureNotice> ToastCatches;
     FName LastStoredType;
     EHumanFishingCatchAppearance LastStoredAppearance=EHumanFishingCatchAppearance::Original;

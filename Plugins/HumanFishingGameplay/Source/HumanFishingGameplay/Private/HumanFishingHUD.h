@@ -6,6 +6,7 @@
 class UHumanFishingPlayerUI;
 class FDragDropEvent;
 TSharedRef<SWidget> MakeHumanFishingNavigationCue(UHumanFishingPlayerUI* UI);
+TSharedRef<SWidget> MakeHumanFishingSharkWarning(UHumanFishingPlayerUI* UI);
 /** Shared hit geometry and transient side targets for shop sell / confirmed discard. */
 FReply HandleHumanFishingOutsideDrop(UHumanFishingPlayerUI* UI,const FGeometry& Geometry,
     const FDragDropEvent& Event,TFunction<void(int32)> RequestDiscard);

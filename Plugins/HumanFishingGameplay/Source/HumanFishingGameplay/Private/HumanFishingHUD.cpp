@@ -1102,6 +1102,7 @@ void SHumanFishingHUD::Construct(const FArguments&, UHumanFishingPlayerUI* InPla
     ChildSlot
     [
         SNew(SOverlay)
+        +SOverlay::Slot()[MakeHumanFishingSharkWarning(InPlayerUI)]
         +SOverlay::Slot()[MakeHumanFishingNavigationCue(InPlayerUI)]
         +SOverlay::Slot()[SNew(SJellyshockReticle,InPlayerUI).Visibility(EVisibility::HitTestInvisible)]
         +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(24,0,0,24)
