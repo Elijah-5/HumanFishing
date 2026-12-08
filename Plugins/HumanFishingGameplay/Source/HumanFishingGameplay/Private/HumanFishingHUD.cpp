@@ -1091,6 +1091,12 @@ void SHumanFishingHUD::Construct(const FArguments&, UHumanFishingPlayerUI* InPla
     {
         return Weak.IsValid() && !Weak->GetToastType().IsNone() ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
     }));
+    const TSharedRef<SWidget> Ending = MakeHumanFishingEnding(InPlayerUI);
+    EndingPanel = Ending;
+    Ending->SetVisibility(TAttribute<EVisibility>::CreateLambda([Weak]()
+    {
+        return Weak.IsValid() && Weak->IsEndingOpen() ? EVisibility::Visible : EVisibility::Collapsed;
+    }));
 
     SetVisibility(EVisibility::SelfHitTestInvisible);
     ChildSlot
@@ -1262,6 +1268,8 @@ void SHumanFishingHUD::Construct(const FArguments&, UHumanFishingPlayerUI* InPla
         ]
         + SOverlay::Slot()
         [ Panel ]
+        + SOverlay::Slot()
+        [ Ending ]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0, 104, 0, 0)
         [ MakeHumanFishingAchievementBanner(InPlayerUI) ]
     ];

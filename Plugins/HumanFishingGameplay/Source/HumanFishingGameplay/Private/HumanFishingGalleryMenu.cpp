@@ -1,4 +1,5 @@
 #include "HumanFishingGallery.h"
+#include "HumanFishingEnding.h"
 #include "HumanFishingCatchDrag.h"
 #include "HumanFishingPlayerUI.h"
 #include "HumanFishingInventory.h"
@@ -139,6 +140,7 @@ private:
         const bool Done=Work();HumanFishingAudio::Play(PlayerUI(),Done?Cue:EHumanFishingSFX::Denied);
         Message=FText::FromString(Done?Success:TEXT("Not enough backpack space, or this berth is unavailable."));
         if(Done && Owner.IsValid() && Owner->Gallery)Owner->Gallery->RefreshDisplays();
+        if(Done)HumanFishingEnding::CheckGallery(Owner.Get());
         return FReply::Handled();
     }
     TSharedRef<SWidget> Berth(int32 Slot)

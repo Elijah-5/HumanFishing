@@ -318,6 +318,9 @@ struct FHumanFishingProgress
     bool bHasCastNet_DEPRECATED = false;
 
     UPROPERTY() TSet<FName> Achievements;
+    UPROPERTY() bool bEndingSeen = false;
+    UPROPERTY() double PlaySeconds = 0.;
+    UPROPERTY() int32 SeaweedEarned = 0;
 
     bool IsValid() const;
     int32 GetColumns() const;
@@ -606,6 +609,13 @@ public:
 
     bool HasAchievement(FName Id) const { return Progress.Achievements.Contains(Id); }
     bool UnlockAchievement(FName Id);
+    bool HasSeenEnding() const { return Progress.bEndingSeen; }
+    void MarkEndingSeen();
+    bool IsGalleryComplete() const { return Progress.Exhibits.Num()>=MaxExhibitCapacity; }
+    // Play time rides along with the next save rather than forcing one every frame.
+    void AddPlayTime(float Seconds) { if(FMath::IsFinite(Seconds) && Seconds>0.f)Progress.PlaySeconds+=Seconds; }
+    double GetPlaySeconds() const { return Progress.PlaySeconds; }
+    int32 GetSeaweedEarned() const { return Progress.SeaweedEarned; }
 
     void ChangeHealth(float Amount);
 
