@@ -10,6 +10,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HumanFishingGuide.h"
 #include "HumanFishingSave.h"
+#include "InputCoreTypes.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Styling/CoreStyle.h"
 #include "UObject/GCObject.h"
@@ -18,6 +19,7 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScaleBox.h"
+#include "Widgets/Layout/SWidgetSwitcher.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/SOverlay.h"
@@ -45,16 +47,43 @@ public:
         TypeCount = Catalog ? Catalog->Types.Num() : 0;
         SetGuideBrush(Cover, Catalog ? Catalog->GuideCover.Get() : nullptr, FLinearColor(.03f, .12f, .15f));
         SetGuideBrush(Paper, Catalog ? Catalog->GuidePaper.Get() : nullptr, FLinearColor(.88f, .78f, .61f));
-        const bool bLogo = SetTitleBrush(Logo, TEXT("/Game/HumanFishing/UI/Title/T_TitleLogo.T_TitleLogo"));
         const bool bBackground = SetTitleBrush(Background, TEXT("/Game/HumanFishing/UI/Title/T_TitleBackground.T_TitleBackground"));
-        TSharedRef<SWidget> Title = Label(LOCTEXT("Title", "HUMAN FISHING"), 34, MenuCream, true);
-        if (bLogo)
-        {
-            // Fixed to the logo's aspect: in the editor the texture may still report its placeholder size here.
-            Logo.SetImageSize(FVector2D(318, 190));
-            Title = SNew(SBox).HAlign(HAlign_Center)
-                [SNew(SBox).WidthOverride(318).HeightOverride(190)[SNew(SImage).Image(&Logo)]];
-        }
+
+        FSlateFontInfo TitleFont = FCoreStyle::GetDefaultFontStyle("Bold", 76);
+        TitleFont.LetterSpacing = 140;
+        const TSharedRef<SWidget> TitlePage = SNew(SBox).WidthOverride(1000)
+        [
+            SNew(SVerticalBox)
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+            [
+                SNew(STextBlock).Text(LOCTEXT("HumaningTitle", "HUMANING"))
+                .Font(TitleFont).ColorAndOpacity(MenuCream)
+                .ShadowOffset(FVector2D(0, 3)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, .45f))
+            ]
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 22, 0, 22)
+            [
+                SNew(SBox).WidthOverride(88).HeightOverride(3)
+                [ SNew(SBorder).BorderImage(HumanFishingUI::White()).BorderBackgroundColor(HumanFishingUI::Gold()) ]
+            ]
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+            [
+                SNew(STextBlock).Text(LOCTEXT("HumaningTagline", "It\u2019s the humans\u2019 turn to get hooked."))
+                .Font(FCoreStyle::GetDefaultFontStyle("Italic", 23)).ColorAndOpacity(MenuCream)
+                .ShadowOffset(FVector2D(0, 2)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, .45f))
+            ]
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 50, 0, 12)
+            [
+                SNew(SBox).WidthOverride(224).HeightOverride(58)
+                [
+                    SNew(SButton).ButtonStyle(&HumanFishingUI::PrimaryButton())
+                    .HAlign(HAlign_Center).VAlign(VAlign_Center)
+                    .OnClicked(this, &SSaveSlots::ShowSlots)
+                    [ Label(LOCTEXT("Start", "Start"), 20, MenuInk, true) ]
+                ]
+            ]
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+            [ Label(LOCTEXT("StartHint", "Enter / Space to start"), 13, FLinearColor(.77f, .83f, .81f)) ]
+        ];
 
         auto Slots = SNew(SHorizontalBox);
         for (int32 Slot = 0; Slot < UHumanFishingSaveSubsystem::SlotCount; ++Slot)
@@ -75,20 +104,24 @@ public:
             + SOverlay::Slot()
             [
             SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-            // A light veil keeps the key art visible while the slots stay readable.
-            .BorderBackgroundColor(bBackground ? FLinearColor(.007f, .022f, .030f, .35f) : FLinearColor(.007f, .022f, .030f))
+            .BorderBackgroundColor(bBackground ? FLinearColor(.007f, .022f, .030f, .48f) : FLinearColor(.007f, .022f, .030f))
             .HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(14)
             [
                 SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::DownOnly)
                 [
+                    SAssignNew(Pages, SWidgetSwitcher)
+                    + SWidgetSwitcher::Slot()
+                    [ TitlePage ]
+                    + SWidgetSwitcher::Slot()
+                    [
                     SNew(SBox).WidthOverride(916)
                     [
                         SNew(SBorder).BorderImage(&Cover).Padding(32)
                         [
                             SNew(SVerticalBox)
                             + SVerticalBox::Slot().AutoHeight().Padding(6, 0, 0, 3)
-                            [ Title ]
-                            + SVerticalBox::Slot().AutoHeight().Padding(6, 0, 0, 24).HAlign(bLogo ? HAlign_Center : HAlign_Fill)
+                            [ Label(LOCTEXT("HumaningSaveTitle", "HUMANING"), 34, MenuCream, true) ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(6, 0, 0, 24)
                             [ Label(LOCTEXT("Subtitle", "Choose a save to continue your expedition."), 15, MenuCream) ]
                             + SVerticalBox::Slot().AutoHeight()
                             [ Slots ]
@@ -99,6 +132,12 @@ public:
                                 [
                                     SNew(STextBlock).Text_Lambda([this]() { return Status; }).AutoWrapText(true)
                                     .Font(FCoreStyle::GetDefaultFontStyle("Regular", 14)).ColorAndOpacity(MenuCream)
+                                ]
+                                + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 10, 0)
+                                [
+                                    SNew(SButton).ButtonStyle(&HumanFishingUI::Button())
+                                    .Text(LOCTEXT("BackToTitle", "Back")).ContentPadding(FMargin(16, 6))
+                                    .OnClicked(this, &SSaveSlots::ShowTitle)
                                 ]
                                 + SHorizontalBox::Slot().AutoWidth()
                                 [
@@ -118,24 +157,55 @@ public:
                             ]
                         ]
                     ]
+                    ]
                 ]
             ]
             ]
         ];
+        UE_LOG(LogTemp, Display, TEXT("HUMANING: title screen ready"));
     }
 
     virtual bool SupportsKeyboardFocus() const override { return true; }
+    virtual FReply OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override
+    {
+        if (Pages.IsValid())
+        {
+            if (Pages->GetActiveWidgetIndex() == 0 && (Event.GetKey() == EKeys::Enter || Event.GetKey() == EKeys::SpaceBar))
+            {
+                return ShowSlots();
+            }
+            if (Pages->GetActiveWidgetIndex() == 1 && Event.GetKey() == EKeys::Escape)
+            {
+                return ShowTitle();
+            }
+        }
+        return SCompoundWidget::OnKeyDown(Geometry, Event);
+    }
     virtual FString GetReferencerName() const override { return TEXT("SSaveSlots"); }
     virtual void AddReferencedObjects(FReferenceCollector& Collector) override
     {
-        for (FSlateBrush* Brush : {&Logo, &Background})
-        {
-            UObject* Texture = Brush->GetResourceObject();
-            Collector.AddReferencedObject(Texture);
-        }
+        UObject* Texture = Background.GetResourceObject();
+        Collector.AddReferencedObject(Texture);
     }
 
 private:
+    FReply ShowSlots()
+    {
+        HumanFishingAudio::Play(World.Get(), EHumanFishingSFX::UIConfirm);
+        Pages->SetActiveWidgetIndex(1);
+        UE_LOG(LogTemp, Display, TEXT("HUMANING: save slots opened"));
+        return FReply::Handled().SetUserFocus(AsShared(), EFocusCause::SetDirectly);
+    }
+
+    FReply ShowTitle()
+    {
+        PendingOverwrite = INDEX_NONE;
+        Status = FText::GetEmpty();
+        HumanFishingAudio::Play(World.Get(), EHumanFishingSFX::UICancel);
+        Pages->SetActiveWidgetIndex(0);
+        return FReply::Handled().SetUserFocus(AsShared(), EFocusCause::SetDirectly);
+    }
+
     static bool SetTitleBrush(FSlateBrush& Brush, const TCHAR* Path)
     {
         UTexture2D* Texture = LoadObject<UTexture2D>(nullptr, Path);
@@ -231,6 +301,7 @@ private:
         if (World.IsValid() && Save.IsValid() && Save->StartSlot(World.Get(), Slot, bNew))
         {
             HumanFishingAudio::Play(World.Get(),bNew && Summaries[Slot].bExists?EHumanFishingSFX::UIDanger:EHumanFishingSFX::UIConfirm);
+            UE_LOG(LogTemp, Display, TEXT("HUMANING: launching slot %d (%s)"), Slot + 1, bNew ? TEXT("new game") : TEXT("continue"));
             SetEnabled(false);
             if (APlayerController* Player = World->GetFirstPlayerController())
             {
@@ -255,8 +326,8 @@ private:
     TArray<FHumanFishingSlotSummary> Summaries;
     FSlateBrush Cover;
     FSlateBrush Paper;
-    FSlateBrush Logo;
     FSlateBrush Background;
+    TSharedPtr<SWidgetSwitcher> Pages;
     FText Status;
     int32 TypeCount = 0;
     int32 PendingOverwrite = INDEX_NONE;

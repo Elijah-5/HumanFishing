@@ -1,4 +1,6 @@
-# Human Fishing
+# HUMANING
+
+*It’s the humans’ turn to get hooked.*
 
 Swim to shore, lure visitors with bait, reel them in, and make room for your catches as you explore new fishing spots.
 
@@ -564,7 +566,9 @@ are actual UE editor views, distinct from the target concept boards.
 
 ## Run the project
 
-Open `HumanFishing.uproject`. The standalone game opens the save slot menu.
+Open `HumanFishing.uproject`. The standalone game opens the HUMANING title screen.
+Click **Start**, or press **Enter** / **Space**, to choose a save and start or continue.
+Press **Esc** or **Back** in the save menu to return to the title.
 In the editor, play `L_SaveMenu` to use a save slot or `L_ShorePrototype` for
 a temporary session. Test the **Esc** aim-cancel input in **Standalone Game**,
 since **Esc** stops Play in Editor by default.
