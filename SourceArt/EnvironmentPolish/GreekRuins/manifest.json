@@ -1,0 +1,23 @@
+{
+  "author": "Grab3D",
+  "license": "CC0-1.0",
+  "source_url": "https://grab3d.com/kits/cozy-ancient-ruins/",
+  "use": "Scenic Cove ruins on the headland behind the middle promenade",
+  "selected": [
+    {
+      "file": "ionic-column.glb",
+      "download_url": "https://grab3d.com/dl/ionic-column/ionic-column.glb",
+      "sha256": "6c521a6f618373d2aa8907fb4c39225ffbde396802781d6714891280f674b903"
+    },
+    {
+      "file": "broken-column-stump.glb",
+      "download_url": "https://grab3d.com/dl/broken-column-stump/broken-column-stump.glb",
+      "sha256": "de7cc984696c25a46f308e95fb642f0bb2b578dc1eff119ebb69432750d3d502"
+    },
+    {
+      "file": "fallen-column-segments.glb",
+      "download_url": "https://grab3d.com/dl/fallen-column-segments/fallen-column-segments.glb",
+      "sha256": "daf5418ac7b4ebb48b1c2d0eb4c071927cbf025ef426a48246cedd354d5bb580"
+    }
+  ]
+}

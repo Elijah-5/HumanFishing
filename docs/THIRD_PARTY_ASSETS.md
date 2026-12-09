@@ -206,3 +206,17 @@ the user-directed concept and face edits; source images, revisions and prompts
 are in `SourceArt/Elijah/PhaseTwo/Concepts`. Shared-rig fitting, cape masks and
 materials are project-authored. The transition reuses the existing credited
 gallery gold particle effect; no new VFX pack, music pack or cloth system is added.
+
+## Scenic Cove headland — 8 December 2026
+
+| Author / pack | Selected assets | License | Source |
+| --- | --- | --- | --- |
+| Mint — Low Poly Greek Temple | Hilltop temple behind the northern promenade | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Model](https://mint.gg/free-3d-models/low-poly-greek-temple) |
+| Grab3D — Cozy Ancient Ruins Kit | Ionic Column, Broken Column Stump, Fallen Column Segments | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Kit](https://grab3d.com/kits/cozy-ancient-ruins/) |
+| Quaternius — Flowers | Daisy cluster | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Model](https://poly.pizza/m/4JgnDpC3SK) |
+
+Source GLBs, licenses and SHA-256 hashes are kept under
+`SourceArt/EnvironmentPolish/GreekTemple`, `GreekRuins` and `HillFlowers`. Meshes
+are imported unchanged apart from uniform scale. The daisies' yellow heads and
+stems are replaced in the level by two pale tints of a project-authored material.
+The beach palm clusters reuse the existing `BP_PalmCluster`.
