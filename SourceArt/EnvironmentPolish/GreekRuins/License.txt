@@ -1,0 +1,14 @@
+Cozy Ancient Ruins Kit (selected models)
+
+Distributed by Grab3D (https://grab3d.com)
+Kit: https://grab3d.com/kits/cozy-ancient-ruins/
+Models:
+  Ionic Column            https://grab3d.com/models/buildings/ionic-column/
+  Broken Column Stump     https://grab3d.com/models/buildings/broken-column-stump/
+  Fallen Column Segments  https://grab3d.com/models/buildings/fallen-column-segments/
+Downloaded: 2026-12-08
+
+License: Creative Commons Zero, CC0 1.0 Universal
+http://creativecommons.org/publicdomain/zero/1.0/
+
+Free for personal and commercial use, with no attribution required.
