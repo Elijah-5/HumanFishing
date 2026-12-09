@@ -23,6 +23,7 @@
 #include "HAL/IConsoleManager.h"
 #include "HumanFishingBeachLayout.h"
 #include "HumanFishingInventory.h"
+#include "HumanFishingLifeguard.h"
 #include "HumanFishingSave.h"
 #include "HumanFishingVisitorAnimation.h"
 #include "Math/UnrealMathUtility.h"
@@ -278,6 +279,11 @@ void AHumanFishingBeachCrowd::BeginPlay()
     }
     InitialVisitorsRemaining = FMath::Max(0, FMath::Min(InitialVisitors, MaxPedestrians) - Visitors.Num());
     QueueSpawn(Now);
+    // Spawned after the placed visitors are registered, so the captain never joins the catchable crowd.
+    if (AHumanFishingLifeguard::PatrolsRegion(SpawnRegion))
+    {
+        AHumanFishingLifeguard::SpawnFor(*this);
+    }
 }
 
 bool AHumanFishingBeachCrowd::IsOnBeach(FVector Position) const
@@ -847,6 +853,13 @@ bool AHumanFishingBeachCrowd::ReleaseTarget(ACharacter* Pedestrian)
         }
         Visitor->bReelActive = Visitor->bPulling = false;
         Visitor->Brace = {};
+        if (Pedestrian == RescuedVisitor.Get())
+        {
+            RescuedVisitor.Reset();
+            Visitor->Phase = EVisitPhase::Leaving;
+            Visitor->Destination.Reset();
+            Visitor->RouteAfter = Now;
+        }
         if (const auto* Profile = FindProfile(Visitor))
         {
             Pedestrian->GetCharacterMovement()->MaxWalkSpeed = Profile->WalkSpeed;

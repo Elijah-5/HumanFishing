@@ -38,6 +38,7 @@ class HUMANFISHINGGAMEPLAY_API AHumanFishingBeachCrowd : public AActor
 {
     GENERATED_BODY()
     friend class UHumanFishingEditorLibrary;
+    friend class AHumanFishingLifeguard;
 
 public:
     AHumanFishingBeachCrowd();
@@ -342,6 +343,8 @@ private:
 
     TArray<FVisitor> Visitors;
     TWeakObjectPtr<ACharacter> HeldVisitor;
+    /** Freed by the lifeguard captain; walks off the beach once the fishing Blueprint releases it. */
+    TWeakObjectPtr<ACharacter> RescuedVisitor;
     FBox BeachBounds = FBox(ForceInit);
     double SpawnAt = 0;
     double NextCrowdUpdate = 0;

@@ -1105,6 +1105,7 @@ void SHumanFishingHUD::Construct(const FArguments&, UHumanFishingPlayerUI* InPla
         +SOverlay::Slot()[MakeHumanFishingSharkWarning(InPlayerUI)]
         +SOverlay::Slot()[MakeHumanFishingNavigationCue(InPlayerUI)]
         +SOverlay::Slot()[SNew(SJellyshockReticle,InPlayerUI).Visibility(EVisibility::HitTestInvisible)]
+        +SOverlay::Slot()[MakeHumanFishingLifeguardMarker(InPlayerUI)]
         +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(24,0,0,24)
         [SNew(SBorder).BorderImage(WhiteBrush()).BorderBackgroundColor(FLinearColor(.016f,.033f,.048f,.32f)).Padding(8)
             .Visibility_Lambda([Weak](){const auto* U=Weak.Get();return U && !U->IsBackpackOpen() && !U->IsShopOpen() && !U->IsGalleryOpen() && !U->IsTutorialOpen()?EVisibility::HitTestInvisible:EVisibility::Collapsed;})
